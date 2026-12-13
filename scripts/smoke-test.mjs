@@ -122,7 +122,9 @@ function loadActionIds() {
 const actionIds = loadActionIds();
 
 async function createAccount(label) {
-  const email = `smoke-${label}-${Date.now()}-${randomBytes(3).toString("hex")}@quotelock-smoke.test`;
+  // Resend's test inbox: accepts mail (e.g. the "customer says they paid" email) without real delivery,
+  // so smoke runs never create bounces that hurt the sending domain's reputation.
+  const email = `delivered+smoke-${label}-${Date.now()}-${randomBytes(3).toString("hex")}@resend.dev`;
   const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
   if (error) throw new Error(`createUser ${label}: ${error.message}`);
   return { id: data.user.id, email };
