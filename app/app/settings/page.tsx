@@ -1,12 +1,39 @@
+import { CreditCard, Download } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { graceDaysLeft } from "@/lib/billing";
 import { requireProfile } from "@/lib/db/auth";
+import { FREE_JOB_LIMIT } from "@/lib/pipeline";
+import { requestNowMs } from "@/lib/request-time";
+import type { Profile } from "@/lib/types";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+function planText(p: Profile, nowMs: number): string {
+  const plan = p.subscription_plan === "annual" ? "Annual (S$390/year)" : p.subscription_plan === "monthly" ? "Monthly" : "Paid";
+  switch (p.subscription_status) {
+    case "active":
+      return `${plan} plan, active.`;
+    case "trialing":
+      return `${plan} plan, trial.`;
+    case "past_due": {
+      const days = graceDaysLeft(p.past_due_since, new Date(nowMs));
+      return days > 0 ? `${plan} plan. Payment failed: ${days} day(s) left to update your card.` : `${plan} plan. Payment overdue: new quotes paused.`;
+    }
+    case "canceled":
+      return `Subscription cancelled. Free plan: ${Math.min(p.free_jobs_used, FREE_JOB_LIMIT)} of ${FREE_JOB_LIMIT} free jobs used.`;
+    default:
+      return `Free plan: ${Math.min(p.free_jobs_used, FREE_JOB_LIMIT)} of ${FREE_JOB_LIMIT} free jobs used.`;
+  }
+}
+
+export default async function SettingsPage({ searchParams }: PageProps<"/app/settings">) {
+  const nowMs = await requestNowMs();
   const profile = await requireProfile();
+  const sp = await searchParams;
+  const paidish = ["active", "trialing", "past_due"].includes(profile.subscription_status);
+
   return (
     <>
       <div className="mb-4 flex items-center justify-between">
@@ -15,7 +42,45 @@ export default async function SettingsPage() {
           Back to jobs
         </Link>
       </div>
+
       <SettingsForm profile={profile} />
+
+      <section className="card mt-4 space-y-3" aria-labelledby="billing-title">
+        <h2 id="billing-title" className="flex items-center gap-2 font-bold">
+          <CreditCard size={18} aria-hidden /> Billing
+        </h2>
+        <p className="text-sm text-slate-700">{planText(profile, nowMs)}</p>
+        {sp.billing === "error" && (
+          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
+            We could not open the billing page. Please try again in a minute.
+          </p>
+        )}
+        {profile.stripe_customer_id && (
+          <form action="/api/billing/portal" method="post">
+            <button type="submit" className="btn btn-outline w-full">
+              Manage billing, card and invoices
+            </button>
+          </form>
+        )}
+        {!paidish && (
+          <Link href="/app/upgrade" className="btn btn-primary w-full">
+            Upgrade from S$39/month
+          </Link>
+        )}
+      </section>
+
+      <section className="card mt-4 space-y-3" aria-labelledby="data-title">
+        <h2 id="data-title" className="font-bold">
+          Your data
+        </h2>
+        <p className="text-sm text-slate-600">Download every job as a spreadsheet (opens in Excel or Google Sheets).</p>
+        <a href="/api/export" className="btn btn-outline w-full" download>
+          <Download size={18} aria-hidden /> Export my data (CSV)
+        </a>
+        <p className="text-sm text-slate-500">
+          Read our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
+        </p>
+      </section>
     </>
   );
 }

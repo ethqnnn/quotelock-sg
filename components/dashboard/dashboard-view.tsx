@@ -30,6 +30,7 @@ export function DashboardView({
   initialNowMs,
   upgradeHref,
   limitReached: initialLimitReached = false,
+  initialTab = "all",
   demo = false,
 }: {
   initialQuotes: Quote[];
@@ -41,11 +42,12 @@ export function DashboardView({
   initialNowMs: number;
   upgradeHref: string;
   limitReached?: boolean;
+  initialTab?: PipelineTab;
   /** Demo sandbox: shows the "Simulate older than 24h" toggle. */
   demo?: boolean;
 }) {
   const [quotes, setQuotes] = useState<Quote[]>(initialQuotes);
-  const [tab, setTab] = useState<PipelineTab>("all");
+  const [tab, setTab] = useState<PipelineTab>(initialTab);
   const [nowMs, setNowMs] = useState(initialNowMs);
   const [simulateOld, setSimulateOld] = useState(false);
   const [limitReached, setLimitReached] = useState(initialLimitReached);

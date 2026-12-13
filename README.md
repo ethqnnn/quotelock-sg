@@ -37,7 +37,11 @@ app/                    Routes (App Router)
   app/                  Contractor dashboard, settings, upgrade (auth required)
   q/[id]/               Public customer quote page + server actions (no login)
   q/[id]/invoice/       Print-ready A4 invoice
-  api/billing/checkout  Stripe Checkout session
+  api/billing/          Stripe Checkout and Customer Portal
+  api/stripe/webhook    Subscription status sync
+  api/cron/digest       9am morning digest (Vercel Cron)
+  api/export            "Export my data (CSV)"
+  terms/, privacy/      Plain-English legal templates (PDPA-aware)
 components/             UI (dashboard, customer page, invoice) - data-source agnostic
 lib/
   db/                   ALL data access (Supabase clients, queries, public whitelist, rate limit)
@@ -48,7 +52,9 @@ lib/
   whatsapp.ts           wa.me links and message templates for quotes and chases
   pipeline.ts           Dashboard tabs, ageing (24h amber / 48h red), KPIs, plan limits
 supabase/migrations/    SQL schema, RLS policies, column grants, triggers
-tests/                  Vitest suites (PayNow, phone, money/GST, status machine, RLS)
+tests/                  Vitest suites (PayNow, phone, money/GST, status machine, RLS, Stage 2)
+scripts/smoke-test.mjs  Live end-to-end test against real Supabase
+vercel.json             Cron schedule
 proxy.ts                Session refresh + redirect to /login for contractor routes
 ```
 
@@ -90,15 +96,51 @@ npm run build
 2. **Founder price (S$29/month for life):** *Products > Coupons > New*: amount off S$10.00, currency SGD,
    duration **Forever**, applies to the monthly price only. Then add a *promotion code* on it, e.g.
    `FOUNDER29`. Customers type it on the Checkout page ("Add promotion code").
-3. Webhook, Customer Portal and referral coupon: see Stage 2 section (added with billing).
-4. Copy the secret key to `STRIPE_SECRET_KEY`.
+3. **Webhook:** *Developers > Webhooks > Add endpoint* `https://<your-domain>/api/stripe/webhook` with events
+   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
+   `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`,
+   `invoice.paid`, `invoice.payment_failed`. Copy the signing secret to `STRIPE_WEBHOOK_SECRET`.
+   Local testing: `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
+4. **Customer Portal:** *Settings > Billing > Customer portal*: enable updating payment methods, viewing
+   invoices, cancelling (at period end) and switching between the monthly and annual prices. Save.
+5. **Failed payments:** *Settings > Billing > Subscriptions and emails*: turn on Smart Retries and
+   "Send emails when card payments fail". The app adds its own banner and a 7-day grace period.
+6. Copy the secret key to `STRIPE_SECRET_KEY`.
 
-### 3. Vercel
+### 3. Resend (email)
+
+1. Create an account at <https://resend.com>, *Domains > Add domain* (e.g. `quotelock.sg`), add the DNS
+   records it shows (SPF, DKIM, and optionally DMARC) at your DNS provider, wait for "Verified".
+2. *API Keys > Create* (sending access) and set `RESEND_API_KEY`.
+3. Set `EMAIL_FROM`, e.g. `QuoteLock SG <hello@quotelock.sg>` (must use the verified domain).
+
+### 4. Cron (morning digest)
+
+`vercel.json` schedules `GET /api/cron/digest` at `0 1 * * *` (01:00 UTC = **09:00 Asia/Singapore**).
+Set `CRON_SECRET` in Vercel; Vercel sends it as a Bearer token and the route rejects anything else.
+Test manually: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/digest`.
+
+### 5. Vercel
 
 1. Import the Git repo in Vercel (framework preset: Next.js).
 2. Add every variable from `.env.example` for Production (and Preview if you use it).
    Set `NEXT_PUBLIC_SITE_URL` to the production domain.
 3. Deploy, then add your custom domain.
+
+## Live smoke test (run once the Supabase keys are in `.env.local`)
+
+```bash
+npm run build && npm start      # terminal 1
+npm run smoke                   # terminal 2  (add -- --keep to keep the test accounts)
+```
+
+`scripts/smoke-test.mjs` creates two throwaway accounts, signs in through the real `/auth/confirm`
+route, onboards, creates a quote with the real `createQuoteAction` server action, opens `/q/<id>` and
+the invoice **with no cookies** (a homeowner's phone), taps "I Have PayNow'd" through the real
+`customerQuoteAction`, has the owner confirm it, checks that customer-side and cross-account actions
+are refused, checks RLS on the live database, then deletes the accounts.
+It does not send email (accounts are created with the admin API); sign in once by hand to check the
+magic-link email itself.
 
 ## How it works
 
@@ -159,3 +201,27 @@ customer racing the owner can never skip a state.
 - **Rate limits:** 10 customer actions per 10 minutes per IP; 5 sign-in emails per 10 minutes per IP.
   The limiter fails open if the database call fails, so an outage never blocks a homeowner paying.
 - **Quote pages** are `noindex` (header and meta) since they contain names and phone numbers.
+- **UEN verification** uses ACRA's combined dataset on data.gov.sg (`d_3f960c10fed6145404ca7b821f263b87`,
+  `datastore_search` with an exact `uen` filter). Only `uen_status_desc` "Registered"/"Live" counts as
+  active. It runs on onboarding and whenever the UEN changes in Settings, waits at most 4 seconds,
+  and any failure saves the profile as unverified. A changed UEN is un-verified by a database trigger
+  before re-checking. An optional `DATA_GOV_SG_API_KEY` raises data.gov.sg rate limits.
+- **Digest chase links** go to `/app/chase/<id>`, which needs the contractor's session, records the
+  chase (so `chase_count` and the message escalation stay right) and redirects to WhatsApp. The digest
+  covers ghosted quotes (pending > 24h) and unpaid balances; it is skipped on days with neither, and a
+  Resend idempotency key (per contractor per Singapore day) prevents duplicates on cron retries.
+- **Instant "customer says they paid" email** is sent with `after()` so the homeowner's tap is never
+  slowed by email; it links to the dashboard tab where the contractor confirms.
+- **Emails use Resend's REST API directly** (no SDK) to keep dependencies small.
+- **Stripe webhook** re-reads the customer's subscriptions from Stripe on every handled event instead
+  of trusting the event payload, so out-of-order or retried events always converge on the true state.
+- **Grace period:** `past_due` keeps full access for 7 days from the first failure (stored as
+  `past_due_since`, not reset by retries), with a red banner and an "Update card" button to the
+  Customer Portal. After 7 days new quotes are blocked (UI and database trigger); existing jobs and
+  customer pages keep working. `canceled` falls back to the free plan rules.
+- **Founder price** is a Stripe coupon (S$10 off forever) entered as a promotion code at Checkout, so no
+  extra code paths are needed and Stripe enforces "for life" as long as the subscription continues.
+- **Refund policy** (in /terms): subscription fees are non-refundable except billing errors reported
+  within 30 days or where the law requires; cancellation takes effect at the end of the paid period.
+- **CSV export** includes every job with amounts in dollars; cells starting with = + - @ are prefixed
+  with `'` to prevent spreadsheet formula injection, and a UTF-8 BOM keeps non-English names intact in Excel.

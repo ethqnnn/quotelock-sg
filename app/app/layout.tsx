@@ -1,10 +1,16 @@
 import { LogOut, Settings } from "lucide-react";
 import Link from "next/link";
+import { BillingBanner } from "@/components/dashboard/billing-banner";
 import { Logo } from "@/components/ui/logo";
+import { getMyProfile } from "@/lib/db/auth";
+import { requestNowMs } from "@/lib/request-time";
 
-export default function ContractorLayout({ children }: LayoutProps<"/app">) {
+export default async function ContractorLayout({ children }: LayoutProps<"/app">) {
+  const nowMs = await requestNowMs();
+  const profile = await getMyProfile();
   return (
     <>
+      {profile && <BillingBanner profile={profile} nowMs={nowMs} />}
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4">
           <Logo href="/app" />

@@ -1,0 +1,272 @@
+#!/usr/bin/env node
+/**
+ * Live end-to-end smoke test against a running QuoteLock build and a real Supabase project.
+ *
+ *   npm run build && npm start            # in one terminal (uses .env.local)
+ *   npm run smoke                         # in another
+ *
+ * What it does (all against the real services, no mocks):
+ *  1. Creates two throwaway contractor accounts (A and B) with the Supabase admin API.
+ *  2. Signs A in through the app's real magic-link route (/auth/confirm?token_hash=...), keeping cookies.
+ *  3. Checks a fresh account is sent to /onboarding, then completes onboarding (as A, through RLS).
+ *  4. Creates a quote by calling the real createQuoteAction server action over HTTP as A.
+ *  5. Opens /q/<id> and the invoice with NO cookies (signed-out visitor, like a homeowner's phone),
+ *     checks the content, and checks no private fields (owner id, email) leak into the page.
+ *  6. Taps "I Have PayNow'd" via the real customerQuoteAction (signed out) and checks the status,
+ *     then tries a forbidden customer action and checks it is refused.
+ *  7. Checks RLS on the live database: B and anonymous clients cannot read A's quote.
+ *  8. Deletes both accounts (pass --keep to leave them for manual inspection).
+ *
+ * Env: reads .env.local. SMOKE_BASE_URL defaults to http://localhost:3000.
+ */
+import { createClient } from "@supabase/supabase-js";
+import { randomBytes } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+
+// ---------- env ----------
+for (const file of [".env.local", ".env"]) {
+  if (!existsSync(file)) continue;
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, "$2");
+  }
+}
+const BASE = (process.env.SMOKE_BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const ANON = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const SERVICE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const KEEP = process.argv.includes("--keep");
+if (!URL_ || !ANON || !SERVICE) {
+  console.error("Missing NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY in .env.local");
+  process.exit(2);
+}
+
+// ---------- tiny test harness ----------
+let failures = 0;
+function check(cond, label, detail) {
+  if (cond) console.log(`  ✓ ${label}`);
+  else {
+    failures++;
+    console.log(`  ✗ ${label}${detail ? `\n      ${String(detail).slice(0, 400)}` : ""}`);
+  }
+  return cond;
+}
+const step = (t) => console.log(`\n${t}`);
+
+// ---------- helpers ----------
+const admin = createClient(URL_, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
+
+class Jar {
+  cookies = new Map();
+  store(res) {
+    for (const c of res.headers.getSetCookie?.() ?? []) {
+      const [pair] = c.split(";");
+      const i = pair.indexOf("=");
+      const name = pair.slice(0, i).trim();
+      const value = pair.slice(i + 1).trim();
+      if (value === "" || /max-age=0/i.test(c)) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+  }
+  header() {
+    return [...this.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+}
+
+async function get(path, jar) {
+  const res = await fetch(BASE + path, { redirect: "manual", headers: jar ? { cookie: jar.header() } : {} });
+  jar?.store(res);
+  return res;
+}
+
+/** Calls a Next.js server action the way the browser does, and returns the decoded return value. */
+async function callAction(pagePath, actionName, args, jar) {
+  const id = actionIds[actionName];
+  if (!id) throw new Error(`Server action ${actionName} not found in .next build manifest. Run "npm run build" first.`);
+  const res = await fetch(BASE + pagePath, {
+    method: "POST",
+    redirect: "manual",
+    headers: {
+      "Next-Action": id,
+      "Content-Type": "text/plain;charset=UTF-8",
+      Accept: "text/x-component",
+      Origin: BASE,
+      ...(jar ? { cookie: jar.header() } : {}),
+    },
+    body: JSON.stringify(args),
+  });
+  jar?.store(res);
+  const text = await res.text();
+  // RSC flight rows look like `1:{...}`. The action's return value is the row with an "ok" field.
+  for (const line of text.split("\n")) {
+    const m = /^[0-9a-f]+:(\{.*\})$/.exec(line.trim());
+    if (!m) continue;
+    try {
+      const v = JSON.parse(m[1]);
+      if (v && typeof v === "object" && "ok" in v) return { status: res.status, value: v };
+    } catch {
+      /* not JSON */
+    }
+  }
+  return { status: res.status, value: null, raw: text.slice(0, 500) };
+}
+
+function loadActionIds() {
+  const path = ".next/server/server-reference-manifest.json";
+  if (!existsSync(path)) return {};
+  const manifest = JSON.parse(readFileSync(path, "utf8"));
+  const out = {};
+  for (const [id, v] of Object.entries(manifest.node ?? {})) out[v.exportedName] = id;
+  return out;
+}
+const actionIds = loadActionIds();
+
+async function createAccount(label) {
+  const email = `smoke-${label}-${Date.now()}-${randomBytes(3).toString("hex")}@quotelock-smoke.test`;
+  const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
+  if (error) throw new Error(`createUser ${label}: ${error.message}`);
+  return { id: data.user.id, email };
+}
+
+async function magicTokenHash(email) {
+  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  if (error) throw new Error(`generateLink: ${error.message}`);
+  return data.properties.hashed_token;
+}
+
+/** A supabase-js client signed in as the user (same JWT + RLS as the app's server code uses). */
+async function userClient(email) {
+  const client = createClient(URL_, ANON, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await client.auth.verifyOtp({ type: "email", token_hash: await magicTokenHash(email) });
+  if (error) throw new Error(`verifyOtp: ${error.message}`);
+  return client;
+}
+
+// ---------- run ----------
+const created = [];
+try {
+  console.log(`QuoteLock live smoke test against ${BASE}`);
+  const ping = await fetch(BASE + "/").catch(() => null);
+  if (!ping) throw new Error(`Cannot reach ${BASE}. Start the app first (npm run build && npm start).`);
+
+  step("1. Sign up two contractors");
+  const A = await createAccount("a");
+  created.push(A);
+  const B = await createAccount("b");
+  created.push(B);
+  const { data: profA } = await admin.from("profiles").select("id, free_jobs_used").eq("id", A.id).maybeSingle();
+  check(profA?.id === A.id, "signup trigger created A's profile");
+
+  step("2. Sign in through the app's magic-link route");
+  const jarA = new Jar();
+  const confirm = await get(`/auth/confirm?token_hash=${await magicTokenHash(A.email)}&type=email&next=/app`, jarA);
+  check(confirm.status === 307 || confirm.status === 302 || confirm.status === 303, `/auth/confirm redirects (${confirm.status})`);
+  check(new URL(confirm.headers.get("location") ?? "/", BASE).pathname === "/app", "redirect goes to /app", confirm.headers.get("location"));
+  check([...jarA.cookies.keys()].some((k) => k.includes("auth-token")), "session cookie set");
+
+  step("3. Onboarding");
+  const r1 = await get("/app", jarA);
+  check(new URL(r1.headers.get("location") ?? "", BASE).pathname === "/onboarding", "new account is sent to /onboarding", `${r1.status} ${r1.headers.get("location")}`);
+  const onboard = await get("/onboarding", jarA);
+  check(onboard.status === 200 && (await onboard.text()).includes("Set up in 30 seconds"), "onboarding page renders for the signed-in user");
+
+  const clientA = await userClient(A.email);
+  const { error: obErr } = await clientA
+    .from("profiles")
+    .update({
+      company_name: "Smoke Test Aircon Pte Ltd",
+      uen: "202234567K",
+      business_whatsapp: "6591234567",
+      paynow_proxy_type: "uen",
+      paynow_proxy_value: "202234567K",
+    })
+    .eq("id", A.id);
+  check(!obErr, "onboarding fields saved through RLS as A", obErr?.message);
+  const { error: forbidden } = await clientA.from("profiles").update({ subscription_status: "active" }).eq("id", A.id);
+  check(Boolean(forbidden), "A cannot give themselves a paid plan (column grant)", "update unexpectedly succeeded");
+
+  const dash = await get("/app", jarA);
+  const dashHtml = await dash.text();
+  check(dash.status === 200 && dashHtml.includes("Smoke Test Aircon Pte Ltd"), "dashboard renders after onboarding", dash.status);
+  check(dashHtml.includes("10-Second Quick Quote"), "quick quote form is on the dashboard");
+
+  step("4. Create a quote with the real createQuoteAction");
+  const created1 = await callAction(
+    "/app",
+    "createQuoteAction",
+    [{ customer_name: "Mrs Smoke Tan", customer_phone: "9123 4567", service_scope: "Aircon Chemical Wash", proposed_slot: "Sat, 10:00 AM - 12:00 PM", total: "180", deposit: "30" }],
+    jarA,
+  );
+  const quote = created1.value?.quote;
+  if (!check(created1.value?.ok === true && quote?.id, "createQuoteAction returned ok with a quote", JSON.stringify(created1.value ?? created1.raw))) {
+    throw new Error("Cannot continue without a quote");
+  }
+  check(/^[A-Za-z0-9]{16}$/.test(quote.id), `quote id is 16 random chars (${quote.id})`);
+  check(quote.invoice_number === "INV-00001" && quote.status === "pending" && quote.total_cents === 18000 && quote.deposit_cents === 3000, "invoice number, status and cents are right", JSON.stringify(quote));
+  check(quote.customer_phone === "6591234567", "phone stored as 65XXXXXXXX");
+  const bad = await callAction("/app", "createQuoteAction", [{ customer_name: "", customer_phone: "123", service_scope: "", proposed_slot: "", total: "abc", deposit: "30" }], jarA);
+  check(bad.value?.ok === false && bad.value?.errors?.customer_phone, "invalid quote is rejected with field errors", JSON.stringify(bad.value));
+  const anonCreate = await callAction("/app", "createQuoteAction", [{ customer_name: "X", customer_phone: "91234567", service_scope: "x", proposed_slot: "x", total: "10", deposit: "0" }]);
+  check(anonCreate.value?.ok !== true, "signed-out visitor cannot create quotes", JSON.stringify(anonCreate.value ?? anonCreate.status));
+
+  step("5. Open the quote page as a signed-out visitor");
+  const page = await get(`/q/${quote.id}`);
+  const html = await page.text();
+  check(page.status === 200, `/q/${quote.id} returns 200`);
+  for (const s of ["Smoke Test Aircon Pte Ltd", "Mrs Smoke Tan", "Aircon Chemical Wash", "S$180.00", "S$30.00", "I Have PayNow", "UEN provided by merchant", "Copy PayNow ID", "Powered by QuoteLock SG"]) {
+    check(html.includes(s) || html.includes(s.replace("'", "&#x27;")), `page shows "${s}"`);
+  }
+  check(html.includes("<svg") && html.includes("PayNow QR"), "PayNow QR is rendered");
+  check(!html.includes(A.id), "owner id does not appear in the page");
+  check(!html.includes(A.email), "owner email does not appear in the page");
+  check(!html.includes("Verified with ACRA"), "no verified badge for an unverified UEN");
+  const inv = await get(`/q/${quote.id}/invoice`);
+  const invHtml = await inv.text();
+  check(inv.status === 200 && invHtml.includes("INV-00001") && invHtml.includes(">Invoice<"), "invoice page renders as plain Invoice (not GST-registered)");
+  check(!invHtml.includes("Tax Invoice"), "not titled Tax Invoice");
+  const missing = await get("/q/ThisIdDoesNotExist1");
+  check((await missing.text()).includes("Quote not found"), "unknown quote id shows Quote not found");
+
+  step("6. Customer taps \"I Have PayNow'd\" (signed out)");
+  const claim = await callAction(`/q/${quote.id}`, "customerQuoteAction", [quote.id, "customer_claim_deposit"]);
+  check(claim.value?.ok === true && claim.value.view?.quote?.status === "deposit_claimed", "status is now deposit_claimed", JSON.stringify(claim.value ?? claim.raw));
+  check(claim.value && !JSON.stringify(claim.value).includes(A.id), "action response does not leak owner id");
+  const again = await callAction(`/q/${quote.id}`, "customerQuoteAction", [quote.id, "customer_claim_deposit"]);
+  check(again.value?.ok === false, "a second claim is refused (status moved on)");
+  const sneaky = await callAction(`/q/${quote.id}`, "customerQuoteAction", [quote.id, "owner_confirm_deposit"]);
+  check(sneaky.value?.ok === false, "customer cannot call an owner action");
+  const { data: dbQuote } = await admin.from("quotes").select("status").eq("id", quote.id).single();
+  check(dbQuote.status === "deposit_claimed", "database status is deposit_claimed, not past it");
+
+  step("7. Owner confirms with ownerQuoteAction");
+  const conf = await callAction("/app", "ownerQuoteAction", [quote.id, "owner_confirm_deposit"], jarA);
+  check(conf.value?.ok === true && conf.value.quote?.status === "slot_locked", "owner can confirm: slot_locked", JSON.stringify(conf.value));
+
+  step("8. Row Level Security on the live database");
+  const clientB = await userClient(B.email);
+  const { data: bRows, error: bErr } = await clientB.from("quotes").select("*").eq("id", quote.id);
+  check(!bErr && bRows.length === 0, "contractor B cannot read A's quote", bErr?.message ?? JSON.stringify(bRows));
+  const { data: bUpd } = await clientB.from("quotes").update({ status: "cancelled" }).eq("id", quote.id).select();
+  check((bUpd ?? []).length === 0, "contractor B cannot update A's quote");
+  const anon = createClient(URL_, ANON, { auth: { persistSession: false } });
+  const { data: anonRows, error: anonErr } = await anon.from("quotes").select("*").eq("id", quote.id);
+  check(Boolean(anonErr) || (anonRows ?? []).length === 0, "anonymous client cannot read quotes directly");
+  const { data: anonProfiles, error: anonPErr } = await anon.from("profiles").select("*");
+  check(Boolean(anonPErr) || (anonProfiles ?? []).length === 0, "anonymous client cannot read profiles");
+  const jarB = new Jar();
+  await get(`/auth/confirm?token_hash=${await magicTokenHash(B.email)}&type=email&next=/app`, jarB);
+  const steal = await callAction("/app", "ownerQuoteAction", [quote.id, "owner_mark_done"], jarB);
+  check(steal.value?.ok === false, "contractor B cannot run owner actions on A's quote", JSON.stringify(steal.value));
+} catch (e) {
+  failures++;
+  console.error(`\n✗ Aborted: ${e instanceof Error ? e.message : e}`);
+} finally {
+  if (!KEEP) {
+    for (const u of created) await admin.auth.admin.deleteUser(u.id).catch(() => undefined);
+    if (created.length) console.log(`\nCleaned up ${created.length} test account(s).`);
+  } else if (created.length) {
+    console.log(`\nKept test accounts: ${created.map((u) => u.email).join(", ")}`);
+  }
+  console.log(failures === 0 ? "\nSMOKE TEST PASSED" : `\nSMOKE TEST FAILED (${failures} problem(s))`);
+  process.exit(failures === 0 ? 0 : 1);
+}

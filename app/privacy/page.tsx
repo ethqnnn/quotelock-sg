@@ -1,0 +1,89 @@
+import type { Metadata } from "next";
+import { LegalPage, SUPPORT_EMAIL } from "@/components/ui/legal-page";
+
+export const metadata: Metadata = { title: "Privacy Policy" };
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy Policy">
+      <p>
+        This policy explains what personal data QuoteLock SG collects, why, and your choices. We follow the Personal Data
+        Protection Act 2012 of Singapore (PDPA).
+      </p>
+
+      <h2>1. Who is responsible for what</h2>
+      <ul>
+        <li>
+          For <strong>contractors&apos; account data</strong> (your email, company details, billing), QuoteLock is the organisation
+          responsible.
+        </li>
+        <li>
+          For <strong>homeowners&apos; data</strong> that a contractor enters (name, mobile number, job details), the contractor is the
+          organisation responsible, and QuoteLock processes it on the contractor&apos;s behalf, only to provide the service.
+        </li>
+      </ul>
+
+      <h2>2. What we collect</h2>
+      <ul>
+        <li>Contractors: email address, company name, UEN, business WhatsApp number, PayNow ID, GST details, settings.</li>
+        <li>Homeowners (entered by contractors): name, mobile number, service details, slot, prices and payment status.</li>
+        <li>
+          Basic technical data: IP address (used briefly to prevent abuse and rate limit), and simple usage events such as
+          &quot;quote sent&quot;.
+        </li>
+        <li>We do not collect card details. Subscription payments are handled by Stripe.</li>
+        <li>We do not collect or see homeowners&apos; bank details. PayNow transfers happen in the homeowner&apos;s own banking app.</li>
+      </ul>
+
+      <h2>3. Why we use it</h2>
+      <ul>
+        <li>To run the service: show quotes, invoices and warranty cards, and send sign-in and notification emails.</li>
+        <li>To check a contractor&apos;s UEN against ACRA&apos;s public records (data.gov.sg) and show a verified badge.</li>
+        <li>To bill contractor subscriptions, prevent abuse, and improve the product.</li>
+      </ul>
+      <p>We do not sell personal data and we do not use homeowners&apos; data for our own marketing.</p>
+
+      <h2>4. Who we share it with</h2>
+      <p>Only service providers we need to run QuoteLock, under contract:</p>
+      <ul>
+        <li>Supabase (database and sign-in), Vercel (hosting), Resend (email), Stripe (subscription billing).</li>
+        <li>Some of these providers may store data outside Singapore. We choose providers that protect data to a standard comparable to the PDPA.</li>
+      </ul>
+      <p>
+        Quote pages are private links. Anyone with the link can see that quote, so contractors should only send it to the right
+        customer. Quote pages are hidden from search engines.
+      </p>
+
+      <h2>5. How long we keep it</h2>
+      <p>
+        We keep data while the contractor&apos;s account is active. When an account is deleted, we delete its data within 30 days,
+        except records we must keep by law (for example billing records).
+      </p>
+
+      <h2>6. Security</h2>
+      <p>
+        Data is encrypted in transit, access is restricted so each contractor can only see their own records, and quote links use
+        long random identifiers. No system is perfectly secure; we will notify affected users and the PDPC where the PDPA requires.
+      </p>
+
+      <h2>7. Your rights</h2>
+      <ul>
+        <li>Contractors can view, correct and export their data in Settings, and ask us to delete their account.</li>
+        <li>
+          Homeowners who want to access or correct their data should contact the contractor who sent the quote. You can also email
+          us and we will pass the request on.
+        </li>
+        <li>You can withdraw consent to optional emails (like the morning digest) in Settings at any time.</li>
+      </ul>
+
+      <h2>8. Contact (Data Protection Officer)</h2>
+      <p>
+        Email{" "}
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+          {SUPPORT_EMAIL}
+        </a>{" "}
+        with any privacy question or request. We aim to reply within 30 days.
+      </p>
+    </LegalPage>
+  );
+}

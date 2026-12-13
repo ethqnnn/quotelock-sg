@@ -1,6 +1,8 @@
 "use server";
 
+import { after } from "next/server";
 import type { CustomerActionResult } from "@/lib/customer-types";
+import { notifyOwnerOfPaymentClaim } from "@/lib/db/notifications";
 import { applyCustomerAction } from "@/lib/db/public-quotes";
 import { rateLimit } from "@/lib/db/rate-limit";
 import { isValidPublicId } from "@/lib/ids";
@@ -19,5 +21,11 @@ export async function customerQuoteAction(id: string, action: CustomerAction): P
   }
   const res = await applyCustomerAction(id, action);
   if (!res.ok) return res;
+
+  // Email the contractor after the response is sent, so the homeowner never waits on email.
+  if (action === "customer_claim_deposit" || action === "customer_claim_balance") {
+    const kind = action === "customer_claim_deposit" ? "deposit" : "balance";
+    after(() => notifyOwnerOfPaymentClaim(res.ownerId, res.view.quote, kind));
+  }
   return { ok: true, view: res.view };
 }

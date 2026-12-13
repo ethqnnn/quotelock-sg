@@ -1,13 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { updateMyProfile } from "@/lib/db/profiles";
+import { verifyAndStoreUen } from "@/lib/db/uen";
 import { validateHttpsUrl, validateOnboarding, type FieldErrors } from "@/lib/validation";
 
 export interface SettingsState {
   errors?: FieldErrors;
   message?: string;
   saved?: boolean;
+  uenNote?: string;
 }
 
 export async function saveSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
@@ -31,6 +34,7 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   if (!Number.isInteger(warranty) || warranty < 0 || warranty > 3650) errors.default_warranty_days = "Enter a number of days, e.g. 90.";
 
   const gst_registered = formData.get("gst_registered") === "on";
+  const digest_enabled = formData.get("digest_enabled") === "on";
   const gst_reg_no = get("gst_reg_no").toUpperCase() || null;
   if (gst_registered && !gst_reg_no) errors.gst_reg_no = "Enter your GST registration number.";
 
@@ -44,6 +48,8 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
 
   if (Object.keys(errors).length > 0 || !core.ok) return { errors };
 
+  const user = await requireUser();
+  const before = await getMyProfile();
   try {
     await updateMyProfile({
       ...core.value,
@@ -52,10 +58,24 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
       gst_registered,
       gst_reg_no: gst_registered ? gst_reg_no : null,
       service_chips,
+      digest_enabled,
     });
   } catch (e) {
     return { message: e instanceof Error ? e.message : "Could not save. Please try again." };
   }
+  // Re-check ACRA when the UEN changed or was never verified. Never blocks saving.
+  let uenNote: string | undefined;
+  if (before?.uen !== core.value.uen || !before?.uen_verified) {
+    const r = await verifyAndStoreUen(user.id, core.value.uen);
+    uenNote =
+      r.status === "verified"
+        ? `UEN verified with ACRA: ${r.name}.`
+        : r.status === "inactive"
+          ? `ACRA lists this UEN as "${r.registryStatus}", so it is shown as unverified.`
+          : r.status === "not_found"
+            ? "We could not find this UEN in ACRA's records, so it is shown as unverified."
+            : "ACRA's records could not be reached just now. Your UEN is saved and will show as unverified; save again later to retry.";
+  }
   revalidatePath("/app", "layout");
-  return { saved: true };
+  return { saved: true, uenNote };
 }

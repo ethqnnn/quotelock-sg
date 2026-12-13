@@ -114,6 +114,17 @@ export function SettingsForm({ profile }: { profile: Profile }) {
         )}
       </section>
 
+      <section className="card space-y-3">
+        <h2 className="font-bold">Emails</h2>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3">
+          <input type="checkbox" name="digest_enabled" className="h-5 w-5 accent-brand-600" defaultChecked={profile.digest_enabled} />
+          <span>Morning digest at 9am (only on days with quotes or balances to chase)</span>
+        </label>
+        <p className="text-sm text-slate-500">
+          You will always get an instant email when a customer says they have paid. Emails go to {profile.email}.
+        </p>
+      </section>
+
       {state.message && (
         <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
           {state.message}
@@ -127,6 +138,11 @@ export function SettingsForm({ profile }: { profile: Profile }) {
       {state.saved && (
         <p className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">
           <CircleCheck size={18} aria-hidden /> Settings saved.
+        </p>
+      )}
+      {state.uenNote && (
+        <p className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700" role="status">
+          {state.uenNote}
         </p>
       )}
       <SubmitButton pendingText="Saving…">Save settings</SubmitButton>

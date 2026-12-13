@@ -4,12 +4,14 @@ import { requireProfile } from "@/lib/db/auth";
 import { listMyQuotes } from "@/lib/db/quotes";
 import { publicEnv } from "@/lib/env";
 import { requestNowMs } from "@/lib/request-time";
-import { canCreateQuote, FREE_JOB_LIMIT, hasPaidAccess } from "@/lib/pipeline";
+import { canCreateQuote, FREE_JOB_LIMIT, hasPaidAccess, PIPELINE_TABS } from "@/lib/pipeline";
 import { chaseQuoteAction, createQuoteAction, ownerQuoteAction } from "./actions";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: PageProps<"/app">) {
+  const sp = await searchParams;
+  const tab = PIPELINE_TABS.find((t) => t.id === sp.tab)?.id ?? "all";
   const nowMs = await requestNowMs();
   const profile = await requireProfile();
   const quotes = await listMyQuotes();
@@ -39,6 +41,7 @@ export default async function DashboardPage() {
         initialNowMs={nowMs}
         upgradeHref="/app/upgrade"
         limitReached={!canCreateQuote(profile)}
+        initialTab={tab}
       />
     </>
   );
