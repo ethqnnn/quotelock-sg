@@ -5,7 +5,7 @@ import { useActionState } from "react";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { sendMagicLink, type LoginState } from "./actions";
 
-export function LoginForm({ next, prospect }: { next: string; prospect: string }) {
+export function LoginForm({ next, prospect, referral }: { next: string; prospect: string; referral: string }) {
   const [state, action] = useActionState<LoginState, FormData>(sendMagicLink, { status: "idle" });
 
   if (state.status === "sent") {
@@ -25,6 +25,7 @@ export function LoginForm({ next, prospect }: { next: string; prospect: string }
     <form action={action} className="card space-y-4" noValidate>
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="p" value={prospect} />
+      <input type="hidden" name="ref" value={referral} />
       <div>
         <label htmlFor="email" className="label">
           Email

@@ -31,6 +31,12 @@ export default function PrivacyPage() {
           Basic technical data: IP address (used briefly to prevent abuse and rate limit), and simple usage events such as
           &quot;quote sent&quot;.
         </li>
+        <li>
+          Businesses we contact about QuoteLock: publicly listed business details (company name, UEN, business phone, business
+          email, public review page), whether our demo link was opened, and whether the business signed up. You can ask us to stop
+          contacting you and to delete these details at any time.
+        </li>
+        <li>The demo at /try stores its sample jobs only in your own browser. Nothing you type in the demo is sent to us.</li>
         <li>We do not collect card details. Subscription payments are handled by Stripe.</li>
         <li>We do not collect or see homeowners&apos; bank details. PayNow transfers happen in the homeowner&apos;s own banking app.</li>
       </ul>

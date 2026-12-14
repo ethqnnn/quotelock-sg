@@ -1,8 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput } from "@/lib/dashboard-types";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
+import { logEvent } from "@/lib/db/events";
 import { createQuote, FreeLimitError, getMyQuote, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
 import { canCreateQuote } from "@/lib/pipeline";
 import { applyQuoteAction, OWNER_ACTIONS, type OwnerAction } from "@/lib/status";
@@ -19,6 +21,8 @@ export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQu
 
   try {
     const quote = await createQuote(v.value);
+    // Activation metric: the first real quote sent to a customer (recorded once per contractor).
+    if (profile.free_jobs_used === 0) after(() => logEvent("first_quote_sent", { userId: profile.id, quoteId: quote.id }));
     revalidatePath("/app");
     return { ok: true, quote };
   } catch (e) {
@@ -41,6 +45,9 @@ export async function ownerQuoteAction(id: string, action: OwnerAction): Promise
 
   const updated = await updateMyQuoteStatus(id, result.from, result.patch);
   if (!updated) return { ok: false, error: "This job was just updated. Refresh to see the latest status." };
+  if (action === "owner_confirm_deposit" && updated.deposit_cents > 0) {
+    after(() => logEvent("first_deposit_confirmed", { userId: updated.owner_id, quoteId: updated.id }));
+  }
   revalidatePath("/app");
   return { ok: true, quote: updated };
 }

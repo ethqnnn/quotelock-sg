@@ -23,7 +23,6 @@ export const serverEnv = {
   stripePriceAnnual: () => required("STRIPE_PRICE_ANNUAL", process.env.STRIPE_PRICE_ANNUAL),
   stripeFounderCoupon: () => process.env.STRIPE_FOUNDER_COUPON_ID || null,
   stripeFounderPromoCode: () => process.env.STRIPE_FOUNDER_PROMO_CODE || null,
-  stripeReferralCoupon: () => process.env.STRIPE_REFERRAL_COUPON_ID || null,
   resendApiKey: () => required("RESEND_API_KEY", process.env.RESEND_API_KEY),
   emailFrom: () => process.env.EMAIL_FROM || "QuoteLock SG <hello@quotelock.sg>",
   cronSecret: () => required("CRON_SECRET", process.env.CRON_SECRET),

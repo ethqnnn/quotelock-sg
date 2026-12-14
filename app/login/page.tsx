@@ -3,6 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/logo";
 import { getSessionUser } from "@/lib/db/auth";
+import { isUuid } from "@/lib/prospects";
+import { isReferralCode } from "@/lib/referral";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -10,7 +12,8 @@ export const metadata: Metadata = { title: "Sign in" };
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const next = typeof sp.next === "string" && sp.next.startsWith("/") && !sp.next.startsWith("//") ? sp.next : "/app";
-  const prospect = typeof sp.p === "string" ? sp.p : "";
+  const prospect = typeof sp.p === "string" && isUuid(sp.p) ? sp.p : "";
+  const ref = typeof sp.ref === "string" && isReferralCode(sp.ref) ? sp.ref : "";
   const error = typeof sp.error === "string" ? sp.error : "";
 
   if (await getSessionUser()) redirect(next);
@@ -25,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           That sign-in link has expired or was already used. Please request a new one.
         </p>
       )}
-      <LoginForm next={next} prospect={prospect} />
+      <LoginForm next={next} prospect={prospect} referral={ref} />
       <p className="mt-4 text-center text-sm text-slate-500">
         By continuing you agree to our{" "}
         <Link href="/terms" className="underline">

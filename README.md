@@ -31,7 +31,9 @@ contractor's PayNow. The only payment we process is the contractor's own subscri
 
 ```
 app/                    Routes (App Router)
-  page.tsx              Landing page
+  page.tsx              Landing page (static; signup button keeps ?ref= referral codes)
+  try/                  No-signup demo sandbox (localStorage only) + demo customer page and invoice
+  admin/prospects/      Founder-only prospect admin: add/import, demo links, outreach messages, funnel
   login/, auth/         Magic-link sign-in, callback, sign-out
   onboarding/           4-field first-run form
   app/                  Contractor dashboard, settings, upgrade (auth required)
@@ -41,8 +43,10 @@ app/                    Routes (App Router)
   api/stripe/webhook    Subscription status sync
   api/cron/digest       9am morning digest (Vercel Cron)
   api/export            "Export my data (CSV)"
+  api/demo/open         Records that a prospect opened their demo (called from the browser)
+  api/admin/prospects/export  Prospect CSV export (admin only)
   terms/, privacy/      Plain-English legal templates (PDPA-aware)
-components/             UI (dashboard, customer page, invoice) - data-source agnostic
+components/             UI (dashboard, customer page, invoice) - data-source agnostic, reused by the demo
 lib/
   db/                   ALL data access (Supabase clients, queries, public whitelist, rate limit)
   paynow.ts             SGQR / PayNow EMVCo payload + CRC16
@@ -51,8 +55,12 @@ lib/
   phone.ts              SG phone validation/formatting (stored as 65XXXXXXXX)
   whatsapp.ts           wa.me links and message templates for quotes and chases
   pipeline.ts           Dashboard tabs, ageing (24h amber / 48h red), KPIs, plan limits
+  demo-storage.ts       Demo sandbox store on localStorage (seed jobs, real status machine)
+  prospects.ts          Prospect status, validation, CSV import, demo links and demo URL params
+  templates.ts          Outreach message templates (EDIT THIS to tune the founder's wording)
+  referral.ts           Referral codes and links
 supabase/migrations/    SQL schema, RLS policies, column grants, triggers
-tests/                  Vitest suites (PayNow, phone, money/GST, status machine, RLS, Stage 2)
+tests/                  Vitest suites (PayNow, phone, money/GST, status machine, RLS, Stage 2, Stage 3)
 scripts/smoke-test.mjs  Live end-to-end test against real Supabase
 vercel.json             Cron schedule
 proxy.ts                Session refresh + redirect to /login for contractor routes
@@ -74,7 +82,8 @@ npm run build
 ### 1. Supabase
 
 1. Create a project at <https://supabase.com> (region: Singapore, `ap-southeast-1`).
-2. **SQL:** open *SQL Editor*, paste the whole of `supabase/migrations/0001_init.sql`, run it once.
+2. **SQL:** open *SQL Editor*, paste the whole of `supabase/migrations/0001_init.sql`, run it once. Then do the
+   same with `supabase/migrations/0002_stage3.sql` (growth features; safe to re-run). Always run them in order.
 3. **Auth > Providers:** keep *Email* enabled with its default settings (magic link works out of the
    box). Disable every other provider.
 4. **Auth > URL Configuration:**
@@ -120,7 +129,12 @@ npm run build
 Set `CRON_SECRET` in Vercel; Vercel sends it as a Bearer token and the route rejects anything else.
 Test manually: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/digest`.
 
-### 5. Vercel
+### 5. Admin (prospect outreach)
+
+Set `ADMIN_EMAIL` to the email you sign in with. Then sign up once at `/login` with that email, finish
+onboarding, and open `/admin/prospects`. Anyone else gets a 404 there. If `ADMIN_EMAIL` is empty, nobody is admin.
+
+### 6. Vercel
 
 1. Import the Git repo in Vercel (framework preset: Next.js).
 2. Add every variable from `.env.example` for Production (and Preview if you use it).
@@ -141,6 +155,12 @@ the invoice **with no cookies** (a homeowner's phone), taps "I Have PayNow'd" th
 are refused, checks RLS on the live database, then deletes the accounts.
 It does not send email (accounts are created with the admin API); sign in once by hand to check the
 magic-link email itself.
+
+Stage 3 checks (need `0002_stage3.sql` applied): `/try` works signed out and writes nothing to the database,
+a test prospect's demo open is recorded, a third account signing up with a referral code and prospect id is
+attributed through the real signup trigger, the activation events are logged, the admin area and prospect
+export are 404 for a normal contractor, and Settings shows the referral link. The test prospect and the test
+accounts' analytics events are deleted afterwards, so smoke runs do not show up in your funnel.
 
 ## How it works
 
@@ -173,6 +193,40 @@ customer racing the owner can never skip a state.
   (Postgres-backed, so it works across serverless instances) and run the status machine as `customer`.
 - **Contractor routes** are protected by `proxy.ts` (optimistic) and re-verified on the server in every
   page and action (`lib/db/auth.ts`).
+
+## Growth (Stage 3)
+
+### Demo sandbox (`/try`)
+
+`/try?company=&uen=&phone=&reviewUrl=&p=<prospectId>` opens the real dashboard, customer page and invoice
+components with sample jobs in every stage, backed by `lib/demo-storage.ts` (localStorage). Missing or invalid
+values fall back to "Apex Aircon Servicing Pte Ltd", UEN 202234567K, phone 9123 4567. Nothing is written to the
+database. A banner on every demo page links to signup with the prospect id. "Simulate older than 24h" ages
+pending quotes by 30 hours so the amber/red chase flow can be seen at once.
+
+### Prospect tracking and admin
+
+Add prospects one at a time or paste CSV rows `company,uen,phone,email,reviewUrl,trade` (a header row is
+skipped; bad rows are listed and skipped; 500 rows per paste). Each prospect gets a personalised demo link and
+four ready messages (Day 0 WhatsApp, Day 0 email, Day 3, Day 7) with one-tap WhatsApp or email buttons.
+Wording lives in `lib/templates.ts`; set `SENDER` there to sign messages with your name.
+
+Status is the furthest stage reached: not contacted, contacted (you tapped "Mark contacted"), opened (the demo
+link was opened), signed up, paying. Filter and sort with the chips; "Export CSV" downloads everything.
+
+### Analytics funnel
+
+Events (`events` table): `signup` (database signup trigger), `first_quote_sent` (the activation metric:
+first real quote sent to a customer), `first_deposit_confirmed`, `upgrade` (Stripe webhook), and
+`demo_opened`. The first four are recorded once per contractor (unique index). The admin page shows the
+outreach funnel (prospects) and the contractor funnel (events).
+
+### Referrals
+
+Settings shows each contractor's link (`/?ref=<code>`) with Copy and WhatsApp Share. When someone signs up
+from it and later has an **active** paid subscription, the referrer gets a **S$39 Stripe customer balance
+credit** (one month), which Stripe takes off their next invoice automatically, or their first one if they
+upgrade later. No Stripe setup is needed for this.
 
 ## Decisions (simplest safe option where the spec was open)
 
@@ -225,3 +279,68 @@ customer racing the owner can never skip a state.
   within 30 days or where the law requires; cancellation takes effect at the end of the paid period.
 - **CSV export** includes every job with amounts in dollars; cells starting with = + - @ are prefixed
   with `'` to prevent spreadsheet formula injection, and a UTF-8 BOM keeps non-English names intact in Excel.
+
+### Stage 3 decisions
+
+- **Demo opens are recorded from the browser**, by a POST to `/api/demo/open` after the page loads, not
+  during server rendering. WhatsApp and email link previews fetch the URL too and would otherwise mark every
+  prospect "opened" the moment you send the message. Repeat loads in the same browser session count once;
+  the endpoint is rate limited per IP and always answers 204.
+- **Signup attribution travels as Supabase user metadata.** The login form passes `{ ref, prospect_id }` to
+  `signInWithOtp`. Supabase stores it only when the account is created, and the signup trigger validates it,
+  sets `referred_by` and marks the prospect `signed_up`. This works when the magic link is opened in a
+  different browser (no cookies or URL parameters needed), only ever applies to new accounts, and bad
+  values can never block a signup. A prospect is attributed to the first account only; self-referral is ignored.
+- **Referral reward is a customer balance credit, not a coupon.** Applying a coupon to a subscription
+  replaces its existing discount, which would remove a founder's S$29 price. The credit is S$39 for everyone.
+  "Pays" means the referred contractor's subscription is `active` (a trial does not count). The webhook checks
+  on every paid sync and is idempotent (`referral_credited` flag plus a Stripe idempotency key), so a failed
+  credit is retried by Stripe's webhook retries and is never given twice.
+- **Referral links point at the landing page** (`/?ref=`) so the referred contractor sees what it is first.
+  The landing page stays static; its signup buttons read `ref` from the address bar when tapped.
+- **Demo sample customers all use the demo company's own phone number**, so WhatsApp buttons in the demo
+  open a chat with yourself, never with a stranger. The demo customer page says "do not pay this QR"
+  (the QR is a real PayNow code for the demo UEN), and the demo never shows the ACRA verified badge.
+- **Demo quotes live only on the device that made them.** Opening a demo quote link elsewhere shows a
+  friendly "open the demo on this device" page.
+- **Admin is one email** (`ADMIN_EMAIL`). Non-admins get a 404 for the page and the CSV export.
+- **Referral codes:** if two accounts would get the same code, the second gets a random one, so signup never
+  fails on a code clash.
+- **Privacy policy** now covers prospect data (public business contact details, demo opens) and says demo
+  data stays in the browser.
+
+## Launch checklist
+
+1. **Supabase:** production project in Singapore; run `0001_init.sql` then `0002_stage3.sql`; email-only auth;
+   Site URL and Redirect URLs set to the production domain; magic-link email template updated (Setup > Supabase, step 5);
+   optionally Resend SMTP for sign-in emails.
+2. **Stripe live mode:** recreate the product, both SGD prices, the founder coupon and `FOUNDER29` promotion
+   code, the webhook endpoint (live signing secret) and the Customer Portal settings in **live** mode; switch
+   all `STRIPE_*` env vars to live values; turn on Smart Retries and failed-payment emails.
+3. **Resend:** domain verified (SPF, DKIM, DMARC); `EMAIL_FROM` on that domain; send yourself a test digest.
+4. **Vercel:** every variable from `.env.example` set for Production; `NEXT_PUBLIC_SITE_URL` is the real
+   domain; custom domain added; `CRON_SECRET` set; check the cron job appears under *Settings > Cron Jobs* and
+   test it with the curl command above.
+5. **PayNow QR test with three real banking apps** (see the warning at the top): correct payee, locked amount,
+   bill reference shown, S$0.01 arrives; UEN and mobile PayNow IDs.
+6. **Legal review:** have a Singapore lawyer review `/terms` and `/privacy` (they are templates), and fill in
+   `NEXT_PUBLIC_SUPPORT_EMAIL`.
+7. **Smoke test against production:** `npm run build && npm start` with production keys, then
+   `npm run smoke` (passes = core money loop, RLS and Stage 3 checks are good).
+8. **Admin:** set `ADMIN_EMAIL`, sign up with it, edit `SENDER` in `lib/templates.ts`, add a first prospect and
+   open its demo link on your phone to see it marked "Opened demo".
+9. **On a real phone at 360px:** send yourself a quote, pay a S$0.01 deposit, confirm, mark done, check the
+   warranty card and print an invoice to PDF.
+
+## Needs the founder's manual action
+
+- Run `supabase/migrations/0002_stage3.sql` in the Supabase SQL editor (production and any other project).
+- API keys and secrets: Supabase URL/anon/service role, Stripe secret + webhook secret + price ids, Resend API
+  key, `CRON_SECRET`, `ADMIN_EMAIL`, optional `DATA_GOV_SG_API_KEY`.
+- Stripe dashboard setup (products, prices, founder coupon + promotion code, webhook, Customer Portal).
+- Resend domain DNS records.
+- Supabase magic-link email template and redirect URLs.
+- Scan the PayNow QR with three real banking apps.
+- Legal review of the Terms and Privacy Policy.
+- Set your name in `lib/templates.ts` (`SENDER`) and review the outreach wording.
+- `STRIPE_REFERRAL_COUPON_ID` is no longer used (referrals use a balance credit) and can be removed from your env.

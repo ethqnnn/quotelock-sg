@@ -1,11 +1,15 @@
-import { CreditCard, Download } from "lucide-react";
+import { CreditCard, Download, Gift, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CopyButton } from "@/components/ui/copy-button";
 import { graceDaysLeft } from "@/lib/billing";
+import { publicEnv } from "@/lib/env";
+import { referralLink, referralShareMessage } from "@/lib/referral";
 import { requireProfile } from "@/lib/db/auth";
 import { FREE_JOB_LIMIT } from "@/lib/pipeline";
 import { requestNowMs } from "@/lib/request-time";
 import type { Profile } from "@/lib/types";
+import { waLink } from "@/lib/whatsapp";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -68,6 +72,35 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
           </Link>
         )}
       </section>
+
+      {profile.referral_code && (
+        <section className="card mt-4 space-y-3" aria-labelledby="referral-title">
+          <h2 id="referral-title" className="flex items-center gap-2 font-bold">
+            <Gift size={18} aria-hidden /> Refer a contractor, get a free month
+          </h2>
+          <p className="text-sm text-slate-600">
+            Share your link. When a contractor who signs up with it starts a paid plan, we credit you S$39 (one month). It comes
+            off your next bill automatically.
+          </p>
+          <input
+            className="input text-sm"
+            value={referralLink(publicEnv.siteUrl(), profile.referral_code)}
+            readOnly
+            aria-label="Your referral link"
+          />
+          <div className="grid grid-cols-2 gap-2">
+            <CopyButton text={referralLink(publicEnv.siteUrl(), profile.referral_code)} label="Copy link" />
+            <a
+              href={waLink(null, referralShareMessage(referralLink(publicEnv.siteUrl(), profile.referral_code)))}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-wa"
+            >
+              <MessageCircle size={18} aria-hidden /> Share
+            </a>
+          </div>
+        </section>
+      )}
 
       <section className="card mt-4 space-y-3" aria-labelledby="data-title">
         <h2 id="data-title" className="font-bold">

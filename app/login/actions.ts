@@ -3,6 +3,8 @@
 import { createUserClient } from "@/lib/db/client";
 import { rateLimit } from "@/lib/db/rate-limit";
 import { publicEnv } from "@/lib/env";
+import { isUuid } from "@/lib/prospects";
+import { isReferralCode } from "@/lib/referral";
 
 export interface LoginState {
   status: "idle" | "sent" | "error";
@@ -28,13 +30,20 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const next = safeNext(formData.get("next"));
   const confirmUrl = new URL(`${publicEnv.siteUrl()}/auth/confirm`);
   confirmUrl.searchParams.set("next", next);
-  const prospect = String(formData.get("p") ?? "");
-  if (/^[0-9a-f-]{36}$/i.test(prospect)) confirmUrl.searchParams.set("p", prospect);
+
+  // Signup attribution (demo prospect, referral). Supabase stores this metadata only when the
+  // account is created, and the signup trigger validates it, so existing users are unaffected and
+  // it works even if the email link is opened in another browser.
+  const attribution: Record<string, string> = {};
+  const prospect = String(formData.get("p") ?? "").trim().toLowerCase();
+  if (isUuid(prospect)) attribution.prospect_id = prospect;
+  const ref = String(formData.get("ref") ?? "").trim().toLowerCase();
+  if (isReferralCode(ref)) attribution.ref = ref;
 
   const supabase = await createUserClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: confirmUrl.toString(), shouldCreateUser: true },
+    options: { emailRedirectTo: confirmUrl.toString(), shouldCreateUser: true, data: attribution },
   });
   if (error) {
     console.error("signInWithOtp failed", error.message);

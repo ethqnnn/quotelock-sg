@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 import { syncCustomerSubscription } from "@/lib/db/billing";
+import { logEvent } from "@/lib/db/events";
+import { creditReferrerIfDue } from "@/lib/db/referrals";
 import { serverEnv } from "@/lib/env";
 import { getStripe } from "@/lib/stripe";
 
@@ -49,9 +51,18 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await syncCustomerSubscription(customerId, userIdHint);
-    return NextResponse.json({ received: true, ...result });
+    let referral: "credited" | "none" = "none";
+    if (result.userId && (result.status === "active" || result.status === "trialing")) {
+      await logEvent("upgrade", { userId: result.userId });
+    }
+    // "Pays" means an active subscription (not a trial). Checked on every sync, not only the first,
+    // so a failed credit is retried with Stripe's webhook retry; the credit itself is idempotent.
+    if (result.userId && result.status === "active") {
+      referral = await creditReferrerIfDue(result.userId);
+    }
+    return NextResponse.json({ received: true, ...result, referral });
   } catch (e) {
-    console.error("Stripe webhook sync failed", e);
+    console.error("Stripe webhook handling failed", e);
     // 500 makes Stripe retry later.
     return NextResponse.json({ error: "sync failed" }, { status: 500 });
   }

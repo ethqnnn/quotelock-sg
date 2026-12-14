@@ -15,7 +15,10 @@
  *  6. Taps "I Have PayNow'd" via the real customerQuoteAction (signed out) and checks the status,
  *     then tries a forbidden customer action and checks it is refused.
  *  7. Checks RLS on the live database: B and anonymous clients cannot read A's quote.
- *  8. Deletes both accounts (pass --keep to leave them for manual inspection).
+ *  8. Stage 3: the /try demo works signed out without touching the database, demo opens are tracked
+ *     for a prospect, signup attribution (referral + prospect) works through the real signup trigger,
+ *     activation events are logged, and the admin area is hidden from non-admins.
+ *  9. Deletes the accounts, test prospect and their analytics events (--keep leaves them).
  *
  * Env: reads .env.local. SMOKE_BASE_URL defaults to http://localhost:3000.
  */
@@ -146,6 +149,7 @@ async function userClient(email) {
 
 // ---------- run ----------
 const created = [];
+const createdProspects = [];
 try {
   console.log(`QuoteLock live smoke test against ${BASE}`);
   const ping = await fetch(BASE + "/").catch(() => null);
@@ -259,11 +263,79 @@ try {
   await get(`/auth/confirm?token_hash=${await magicTokenHash(B.email)}&type=email&next=/app`, jarB);
   const steal = await callAction("/app", "ownerQuoteAction", [quote.id, "owner_mark_done"], jarB);
   check(steal.value?.ok === false, "contractor B cannot run owner actions on A's quote", JSON.stringify(steal.value));
+
+  step("9. Stage 3: demo sandbox, prospect tracking, attribution, admin");
+  const quoteCount = async () => (await admin.from("quotes").select("id", { count: "exact", head: true })).count;
+  const before = await quoteCount();
+  const tryPage = await get("/try?company=Smoke%20Demo%20Aircon&phone=81234567");
+  const tryHtml = await tryPage.text();
+  check(tryPage.status === 200 && tryHtml.includes("Demo mode") && tryHtml.includes("Smoke Demo Aircon"), "/try renders signed out with the company name");
+  check((await get("/try/q/ThisIdDoesNotExist1")).status === 200, "/try/q/<id> renders signed out (demo quotes load in the browser)");
+  check((await quoteCount()) === before, "opening the demo writes no quotes to the database");
+  const landing = await (await get("/")).text();
+  check(landing.includes("Try the demo") && landing.includes("S$390") && landing.includes("Do you ever touch my money?"), "landing page has demo, pricing and FAQ");
+
+  const { data: prospect, error: pErr } = await admin.from("prospects").insert({ company: "Smoke Prospect Aircon", phone: "6581234567" }).select("id").single();
+  check(!pErr && prospect?.id, "test prospect created", pErr?.message);
+  if (prospect?.id) createdProspects.push(prospect.id);
+  const open = await fetch(BASE + "/api/demo/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p: prospect.id }) });
+  check(open.status === 204, `demo open endpoint answers 204 (${open.status})`);
+  const { data: opened } = await admin.from("prospects").select("first_opened_at, open_count").eq("id", prospect.id).single();
+  check(opened?.first_opened_at && opened.open_count === 1, "demo open recorded first_opened_at and open_count", JSON.stringify(opened));
+  const junk = await fetch(BASE + "/api/demo/open", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{bad" });
+  check(junk.status === 204, "demo open endpoint ignores junk input");
+  const { error: anonRpcErr } = await anon.rpc("record_prospect_open", { p_id: prospect.id });
+  check(Boolean(anonRpcErr), "anonymous client cannot call record_prospect_open directly");
+  const { data: anonProspects, error: anonProsErr } = await anon.from("prospects").select("*");
+  check(Boolean(anonProsErr) || (anonProspects ?? []).length === 0, "anonymous client cannot read prospects");
+
+  const { data: refA } = await admin.from("profiles").select("referral_code").eq("id", A.id).single();
+  const cEmail = `delivered+smoke-c-${Date.now()}-${randomBytes(3).toString("hex")}@resend.dev`;
+  const { data: cUser, error: cErr } = await admin.auth.admin.createUser({
+    email: cEmail,
+    email_confirm: true,
+    user_metadata: { ref: refA.referral_code, prospect_id: prospect.id },
+  });
+  check(!cErr, "referred contractor C signs up with ref + prospect metadata", cErr?.message);
+  if (cUser?.user) {
+    created.push({ id: cUser.user.id, email: cEmail });
+    const { data: profC } = await admin.from("profiles").select("referred_by, referral_credited").eq("id", cUser.user.id).single();
+    check(profC?.referred_by === A.id && profC.referral_credited === false, "C is referred by A (not yet credited)", JSON.stringify(profC));
+    const { data: pAfter } = await admin.from("prospects").select("signed_up, signed_up_user_id").eq("id", prospect.id).single();
+    check(pAfter?.signed_up === true && pAfter.signed_up_user_id === cUser.user.id, "prospect marked signed up by C", JSON.stringify(pAfter));
+    const { data: cEvents } = await admin.from("events").select("type, prospect_id").eq("user_id", cUser.user.id);
+    check(cEvents?.length === 1 && cEvents[0].type === "signup" && cEvents[0].prospect_id === prospect.id, "signup event logged with the prospect", JSON.stringify(cEvents));
+  }
+
+  // Activation events are written after the response (next/server after()), so allow a moment.
+  let aEvents = [];
+  for (let i = 0; i < 10; i++) {
+    aEvents = (await admin.from("events").select("type").eq("user_id", A.id)).data ?? [];
+    if (aEvents.length >= 3) break;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  const types = aEvents.map((e) => e.type).sort();
+  check(JSON.stringify(types) === JSON.stringify(["first_deposit_confirmed", "first_quote_sent", "signup"]), "A's funnel: signup, first quote sent, first deposit confirmed", JSON.stringify(types));
+
+  const adminPage = await get("/admin/prospects", jarA);
+  check(adminPage.status === 404, `/admin/prospects is a 404 for a non-admin contractor (${adminPage.status})`);
+  const adminAnon = await get("/admin/prospects");
+  check([302, 303, 307].includes(adminAnon.status) && (adminAnon.headers.get("location") ?? "").includes("/login"), "/admin/prospects sends signed-out visitors to /login");
+  const exportAsA = await get("/api/admin/prospects/export", jarA);
+  check(exportAsA.status === 404, `prospect CSV export is a 404 for a non-admin (${exportAsA.status})`);
+  const settings = await (await get("/app/settings", jarA)).text();
+  check(settings.includes(`?ref=${refA.referral_code}`), "Settings shows A's referral link");
 } catch (e) {
   failures++;
   console.error(`\n✗ Aborted: ${e instanceof Error ? e.message : e}`);
 } finally {
   if (!KEEP) {
+    // Analytics rows would otherwise outlive the accounts (user_id set null) and inflate the funnel.
+    if (created.length) await admin.from("events").delete().in("user_id", created.map((u) => u.id));
+    if (createdProspects.length) {
+      await admin.from("events").delete().in("prospect_id", createdProspects);
+      await admin.from("prospects").delete().in("id", createdProspects);
+    }
     for (const u of created) await admin.auth.admin.deleteUser(u.id).catch(() => undefined);
     if (created.length) console.log(`\nCleaned up ${created.length} test account(s).`);
   } else if (created.length) {
