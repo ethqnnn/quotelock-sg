@@ -7,6 +7,8 @@ export interface DigestRecipient {
   id: string;
   email: string;
   company_name: string;
+  /** Singapore date (YYYY-MM-DD) of the last digest sent, or null. */
+  last_digest_on: string | null;
   quotes: Pick<Quote, "id" | "customer_name" | "service_scope" | "total_cents" | "deposit_cents" | "status" | "sent_at" | "chase_count">[];
 }
 
@@ -15,7 +17,7 @@ export async function listDigestRecipients(): Promise<DigestRecipient[]> {
   const admin = createAdminClient();
   const { data: profiles, error } = await admin
     .from("profiles")
-    .select("id, email, company_name")
+    .select("id, email, company_name, last_digest_on")
     .eq("digest_enabled", true)
     .not("email", "is", null)
     .not("company_name", "is", null);
@@ -42,5 +44,27 @@ export async function listDigestRecipients(): Promise<DigestRecipient[]> {
 
   return profiles
     .filter((p) => quotesByOwner.has(p.id))
-    .map((p) => ({ id: p.id, email: p.email, company_name: p.company_name, quotes: quotesByOwner.get(p.id)! }));
+    .map((p) => ({
+      id: p.id,
+      email: p.email,
+      company_name: p.company_name,
+      last_digest_on: p.last_digest_on ?? null,
+      quotes: quotesByOwner.get(p.id)!,
+    }));
+}
+
+/**
+ * Claims the digest for one contractor for a Singapore day (compare-and-set in the database).
+ * True only for the one caller that claimed it; false if already claimed that day. Throws on error.
+ */
+export async function claimDigest(id: string, day: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().rpc("claim_digest", { p_id: id, p_day: day });
+  if (error) throw new Error(`digest: could not claim ${id}: ${error.message}`);
+  return data === true;
+}
+
+/** Gives back a claim after a genuine send failure, restoring the previous date. Throws on error. */
+export async function releaseDigest(id: string, day: string, previous: string | null): Promise<void> {
+  const { error } = await createAdminClient().rpc("release_digest", { p_id: id, p_day: day, p_previous: previous });
+  if (error) throw new Error(`digest: could not release ${id}: ${error.message}`);
 }

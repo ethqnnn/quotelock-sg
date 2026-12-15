@@ -1,6 +1,9 @@
 import "server-only";
 
 import { serverEnv } from "./env";
+import { classifyResendResponse, type SendResult } from "./send-result";
+
+export type { SendResult };
 
 export interface EmailMessage {
   to: string;
@@ -11,14 +14,14 @@ export interface EmailMessage {
   idempotencyKey?: string;
 }
 
-/** Sends through the Resend REST API. Returns false (and logs) instead of throwing. */
-export async function sendEmail(msg: EmailMessage): Promise<boolean> {
+/** Sends through the Resend REST API. Never throws: failures are logged and returned as `failed`. */
+export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
   let apiKey: string;
   try {
     apiKey = serverEnv.resendApiKey();
   } catch (e) {
     console.error(e instanceof Error ? e.message : e);
-    return false;
+    return "failed";
   }
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -31,13 +34,13 @@ export async function sendEmail(msg: EmailMessage): Promise<boolean> {
       body: JSON.stringify({ from: serverEnv.emailFrom(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
       cache: "no-store",
     });
-    if (!res.ok) {
-      console.error("Resend error", res.status, await res.text().catch(() => ""));
-      return false;
-    }
-    return true;
+    if (res.ok) return "sent";
+    const body = await res.text().catch(() => "");
+    const result = classifyResendResponse(res.status, body);
+    if (result === "failed") console.error("Resend error", res.status, body);
+    return result;
   } catch (e) {
     console.error("Resend request failed", e);
-    return false;
+    return "failed";
   }
 }

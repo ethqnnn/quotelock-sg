@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAuthorizedCron } from "@/lib/cron-auth";
-import { listDigestRecipients } from "@/lib/db/digest";
+import { claimDigest, listDigestRecipients, releaseDigest } from "@/lib/db/digest";
+import { runDigest } from "@/lib/digest-run";
 import { sendEmail } from "@/lib/email";
-import { buildDigestEmail } from "@/lib/email-templates";
 import { publicEnv } from "@/lib/env";
 import { sgDateString } from "@/lib/time";
 
@@ -12,7 +12,9 @@ export const maxDuration = 60;
 
 /**
  * Morning digest. Scheduled in vercel.json at 01:00 UTC = 09:00 Asia/Singapore.
- * Skips contractors with nothing to chase. Idempotent per contractor per Singapore day.
+ * Skips contractors with nothing to chase. At most one digest per contractor per Singapore day:
+ * claimed in the database (profiles.last_digest_on) before sending, plus a Resend idempotency key.
+ * See lib/digest-run.ts.
  */
 export async function GET(request: NextRequest) {
   if (!isAuthorizedCron(request.headers.get("authorization"))) {
@@ -20,23 +22,10 @@ export async function GET(request: NextRequest) {
   }
 
   const now = new Date();
-  const day = sgDateString(now);
-  const siteUrl = publicEnv.siteUrl();
-  const recipients = await listDigestRecipients();
+  const summary = await runDigest(
+    { recipients: await listDigestRecipients(), day: sgDateString(now), now, siteUrl: publicEnv.siteUrl() },
+    { claim: claimDigest, release: releaseDigest, send: sendEmail },
+  );
 
-  let sent = 0;
-  let skipped = 0;
-  let failed = 0;
-  for (const r of recipients) {
-    const email = buildDigestEmail({ companyName: r.company_name, quotes: r.quotes, siteUrl, now });
-    if (!email) {
-      skipped++;
-      continue;
-    }
-    const ok = await sendEmail({ to: r.email, ...email, idempotencyKey: `digest-${r.id}-${day}` });
-    if (ok) sent++;
-    else failed++;
-  }
-
-  return NextResponse.json({ day, recipients: recipients.length, sent, skipped, failed });
+  return NextResponse.json(summary);
 }

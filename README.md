@@ -83,7 +83,8 @@ npm run build
 
 1. Create a project at <https://supabase.com> (region: Singapore, `ap-southeast-1`).
 2. **SQL:** open *SQL Editor*, paste the whole of `supabase/migrations/0001_init.sql`, run it once. Then do the
-   same with `supabase/migrations/0002_stage3.sql` (growth features; safe to re-run). Always run them in order.
+   same with `supabase/migrations/0002_stage3.sql` (growth features) and then `supabase/migrations/0003_digest_once_per_day.sql`
+   (one morning digest per contractor per day). Both are safe to re-run. Always run them in order.
 3. **Auth > Providers:** keep *Email* enabled with its default settings (magic link works out of the
    box). Disable every other provider.
 4. **Auth > URL Configuration:**
@@ -128,6 +129,8 @@ npm run build
 `vercel.json` schedules `GET /api/cron/digest` at `0 1 * * *` (01:00 UTC = **09:00 Asia/Singapore**).
 Set `CRON_SECRET` in Vercel; Vercel sends it as a Bearer token and the route rejects anything else.
 Test manually: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/digest`.
+It answers with `{ day, recipients, sent, skipped, alreadySent, failed }`. Calling it again the same day is safe:
+contractors who already got today's digest count as `alreadySent` and get nothing.
 
 ### 5. Admin (prospect outreach)
 
@@ -237,7 +240,7 @@ upgrade later. No Stripe setup is needed for this.
 - **Invoice numbers** are per contractor (`INV-00001`, ...), assigned atomically by a trigger using a
   `next_invoice_no` counter on the profile. This column is not in the spec's field list but is needed
   for race-free numbering.
-- **Extra columns** beyond the spec: `profiles.email`, `service_chips`, `digest_enabled`,
+- **Extra columns** beyond the spec: `profiles.email`, `service_chips`, `digest_enabled`, `last_digest_on`,
   `subscription_plan`, `past_due_since`, `stripe_subscription_id`, referral fields;
   `quotes.balance_claimed_at` (records "I have paid the remaining balance" without changing status);
   `events.user_id`; `prospects.contacted_at`, `signed_up_user_id`.
@@ -263,7 +266,12 @@ upgrade later. No Stripe setup is needed for this.
 - **Digest chase links** go to `/app/chase/<id>`, which needs the contractor's session, records the
   chase (so `chase_count` and the message escalation stay right) and redirects to WhatsApp. The digest
   covers ghosted quotes (pending > 24h) and unpaid balances; it is skipped on days with neither, and a
-  Resend idempotency key (per contractor per Singapore day) prevents duplicates on cron retries.
+  contractor gets at most one per Singapore day. The cron claims the day in the database before sending
+  (`profiles.last_digest_on`, compare-and-set in `claim_digest`, so even two runs at the same moment cannot
+  both send), and the Resend idempotency key `digest-<id>-<day>` stays as a second guard. Only genuine failures
+  count as `failed`: a Resend 409 for a reused key means it already went out and counts as `alreadySent`.
+  After a genuine failure the claim is given back so a later run that day can retry; if the database is
+  down the digest is skipped rather than risk sending two. Logic: `lib/digest-run.ts`.
 - **Instant "customer says they paid" email** is sent with `after()` so the homeowner's tap is never
   slowed by email; it links to the dashboard tab where the contractor confirms.
 - **Emails use Resend's REST API directly** (no SDK) to keep dependencies small.
@@ -311,7 +319,7 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Launch checklist
 
-1. **Supabase:** production project in Singapore; run `0001_init.sql` then `0002_stage3.sql`; email-only auth;
+1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, then `0003_digest_once_per_day.sql`; email-only auth;
    Site URL and Redirect URLs set to the production domain; magic-link email template updated (Setup > Supabase, step 5);
    optionally Resend SMTP for sign-in emails.
 2. **Stripe live mode:** recreate the product, both SGD prices, the founder coupon and `FOUNDER29` promotion
@@ -334,7 +342,8 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Needs the founder's manual action
 
-- Run `supabase/migrations/0002_stage3.sql` in the Supabase SQL editor (production and any other project).
+- Run `supabase/migrations/0002_stage3.sql`, then `supabase/migrations/0003_digest_once_per_day.sql`, in the
+  Supabase SQL editor (production and any other project). Until 0003 is applied the digest cron fails.
 - API keys and secrets: Supabase URL/anon/service role, Stripe secret + webhook secret + price ids, Resend API
   key, `CRON_SECRET`, `ADMIN_EMAIL`, optional `DATA_GOV_SG_API_KEY`.
 - Stripe dashboard setup (products, prices, founder coupon + promotion code, webhook, Customer Portal).
