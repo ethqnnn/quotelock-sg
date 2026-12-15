@@ -36,7 +36,7 @@ export async function creditReferrerIfDue(referredUserId: string): Promise<"cred
     const customer = await getOrCreateStripeCustomer(referrer as Profile);
     await getStripe().customers.createBalanceTransaction(
       customer,
-      { amount: -REFERRAL_CREDIT_CENTS, currency: "sgd", description: "QuoteLock SG referral credit: one free month" },
+      { amount: -REFERRAL_CREDIT_CENTS, currency: "sgd", description: "SlotLock SG referral credit: one free month" },
       { idempotencyKey: `referral-credit-${referredUserId}` },
     );
     return "credited";

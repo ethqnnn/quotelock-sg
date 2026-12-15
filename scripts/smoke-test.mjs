@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Live end-to-end smoke test against a running QuoteLock build and a real Supabase project.
+ * Live end-to-end smoke test against a running SlotLock build and a real Supabase project.
  *
  *   npm run build && npm start            # in one terminal (uses .env.local)
  *   npm run smoke                         # in another
@@ -151,7 +151,7 @@ async function userClient(email) {
 const created = [];
 const createdProspects = [];
 try {
-  console.log(`QuoteLock live smoke test against ${BASE}`);
+  console.log(`SlotLock live smoke test against ${BASE}`);
   const ping = await fetch(BASE + "/").catch(() => null);
   if (!ping) throw new Error(`Cannot reach ${BASE}. Start the app first (npm run build && npm start).`);
 
@@ -219,7 +219,7 @@ try {
   const page = await get(`/q/${quote.id}`);
   const html = await page.text();
   check(page.status === 200, `/q/${quote.id} returns 200`);
-  for (const s of ["Smoke Test Aircon Pte Ltd", "Mrs Smoke Tan", "Aircon Chemical Wash", "S$180.00", "S$30.00", "I Have PayNow", "UEN provided by merchant", "Copy PayNow ID", "Powered by QuoteLock SG"]) {
+  for (const s of ["Smoke Test Aircon Pte Ltd", "Mrs Smoke Tan", "Aircon Chemical Wash", "S$180.00", "S$30.00", "I Have PayNow", "UEN provided by merchant", "Copy PayNow ID", "Powered by SlotLock SG"]) {
     check(html.includes(s) || html.includes(s.replace("'", "&#x27;")), `page shows "${s}"`);
   }
   check(html.includes("<svg") && html.includes("PayNow QR"), "PayNow QR is rendered");

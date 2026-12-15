@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { SUPPORT_EMAIL } from "@/lib/brand";
+import { deleteMyAccount } from "@/lib/db/account";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
@@ -78,4 +81,24 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   }
   revalidatePath("/app", "layout");
   return { saved: true, uenNote };
+}
+
+export interface DeleteAccountState {
+  error?: string;
+}
+
+/** The word the contractor must type to confirm (also in delete-account-form.tsx). Not exported: "use server" files export only async functions. */
+const DELETE_CONFIRM_WORD = "DELETE";
+
+export async function deleteAccountAction(_prev: DeleteAccountState, formData: FormData): Promise<DeleteAccountState> {
+  if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== DELETE_CONFIRM_WORD) {
+    return { error: `Type ${DELETE_CONFIRM_WORD} to confirm.` };
+  }
+  try {
+    await deleteMyAccount();
+  } catch (e) {
+    console.error("account deletion failed", e);
+    return { error: `We could not delete your account just now. Nothing was deleted. Please try again, or email ${SUPPORT_EMAIL}.` };
+  }
+  redirect("/login?deleted=1");
 }

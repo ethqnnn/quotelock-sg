@@ -1,7 +1,8 @@
-import { LogOut, Settings } from "lucide-react";
+import { LifeBuoy, LogOut, Settings } from "lucide-react";
 import Link from "next/link";
 import { BillingBanner } from "@/components/dashboard/billing-banner";
 import { Logo } from "@/components/ui/logo";
+import { SiteFooter } from "@/components/ui/site-footer";
 import { redirect } from "next/navigation";
 import { getMyProfile, isOnboarded, requireUser } from "@/lib/db/auth";
 import { requestNowMs } from "@/lib/request-time";
@@ -20,6 +21,10 @@ export default async function ContractorLayout({ children }: LayoutProps<"/app">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4">
           <Logo href="/app" />
           <nav className="flex items-center gap-1" aria-label="Account">
+            <Link href="/support" className="btn btn-ghost px-3" aria-label="Help and support">
+              <LifeBuoy size={20} aria-hidden />
+              <span className="hidden sm:inline">Help</span>
+            </Link>
             <Link href="/app/settings" className="btn btn-ghost px-3" aria-label="Settings">
               <Settings size={20} aria-hidden />
               <span className="hidden sm:inline">Settings</span>
@@ -34,6 +39,7 @@ export default async function ContractorLayout({ children }: LayoutProps<"/app">
         </div>
       </header>
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4">{children}</main>
+      <SiteFooter showEmail />
     </>
   );
 }

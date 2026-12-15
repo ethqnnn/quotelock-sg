@@ -10,6 +10,7 @@ import { FREE_JOB_LIMIT } from "@/lib/pipeline";
 import { requestNowMs } from "@/lib/request-time";
 import type { Profile } from "@/lib/types";
 import { waLink } from "@/lib/whatsapp";
+import { DeleteAccountForm } from "./delete-account-form";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -62,8 +63,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
         {profile.stripe_customer_id && (
           <form action="/api/billing/portal" method="post">
             <button type="submit" className="btn btn-outline w-full">
-              Manage billing, card and invoices
+              Manage billing, cancel or change plan
             </button>
+            <p className="mt-2 text-sm text-slate-500">
+              Opens Stripe&apos;s secure billing page: update your card, download invoices, switch plan or cancel.
+            </p>
           </form>
         )}
         {!paidish && (
@@ -110,8 +114,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
         <a href="/api/export" className="btn btn-outline w-full" download>
           <Download size={18} aria-hidden /> Export my data (CSV)
         </a>
+        <DeleteAccountForm hasSubscription={paidish} />
         <p className="text-sm text-slate-500">
-          Read our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.
+          Read our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>,
+          or get <Link href="/support" className="underline">help</Link>.
         </p>
       </section>
     </>

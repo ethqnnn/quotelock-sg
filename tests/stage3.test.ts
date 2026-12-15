@@ -359,7 +359,7 @@ describe("prospects", () => {
   });
 
   it("builds a personalised demo link that round-trips through parseDemoParams", () => {
-    const link = demoLink("https://quotelock.sg", { ...baseProspect, company: "Apex & Sons Aircon", review_url: "https://g.page/r/x" });
+    const link = demoLink("https://slotlocksg.com", { ...baseProspect, company: "Apex & Sons Aircon", review_url: "https://g.page/r/x" });
     const u = new URL(link);
     expect(u.pathname).toBe("/try");
     const parsed = parseDemoParams(Object.fromEntries(u.searchParams));
@@ -369,11 +369,11 @@ describe("prospects", () => {
 
 describe("outreach templates", () => {
   it("fills in company and demo link in all four messages", () => {
-    const msgs = outreachMessages({ company: "Apex Aircon", demoLink: "https://quotelock.sg/try?p=1", trade: null });
+    const msgs = outreachMessages({ company: "Apex Aircon", demoLink: "https://slotlocksg.com/try?p=1", trade: null });
     expect(msgs.map((m) => m.id)).toEqual(["day0_whatsapp", "day0_email", "day3_followup", "day7_final"]);
     for (const m of msgs) {
       expect(m.body).toContain("Apex Aircon");
-      expect(m.body).toContain("https://quotelock.sg/try?p=1");
+      expect(m.body).toContain("https://slotlocksg.com/try?p=1");
     }
     expect(msgs[1].channel).toBe("email");
     expect(msgs[1].subject).toContain("aircon");
@@ -389,7 +389,7 @@ describe("referrals", () => {
     expect(isReferralCode("0123456789")).toBe(true);
     expect(isReferralCode("01234567890")).toBe(false);
     expect(isReferralCode("ABCDEF0123")).toBe(false);
-    expect(referralLink("https://quotelock.sg/", "0123456789")).toBe("https://quotelock.sg/?ref=0123456789");
+    expect(referralLink("https://slotlocksg.com/", "0123456789")).toBe("https://slotlocksg.com/?ref=0123456789");
   });
   it("carries only valid ref and prospect values to the signup page", () => {
     expect(signupHref("")).toBe("/login");

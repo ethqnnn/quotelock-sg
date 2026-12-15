@@ -15,14 +15,20 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const prospect = typeof sp.p === "string" && isUuid(sp.p) ? sp.p : "";
   const ref = typeof sp.ref === "string" && isReferralCode(sp.ref) ? sp.ref : "";
   const error = typeof sp.error === "string" ? sp.error : "";
+  const deleted = sp.deleted === "1";
 
   if (await getSessionUser()) redirect(next);
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 py-6">
       <Logo />
-      <h1 className="mt-8 text-2xl font-bold">Sign in to QuoteLock SG</h1>
+      <h1 className="mt-8 text-2xl font-bold">Sign in to SlotLock SG</h1>
       <p className="mt-1 mb-6 text-slate-600">10 free jobs. No credit card needed.</p>
+      {deleted && (
+        <p className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3 text-sm text-green-800" role="status">
+          Your account and all its data have been deleted.
+        </p>
+      )}
       {error && (
         <p className="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
           That sign-in link has expired or was already used. Please request a new one.
@@ -39,6 +45,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           Privacy Policy
         </Link>
         .
+      </p>
+      <p className="mt-2 text-center text-sm text-slate-500">
+        Sign-in link not arriving?{" "}
+        <Link href="/support" className="underline">
+          Get help
+        </Link>
       </p>
     </main>
   );

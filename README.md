@@ -1,11 +1,14 @@
-# QuoteLock SG
+# SlotLock SG
 
 Self-serve micro-SaaS for small Singapore home-service contractors (starting with aircon servicing).
 Send a quote on WhatsApp in 10 seconds, the homeowner pays a PayNow deposit straight to you to lock
 the slot, ghosted quotes and unpaid balances get one-tap WhatsApp chases, and paid jobs turn into a
 digital warranty card with a Google review button.
 
-**Money never touches QuoteLock.** Deposits and balances go from the homeowner directly to the
+Formerly QuoteLock SG. Domain: **slotlocksg.com**. Support: `support@slotlocksg.com`; PDPA requests:
+`privacy@slotlocksg.com`. Name, domain and contact emails live in one place: `lib/brand.ts`.
+
+**Money never touches SlotLock.** Deposits and balances go from the homeowner directly to the
 contractor's PayNow. The only payment we process is the contractor's own subscription (Stripe).
 
 > ## ⚠️ Before launch: test the PayNow QR with real banking apps
@@ -46,9 +49,11 @@ app/                    Routes (App Router)
   api/demo/open         Records that a prospect opened their demo (called from the browser)
   api/admin/prospects/export  Prospect CSV export (admin only)
   terms/, privacy/      Plain-English legal templates (PDPA-aware)
+  support/              Public help page: contact email, optional WhatsApp, FAQ
 components/             UI (dashboard, customer page, invoice) - data-source agnostic, reused by the demo
 lib/
   db/                   ALL data access (Supabase clients, queries, public whitelist, rate limit)
+  brand.ts              Product name, domain, support@ and privacy@ emails, optional WhatsApp support number
   paynow.ts             SGQR / PayNow EMVCo payload + CRC16
   status.ts             Quote status machine (single source of truth)
   money.ts, gst.ts      Integer-cents money maths, GST (9%, inclusive)
@@ -88,12 +93,12 @@ npm run build
 3. **Auth > Providers:** keep *Email* enabled with its default settings (magic link works out of the
    box). Disable every other provider.
 4. **Auth > URL Configuration:**
-   - *Site URL*: your production URL, e.g. `https://quotelock.sg`
-   - *Redirect URLs*: add `https://quotelock.sg/auth/confirm` and `http://localhost:3000/auth/confirm`
+   - *Site URL*: your production URL, e.g. `https://slotlocksg.com`
+   - *Redirect URLs*: add `https://slotlocksg.com/auth/confirm` and `http://localhost:3000/auth/confirm`
 5. **Auth > Email Templates > Magic Link:** replace the link so it works even when the email is
    opened in a different browser from the one that requested it (common on phones):
    ```html
-   <h2>Sign in to QuoteLock SG</h2>
+   <h2>Sign in to SlotLock SG</h2>
    <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/app">Sign in</a></p>
    ```
    (Optional) Under *Auth > SMTP Settings* use Resend's SMTP so sign-in emails come from your domain.
@@ -101,7 +106,7 @@ npm run build
 
 ### 2. Stripe
 
-1. *Products > Add product* "QuoteLock SG" with two recurring prices in **SGD**:
+1. *Products > Add product* "SlotLock SG" with two recurring prices in **SGD**:
    S$39.00 monthly and S$390.00 yearly. Copy the price ids to `STRIPE_PRICE_MONTHLY` / `STRIPE_PRICE_ANNUAL`.
 2. **Founder price (S$29/month for life):** *Products > Coupons > New*: amount off S$10.00, currency SGD,
    duration **Forever**, applies to the monthly price only. Then add a *promotion code* on it, e.g.
@@ -119,10 +124,11 @@ npm run build
 
 ### 3. Resend (email)
 
-1. Create an account at <https://resend.com>, *Domains > Add domain* (e.g. `quotelock.sg`), add the DNS
+1. Create an account at <https://resend.com>, *Domains > Add domain* (e.g. `slotlocksg.com`), add the DNS
    records it shows (SPF, DKIM, and optionally DMARC) at your DNS provider, wait for "Verified".
 2. *API Keys > Create* (sending access) and set `RESEND_API_KEY`.
-3. Set `EMAIL_FROM`, e.g. `QuoteLock SG <hello@quotelock.sg>` (must use the verified domain).
+3. Set `EMAIL_FROM`, e.g. `SlotLock SG <support@slotlocksg.com>` (must use the verified domain). Make sure
+   `support@slotlocksg.com` and `privacy@slotlocksg.com` are real mailboxes or forwards: replies and PDPA requests go there.
 
 ### 4. Cron (morning digest)
 
@@ -285,6 +291,16 @@ upgrade later. No Stripe setup is needed for this.
   extra code paths are needed and Stripe enforces "for life" as long as the subscription continues.
 - **Refund policy** (in /terms): subscription fees are non-refundable except billing errors reported
   within 30 days or where the law requires; cancellation takes effect at the end of the paid period.
+- **Account deletion** is self-serve (Settings > Your data > Delete my account, typed `DELETE` to confirm).
+  It cancels any live Stripe subscription immediately with no proration, then deletes the Supabase Auth user;
+  the database cascades that to the profile and all quotes (customer links stop working), and analytics events,
+  referrals and prospect rows keep only an anonymous row. If Stripe cannot be reached nothing is deleted, so a
+  deleted account can never keep billing. The Stripe customer and its invoices are kept as billing records.
+  Signing up again with the same email starts a fresh account (including the 10 free jobs).
+- **Support** is a public `/support` page (FAQ plus contact). The app header has a Help link and every page
+  (landing, legal, support, contractor app) shares one footer with Support, Terms and Privacy.
+- **Deposit disputes** (in /terms): we never hold the deposit, so refunds and disputes are between contractor and
+  homeowner; a status in the app records taps, not proof of payment.
 - **CSV export** includes every job with amounts in dollars; cells starting with = + - @ are prefixed
   with `'` to prevent spreadsheet formula injection, and a UTF-8 BOM keeps non-English names intact in Excel.
 
@@ -331,8 +347,8 @@ upgrade later. No Stripe setup is needed for this.
    test it with the curl command above.
 5. **PayNow QR test with three real banking apps** (see the warning at the top): correct payee, locked amount,
    bill reference shown, S$0.01 arrives; UEN and mobile PayNow IDs.
-6. **Legal review:** have a Singapore lawyer review `/terms` and `/privacy` (they are templates), and fill in
-   `NEXT_PUBLIC_SUPPORT_EMAIL`.
+6. **Legal review:** have a Singapore lawyer review `/terms` and `/privacy` (they are templates). Check that
+   `support@slotlocksg.com` and `privacy@slotlocksg.com` receive mail. Optionally set `NEXT_PUBLIC_SUPPORT_WHATSAPP`.
 7. **Smoke test against production:** `npm run build && npm start` with production keys, then
    `npm run smoke` (passes = core money loop, RLS and Stage 3 checks are good).
 8. **Admin:** set `ADMIN_EMAIL`, sign up with it, edit `SENDER` in `lib/templates.ts`, add a first prospect and
@@ -352,4 +368,6 @@ upgrade later. No Stripe setup is needed for this.
 - Scan the PayNow QR with three real banking apps.
 - Legal review of the Terms and Privacy Policy.
 - Set your name in `lib/templates.ts` (`SENDER`) and review the outreach wording.
+- Create the `support@slotlocksg.com` and `privacy@slotlocksg.com` mailboxes (or forwards).
+- `NEXT_PUBLIC_SUPPORT_EMAIL` is no longer used (emails are in `lib/brand.ts`) and can be removed from your env.
 - `STRIPE_REFERRAL_COUPON_ID` is no longer used (referrals use a balance credit) and can be removed from your env.

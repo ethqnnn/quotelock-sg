@@ -40,7 +40,7 @@ export function QuickQuoteForm({
   actions: DashboardActions;
   companyName: string;
   chips: string[];
-  /** Absolute URL prefix for customer links, e.g. https://quotelock.sg/q/ */
+  /** Absolute URL prefix for customer links, e.g. https://slotlocksg.com/q/ */
   linkBase: string;
   nowMs: number;
   onCreated: (q: Quote) => void;

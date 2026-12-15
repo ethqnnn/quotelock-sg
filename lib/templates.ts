@@ -6,8 +6,8 @@
  * Keep WhatsApp messages short; they are sent from a personal number, one at a time.
  */
 
-/** How messages are signed. Change to your own name, e.g. "Ethan, QuoteLock SG". */
-export const SENDER = "QuoteLock SG";
+/** How messages are signed. Change to your own name, e.g. "Ethan, SlotLock SG". */
+export const SENDER = "SlotLock SG";
 
 export interface TemplateVars {
   company: string;
@@ -55,7 +55,7 @@ export function outreachMessages(v: TemplateVars): OutreachMessage[] {
       body: [
         `Hi ${v.company} team,`,
         "",
-        `I built QuoteLock SG for small ${t} contractors in Singapore who run their business on WhatsApp.`,
+        `I built SlotLock SG for small ${t} contractors in Singapore who run their business on WhatsApp.`,
         "",
         "- Send a quote on WhatsApp in 10 seconds",
         "- The homeowner pays a PayNow deposit straight to you to lock the slot (we never touch the money)",

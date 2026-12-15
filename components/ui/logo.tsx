@@ -8,7 +8,7 @@ export function Logo({ href = "/" }: { href?: string }) {
         <Lock size={16} aria-hidden />
       </span>
       <span>
-        QuoteLock <span className="text-brand-600">SG</span>
+        SlotLock <span className="text-brand-600">SG</span>
       </span>
     </Link>
   );

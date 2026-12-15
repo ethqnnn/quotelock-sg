@@ -14,7 +14,7 @@ export function referralLink(siteUrl: string, code: string): string {
 }
 
 export function referralShareMessage(link: string): string {
-  return `I use QuoteLock SG to send quotes on WhatsApp and collect PayNow deposits to lock the slot. Fewer customers ghost after a quote. First 10 jobs free: ${link}`;
+  return `I use SlotLock SG to send quotes on WhatsApp and collect PayNow deposits to lock the slot. Fewer customers ghost after a quote. First 10 jobs free: ${link}`;
 }
 
 /** Signup href that keeps the referral code (and demo prospect id) from the current URL's query. */

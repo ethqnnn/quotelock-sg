@@ -1,4 +1,5 @@
 import { PayNowQr } from "@/components/customer/paynow-qr";
+import { BRAND_NAME } from "@/lib/brand";
 import { gstBreakdown, GST_RATE_PERCENT } from "@/lib/gst";
 import { formatSGD } from "@/lib/money";
 import { formatSgPhoneDisplay } from "@/lib/phone";
@@ -113,7 +114,7 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
 
       <footer className="mt-10 border-t border-slate-200 pt-3 text-xs text-slate-500">
         {isTaxInvoice ? `All amounts in SGD and inclusive of ${GST_RATE_PERCENT}% GST.` : "All amounts in SGD."} Payment by PayNow directly to{" "}
-        {m.company_name}. Generated with QuoteLock SG.
+        {m.company_name}. Generated with {BRAND_NAME}.
       </footer>
     </article>
   );

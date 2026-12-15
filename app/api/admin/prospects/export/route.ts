@@ -35,7 +35,7 @@ export async function GET() {
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="quotelock-prospects-${sgDateString(new Date())}.csv"`,
+      "Content-Disposition": `attachment; filename="slotlock-prospects-${sgDateString(new Date())}.csv"`,
       "Cache-Control": "no-store",
     },
   });

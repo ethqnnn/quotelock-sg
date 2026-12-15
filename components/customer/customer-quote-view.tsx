@@ -269,7 +269,7 @@ export function CustomerQuoteView({
       {body}
       <footer className="pt-4 pb-2 text-center text-xs text-slate-500">
         <a href={landingHref} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
-          Powered by QuoteLock SG
+          Powered by SlotLock SG
         </a>
       </footer>
     </div>

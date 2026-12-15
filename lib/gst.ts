@@ -1,4 +1,4 @@
-/** Singapore GST. Prices on QuoteLock are GST-inclusive. */
+/** Singapore GST. Prices on SlotLock are GST-inclusive. */
 export const GST_RATE_PERCENT = 9;
 
 /**

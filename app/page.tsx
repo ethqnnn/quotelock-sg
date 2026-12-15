@@ -2,6 +2,7 @@ import { BadgeCheck, CalendarCheck, Check, MessageCircle, QrCode, ShieldCheck, W
 import Link from "next/link";
 import { SignupLink } from "@/components/landing/signup-link";
 import { Logo } from "@/components/ui/logo";
+import { SiteFooter } from "@/components/ui/site-footer";
 
 const BENEFITS = [
   {
@@ -38,7 +39,7 @@ const FAQ = [
   },
   {
     q: "Do I need the WhatsApp Business API?",
-    a: "No. QuoteLock opens your normal WhatsApp or WhatsApp Business app with the message filled in. You press send. No API, no extra fees, no new number.",
+    a: "No. SlotLock opens your normal WhatsApp or WhatsApp Business app with the message filled in. You press send. No API, no extra fees, no new number.",
   },
   {
     q: "What happens after the 10 free jobs?",
@@ -203,14 +204,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="mx-auto flex w-full max-w-3xl justify-center gap-2 px-4 pb-6 text-sm text-slate-500">
-        <Link href="/terms" className="inline-flex min-h-11 items-center px-2 hover:underline">
-          Terms
-        </Link>
-        <Link href="/privacy" className="inline-flex min-h-11 items-center px-2 hover:underline">
-          Privacy
-        </Link>
-      </footer>
+      <SiteFooter showEmail />
     </>
   );
 }

@@ -3,6 +3,7 @@
  * Plain, mobile-friendly HTML with inline styles: no images, no tracking.
  */
 
+import { BRAND_NAME, BRAND_SHORT, SUPPORT_EMAIL } from "./brand";
 import { balanceCents, formatSGD, sumCents } from "./money";
 import { isGhosted } from "./pipeline";
 import { relativeAge } from "./time";
@@ -25,12 +26,13 @@ function plural(n: number, one: string, many: string): string {
 function layout(title: string, bodyHtml: string, footerHtml: string): string {
   return `<!doctype html><html><body style="margin:0;background:#f6f7f9;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a">
 <div style="max-width:560px;margin:0 auto;padding:20px 16px">
-<p style="font-weight:700;margin:0 0 12px">QuoteLock <span style="color:#1d5fd6">SG</span></p>
+<p style="font-weight:700;margin:0 0 12px">${BRAND_SHORT} <span style="color:#1d5fd6">SG</span></p>
 <div style="background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px">
 <h1 style="font-size:20px;margin:0 0 12px">${title}</h1>
 ${bodyHtml}
 </div>
 <p style="font-size:12px;color:#64748b;margin:16px 0 0">${footerHtml}</p>
+<p style="font-size:12px;color:#64748b;margin:8px 0 0">${BRAND_NAME} · Need help? <a href="mailto:${SUPPORT_EMAIL}" style="color:#64748b">${SUPPORT_EMAIL}</a></p>
 </div></body></html>`;
 }
 
@@ -94,6 +96,7 @@ ${section("Balances owed", unpaidLines)}
     ...(unpaidLines.length ? ["Balances owed:", ...unpaidLines.map((l) => l.text), ""] : []),
     `Dashboard: ${dashboard}`,
     `Turn off this email: ${siteUrl}/app/settings`,
+    `Help: ${SUPPORT_EMAIL}`,
   ].join("\n");
 
   return { subject: summary.charAt(0).toUpperCase() + summary.slice(1), html, text };
@@ -119,7 +122,7 @@ export function buildPaymentClaimEmail(i: PaymentClaimInput): RenderedEmail {
     escapeHtml(subject),
     `<p style="margin:0 0 12px;color:#334155">Check your bank app for a PayNow transfer of <strong>${formatSGD(i.amountCents)}</strong>${escapeHtml(ref)}, then confirm it so the ${i.kind === "deposit" ? "slot is locked" : "warranty card is issued"}.</p>
 <p style="margin:0">${button(link, "Confirm received")}</p>`,
-    `Sent by QuoteLock SG for ${escapeHtml(i.companyName)}. QuoteLock never holds your money; payments go straight to your PayNow.`,
+    `Sent by ${BRAND_NAME} for ${escapeHtml(i.companyName)}. ${BRAND_SHORT} never holds your money; payments go straight to your PayNow.`,
   );
   const text = `${subject}.\n\nCheck your bank app for ${formatSGD(i.amountCents)}${ref}, then confirm: ${link}`;
   return { subject, html, text };

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   ]);
 
   const csv = toCsv(header, rows);
-  const name = (profile?.company_name ?? "quotelock").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
+  const name = (profile?.company_name ?? "slotlock").replace(/[^A-Za-z0-9]+/g, "-").toLowerCase();
   return new NextResponse(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

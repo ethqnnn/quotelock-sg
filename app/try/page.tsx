@@ -4,7 +4,7 @@ import { parseDemoParams } from "@/lib/prospects";
 
 export const metadata: Metadata = {
   title: "Try the demo (no signup)",
-  description: "Try QuoteLock SG with sample jobs. Runs on your phone, no account needed.",
+  description: "Try SlotLock SG with sample jobs. Runs on your phone, no account needed.",
   robots: { index: false, follow: true },
 };
 
