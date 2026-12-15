@@ -277,7 +277,7 @@ try {
   check((await get("/try/q/ThisIdDoesNotExist1")).status === 200, "/try/q/<id> renders signed out (demo quotes load in the browser)");
   check((await quoteCount()) === before, "opening the demo writes no quotes to the database");
   const landing = await (await get("/")).text();
-  check(landing.includes("Try the demo") && landing.includes("S$390") && landing.includes("Do you ever touch my money?"), "landing page has demo, pricing and FAQ");
+  check(landing.includes("Try it without signing up") && landing.includes("S$390") && landing.includes("Do you ever touch my money?"), "landing page has demo, pricing and FAQ");
 
   const { data: prospect, error: pErr } = await admin.from("prospects").insert({ company: "Smoke Prospect Aircon", phone: "6581234567" }).select("id").single();
   check(!pErr && prospect?.id, "test prospect created", pErr?.message);
