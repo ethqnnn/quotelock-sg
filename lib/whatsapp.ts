@@ -22,8 +22,18 @@ interface QuoteMsg {
   link: string;
 }
 
-function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || name;
+const TITLE = /^(mr|mrs|ms|mdm|madam|miss|dr|mister|uncle|auntie|aunty)\.?$/i;
+
+/**
+ * How the message greets the customer. "Mrs Tan" stays "Mrs Tan" (not "Mrs"), and any other name is
+ * used as entered: Singapore names are often surname first ("Tan Ah Kow"), so the first word is not
+ * reliably a first name.
+ */
+export function greetingName(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return name;
+  if (parts.length > 1 && TITLE.test(parts[0])) return `${parts[0]} ${parts[1]}`;
+  return parts.join(" ");
 }
 
 export function quoteMessage(q: QuoteMsg): string {
@@ -32,7 +42,7 @@ export function quoteMessage(q: QuoteMsg): string {
       ? `To lock in the slot, please pay a ${formatSGD(q.depositCents)} deposit by PayNow using the link below.`
       : "Please tap the link below to accept the quote and lock in the slot.";
   return [
-    `Hi ${firstName(q.customerName)}, thank you for contacting ${q.companyName}!`,
+    `Hi ${greetingName(q.customerName)}, thank you for contacting ${q.companyName}!`,
     "",
     `Here is your quote for ${q.serviceScope}:`,
     `Total: ${formatSGD(q.totalCents)}`,
@@ -55,7 +65,7 @@ interface ChaseMsg {
 
 /** Chase messages escalate gently with chase_count: polite nudge, slot availability, final. */
 export function chaseMessage(chaseCount: number, q: ChaseMsg): string {
-  const name = firstName(q.customerName);
+  const name = greetingName(q.customerName);
   if (chaseCount <= 0) {
     return `Hi ${name}, just checking if you had a chance to look at the quote for ${q.serviceScope} from ${q.companyName}. You can view it and lock the slot here: ${q.link}\n\nThank you!`;
   }
@@ -72,13 +82,13 @@ export function balanceChaseMessage(q: {
   depositCents: number;
   link: string;
 }): string {
-  return `Hi ${firstName(q.customerName)}, thank you for choosing ${q.companyName}! The remaining balance of ${formatSGD(
+  return `Hi ${greetingName(q.customerName)}, thank you for choosing ${q.companyName}! The remaining balance of ${formatSGD(
     balanceCents(q.totalCents, q.depositCents),
   )} can be paid by PayNow here (the QR code shows the exact amount): ${q.link}\n\nOnce paid, your warranty card will appear on the same page. Thank you!`;
 }
 
 export function depositNotReceivedMessage(q: { customerName: string; depositCents: number; link: string }): string {
-  return `Hi ${firstName(q.customerName)}, we have not received the ${formatSGD(
+  return `Hi ${greetingName(q.customerName)}, we have not received the ${formatSGD(
     q.depositCents,
   )} deposit in our account yet. Could you check your banking app, or send a screenshot of the transfer? You can pay again here if needed: ${q.link}\n\nThank you!`;
 }

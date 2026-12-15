@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppPage, PageHeader } from "@/components/app/app-shell";
 import { requireProfile } from "@/lib/db/auth";
 import { hasPaidAccess } from "@/lib/pipeline";
 
@@ -19,13 +20,15 @@ export default async function UpgradePage({ searchParams }: PageProps<"/app/upgr
   const paid = hasPaidAccess(profile);
 
   return (
-    <>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Upgrade</h1>
-        <Link href="/app" className="btn btn-ghost">
-          Back to jobs
-        </Link>
-      </div>
+    <AppPage>
+      <PageHeader
+        title="Upgrade"
+        action={
+          <Link href="/app/settings" className="btn btn-ghost -mr-2 shrink-0 px-3">
+            Back
+          </Link>
+        }
+      />
 
       {sp.error && (
         <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
@@ -87,6 +90,6 @@ export default async function UpgradePage({ searchParams }: PageProps<"/app/upgr
           </p>
         </div>
       )}
-    </>
+    </AppPage>
   );
 }

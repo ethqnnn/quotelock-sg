@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gstBreakdown, gstFromInclusive } from "@/lib/gst";
 import { balanceCents, centsToDecimalString, centsToInputString, formatSGD, parseDollarsToCents, sumCents } from "@/lib/money";
-import { computeKpis } from "@/lib/pipeline";
+import { groupFromParam, groupQuotes, moneySummary, OVERDUE_DAYS, quoteGroup } from "@/lib/pipeline";
 import type { Quote } from "@/lib/types";
 
 describe("parseDollarsToCents", () => {
@@ -84,37 +84,98 @@ describe("GST (9%, prices inclusive)", () => {
   });
 });
 
-describe("computeKpis", () => {
+describe("quote groups (Quotes screen)", () => {
   const now = new Date("2026-12-13T04:00:00Z");
   const hoursAgo = (h: number) => new Date(now.getTime() - h * 3600_000).toISOString();
-  const q = (status: Quote["status"], total: number, deposit: number, sentHoursAgo: number) => ({
+  let n = 0;
+  const q = (status: Quote["status"], sentHoursAgo: number, extra: Partial<Quote> = {}) => ({
+    id: `q${n++}`,
+    status,
+    sent_at: hoursAgo(sentHoursAgo),
+    job_done_at: null as string | null,
+    updated_at: hoursAgo(sentHoursAgo),
+    ...extra,
+  });
+
+  it("puts each status in the right group", () => {
+    expect(quoteGroup(q("pending", 2), now)).toBe("waiting");
+    expect(quoteGroup(q("pending", 30), now)).toBe("action"); // no reply for 24h: chase
+    expect(quoteGroup(q("deposit_claimed", 1), now)).toBe("action");
+    expect(quoteGroup(q("unpaid_balance", 100), now)).toBe("action");
+    expect(quoteGroup(q("slot_locked", 100), now)).toBe("locked");
+    expect(quoteGroup(q("completed", 100), now)).toBe("done");
+    expect(quoteGroup(q("cancelled", 1), now)).toBe("done");
+    expect(quoteGroup(q("pending", 2), now, 30 * 3600_000)).toBe("action"); // demo "simulate older"
+  });
+
+  it("orders Needs action: payments to confirm, then balances owed (oldest job first), then ghosted (oldest first)", () => {
+    const ghostNew = q("pending", 30);
+    const ghostOld = q("pending", 80);
+    const owedRecent = q("unpaid_balance", 100, { job_done_at: hoursAgo(5) });
+    const owedOld = q("unpaid_balance", 100, { job_done_at: hoursAgo(200) });
+    const claim = q("deposit_claimed", 1);
+    const g = groupQuotes([ghostNew, owedRecent, claim, ghostOld, owedOld], now);
+    expect(g.action.map((x) => x.id)).toEqual([claim.id, owedOld.id, owedRecent.id, ghostOld.id, ghostNew.id]);
+    expect(g.waiting).toEqual([]);
+  });
+
+  it("maps old email ?tab= links to groups", () => {
+    expect(groupFromParam("awaiting")).toBe("action");
+    expect(groupFromParam("unpaid")).toBe("action");
+    expect(groupFromParam("ghosted")).toBe("action");
+    expect(groupFromParam("locked")).toBe("locked");
+    expect(groupFromParam("completed")).toBe("done");
+    expect(groupFromParam(["done"])).toBe("done");
+    expect(groupFromParam("all")).toBeNull();
+    expect(groupFromParam(undefined)).toBeNull();
+  });
+});
+
+describe("money summary", () => {
+  // 13 Dec 2026, 12:00 Singapore.
+  const now = new Date("2026-12-13T04:00:00Z");
+  const daysAgo = (d: number) => new Date(now.getTime() - d * 86_400_000).toISOString();
+  const q = (status: Quote["status"], total: number, deposit: number, extra: Partial<Quote> = {}) => ({
     status,
     total_cents: total,
     deposit_cents: deposit,
-    sent_at: hoursAgo(sentHoursAgo),
+    deposit_confirmed_at: null as string | null,
+    job_done_at: null as string | null,
+    fully_paid_at: null as string | null,
+    ...extra,
   });
 
-  it("sums each bucket in cents", () => {
-    const kpis = computeKpis(
+  it("counts deposits received this Singapore month only, and never cancelled jobs", () => {
+    const m = moneySummary(
       [
-        q("pending", 12000, 3000, 30), // ghosted
-        q("pending", 8050, 3000, 50), // ghosted (red)
-        q("pending", 9000, 3000, 2), // fresh, not counted
-        q("deposit_claimed", 15000, 3000, 30), // awaiting, not ghosted
-        q("slot_locked", 20000, 5000, 72), // deposit collected
-        q("unpaid_balance", 18000, 3000, 72), // 150 owed, 30 collected
-        q("completed", 10010, 0, 100), // fully collected
-        q("cancelled", 99999, 0, 100), // ignored
+        q("slot_locked", 18000, 5400, { deposit_confirmed_at: daysAgo(1) }),
+        q("completed", 10000, 3000, { deposit_confirmed_at: daysAgo(2), fully_paid_at: daysAgo(1) }),
+        q("slot_locked", 9000, 2700, { deposit_confirmed_at: "2026-11-30T15:59:00Z" }), // 30 Nov 23:59 SGT: last month
+        q("slot_locked", 9000, 2700, { deposit_confirmed_at: "2026-11-30T16:00:00Z" }), // 1 Dec 00:00 SGT: this month
+        q("cancelled", 9000, 2700, { deposit_confirmed_at: daysAgo(1) }),
+        q("slot_locked", 9000, 0, { deposit_confirmed_at: daysAgo(1) }), // no deposit taken
       ],
       now,
     );
-    expect(kpis.moneyLeftCents).toBe(20050);
-    expect(kpis.unpaidCents).toBe(15000);
-    expect(kpis.lockedCollectedCents).toBe(5000 + 3000 + 10010);
+    expect(m.depositsThisMonthCents).toBe(5400 + 3000 + 2700);
+    expect(m.depositsThisMonth).toHaveLength(3);
+    expect(m.balancesPaidThisMonthCents).toBe(7000);
   });
 
-  it("treats quotes as older when the demo time offset is applied", () => {
-    const kpis = computeKpis([q("pending", 12000, 3000, 2)], now, 30 * 3600_000);
-    expect(kpis.moneyLeftCents).toBe(12000);
+  it(`splits balances owed into due and overdue (${OVERDUE_DAYS} days after the job), in cents`, () => {
+    const m = moneySummary(
+      [
+        q("unpaid_balance", 18050, 3000, { job_done_at: daysAgo(2) }),
+        q("unpaid_balance", 20000, 5000, { job_done_at: daysAgo(OVERDUE_DAYS) }),
+        q("unpaid_balance", 30000, 0, { job_done_at: daysAgo(30) }),
+        q("deposit_claimed", 12000, 3600),
+      ],
+      now,
+    );
+    expect(m.dueCents).toBe(15050);
+    expect(m.overdueCents).toBe(15000 + 30000);
+    expect(m.overdue.map((x) => x.total_cents)).toEqual([30000, 20000]); // oldest first
+    expect(m.toConfirmCents).toBe(3600);
   });
 });
+

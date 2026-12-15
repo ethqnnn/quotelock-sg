@@ -1,62 +1,104 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/*
+ * Legacy colour names, remapped onto the Phase 1 tokens so older markup matches the new look.
+ * New code should use the token names (ink, accent, accent-strong, ok, wait, overdue...).
+ * pay-500 is darkened from the old #16a34a, which failed AA with white text.
+ */
 @theme {
-  --color-brand-50: #eef6ff;
-  --color-brand-100: #d9eaff;
-  --color-brand-600: #1d5fd6;
-  --color-brand-700: #174cb0;
-  --color-brand-900: #10306b;
-  --color-pay-500: #16a34a;
-  --color-pay-600: #15803d;
+  --color-brand-50: #ddf5f1; /* accent-soft */
+  --color-brand-100: #c4ede6;
+  --color-brand-600: #087568; /* accent-strong */
+  --color-brand-700: #065e54;
+  --color-brand-900: #043f38;
+  --color-pay-500: #15803d;
+  --color-pay-600: #166534; /* ok */
 }
 
 html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Fieldsets default to min-width: min-content, so a sideways-scrolling chip row would stretch the page. */
+fieldset {
+  min-width: 0;
+}
+
 body {
-  background: #f6f7f9;
-  color: #0f172a;
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 /* Large, consistent tap targets (min 44px) for cheap Android phones. */
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[15px] font-semibold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-[15px] font-semibold transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-60;
   }
+  /* Accent fill takes ink text (6.7:1); white on accent fails AA. */
   .btn-primary {
-    @apply bg-brand-600 text-white hover:bg-brand-700 active:bg-brand-900;
+    @apply bg-accent text-ink hover:bg-[#0CA390] active:bg-[#0A9282];
+  }
+  .btn-dark {
+    @apply bg-ink text-paper hover:bg-[#13294A];
   }
   .btn-pay {
-    @apply bg-pay-500 text-white hover:bg-pay-600 active:bg-pay-600;
+    @apply bg-ok text-white hover:bg-[#14532D];
   }
   .btn-wa {
     @apply bg-[#25D366] text-[#073e1f] hover:bg-[#1fbd5a];
   }
   .btn-outline {
-    @apply border border-slate-300 bg-white text-slate-800 hover:bg-slate-50;
+    @apply border border-line bg-surface text-ink hover:bg-paper;
   }
   .btn-ghost {
-    @apply text-slate-700 hover:bg-slate-100;
+    @apply text-ink-soft hover:bg-ink/5 hover:text-ink;
   }
   .btn-danger {
-    @apply border border-red-200 bg-white text-red-700 hover:bg-red-50;
+    @apply border border-overdue/25 bg-surface text-overdue hover:bg-overdue-soft;
   }
   .input {
-    @apply block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-900 placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none;
+    @apply block min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2.5 text-base text-ink placeholder:text-ink-soft/60 focus:border-accent-strong focus:ring-2 focus:ring-accent-soft focus:outline-none aria-invalid:border-overdue;
   }
   .label {
-    @apply mb-1 block text-sm font-medium text-slate-700;
+    @apply mb-1 block text-sm font-semibold text-ink;
   }
   .field-error {
-    @apply mt-1 text-sm text-red-700;
+    @apply mt-1 text-sm text-overdue;
   }
   .card {
-    @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm;
+    @apply rounded-card border border-line bg-surface p-4 shadow-card;
   }
   .chip {
-    @apply inline-flex min-h-11 items-center rounded-full border px-3.5 py-2 text-sm font-medium;
+    @apply inline-flex min-h-11 items-center rounded-pill border px-3.5 py-2 text-sm font-medium transition-colors;
+  }
+  .chip-off {
+    @apply border-line bg-surface text-ink hover:border-ink/30;
+  }
+  .chip-on {
+    @apply border-accent-strong bg-accent-soft text-ink;
+  }
+  /* Rows of chips that scroll sideways on phones instead of wrapping into a tall block. */
+  .chip-scroller {
+    @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0;
+  }
+  .chip-scroller::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.animate-rise {
+  animation: rise-in 220ms var(--ease-snappy) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise {
+    animation: none;
   }
 }
 

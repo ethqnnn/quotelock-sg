@@ -82,3 +82,29 @@ export function validatePresets(rows: { name: string; price: string }[]): Valida
   if (new Set(names).size !== names.length) errors.presets = "Each service needs a different name.";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: out };
 }
+
+export const MAX_UNITS = 50;
+
+/** Units on one quote: a whole number from 1 to MAX_UNITS. */
+export function clampUnits(v: unknown): number {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(MAX_UNITS, Math.max(1, n)) : 1;
+}
+
+/**
+ * The service line saved on the quote: "Chemical wash (3 units)". One unit adds nothing, and a scope
+ * that already ends with a unit count is left alone, so the text never doubles up.
+ */
+export function scopeWithUnits(scope: string, units: number): string {
+  const s = scope.trim().replace(/\s+/g, " ");
+  const n = clampUnits(units);
+  if (!s || n === 1 || /\(\d+ units?\)$/i.test(s)) return s;
+  return `${s} (${n} units)`;
+}
+
+/** Price for all units, in cents, or null when the unit price is missing or invalid. */
+export function totalForUnits(unitCents: number | null, units: number): number | null {
+  if (unitCents === null || !Number.isInteger(unitCents) || unitCents <= 0) return null;
+  const t = unitCents * clampUnits(units);
+  return t <= MAX_PRICE_CENTS ? t : null;
+}

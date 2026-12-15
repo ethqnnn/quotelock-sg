@@ -1,6 +1,7 @@
-import { CreditCard, Download, Gift, MessageCircle } from "lucide-react";
+import { CreditCard, Download, Gift, LogOut, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AppPage, PageHeader } from "@/components/app/app-shell";
 import { CopyButton } from "@/components/ui/copy-button";
 import { graceDaysLeft } from "@/lib/billing";
 import { publicEnv } from "@/lib/env";
@@ -40,13 +41,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
   const paidish = ["active", "trialing", "past_due"].includes(profile.subscription_status);
 
   return (
-    <>
-      <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Settings</h1>
-        <Link href="/app" className="btn btn-ghost">
-          Back to jobs
-        </Link>
-      </div>
+    <AppPage>
+      <PageHeader title="Settings" subtitle={profile.email ?? undefined} />
 
       <SettingsForm profile={profile} />
 
@@ -120,6 +116,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
           or get <Link href="/support" className="underline">help</Link>.
         </p>
       </section>
-    </>
+
+      <form action="/auth/signout" method="post" className="mt-4">
+        <button type="submit" className="btn btn-outline w-full">
+          <LogOut size={18} aria-hidden /> Sign out
+        </button>
+      </form>
+    </AppPage>
   );
 }

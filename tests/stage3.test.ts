@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createDemoStore, DEMO_STORAGE_KEY, type KeyValueStorage } from "@/lib/demo-storage";
-import { computeKpis, filterByTab } from "@/lib/pipeline";
+import { moneySummary, quoteGroup } from "@/lib/pipeline";
 import {
   demoLink,
   DEMO_DEFAULTS,
@@ -212,9 +212,11 @@ describe("demo sandbox store", () => {
     expect(new Set(s.quotes.map((q) => q.customer_phone))).toEqual(new Set(["6581234567"]));
     expect(new Set(s.quotes.map((q) => q.invoice_number)).size).toBe(s.quotes.length);
     // Amber and red ghosted quotes exist out of the box; "Simulate older than 24h" ghosts the fresh one too.
-    expect(filterByTab(s.quotes, "ghosted", NOW)).toHaveLength(2);
-    expect(filterByTab(s.quotes, "ghosted", NOW, 30 * HOUR_MS)).toHaveLength(3);
-    expect(computeKpis(s.quotes, NOW).unpaidCents).toBe(125000);
+    const ghosted = (offset = 0) => s.quotes.filter((q) => q.status === "pending" && quoteGroup(q, NOW, offset) === "action");
+    expect(ghosted()).toHaveLength(2);
+    expect(ghosted(30 * HOUR_MS)).toHaveLength(3);
+    const owed = moneySummary(s.quotes, NOW);
+    expect(owed.dueCents + owed.overdueCents).toBe(125000);
   });
 
   it("keeps state between visits, and starts fresh for a different demo link", () => {

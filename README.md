@@ -39,7 +39,7 @@ app/                    Routes (App Router)
   admin/prospects/      Founder-only prospect admin: add/import, demo links, outreach messages, funnel
   login/, auth/         Magic-link sign-in, callback, sign-out
   onboarding/           old link, redirects to /app (no setup wall)
-  app/                  Contractor dashboard, settings, upgrade (auth required)
+  app/                  Contractor app (auth required): Quotes, New quote, Money, Settings, Upgrade
   q/[id]/               Public customer quote page + server actions (no login)
   q/[id]/invoice/       Print-ready A4 invoice
   api/billing/          Stripe Checkout and Customer Portal
@@ -92,6 +92,10 @@ generated from it. Page titles and share tags go through `pageMeta()` in `lib/se
 **First run:** there is no setup wall. A new account lands on "Create your first quote"; the business name
 and PayNow ID are asked once, in a sheet, at the first Send (`lib/business.ts`, `saveBusinessAction`).
 Everything else is optional in Settings. Defaults: 30% deposit, no GST, 90-day warranty, six aircon presets.
+
+**App layout:** bottom tab bar on phones and a sidebar on desktop (`components/app/app-shell.tsx`). Quotes are
+grouped Needs action / Waiting / Locked / Done and Money adds up deposits, balances due and overdue
+(`groupQuotes` and `moneySummary` in `lib/pipeline.ts`). Old email links with `?tab=` still open the right group.
 
 **Dev pages:** `/dev/*` (e.g. `/dev/first-run`, the first-run screen with fake actions) render in `npm run dev`,
 and in a local `npm start` only with `ENABLE_DEV_PAGES=1`. They 404 in production; never set that variable in Vercel.
@@ -266,7 +270,7 @@ upgrade later. No Stripe setup is needed for this.
   `quotes.balance_claimed_at` (records "I have paid the remaining balance" without changing status);
   `events.user_id`; `prospects.contacted_at`, `signed_up_user_id`.
 - **"I have paid the remaining balance"** does not change the status (only the owner can confirm money
-  arrived); it sets `balance_claimed_at`, which the dashboard shows on the Unpaid Balance row.
+  arrived); it sets `balance_claimed_at`, which the Quotes screen shows on that job's card (Needs action).
 - **Cancel** is allowed from pending, awaiting confirmation and slot locked; not after the job is done.
 - **Manual lock** ("Deposit received, lock slot" on a pending row) asks for confirmation first.
 - **Quick-slot presets** show "Tomorrow 2-4 PM" on the chip but save the real date
@@ -294,7 +298,7 @@ upgrade later. No Stripe setup is needed for this.
   After a genuine failure the claim is given back so a later run that day can retry; if the database is
   down the digest is skipped rather than risk sending two. Logic: `lib/digest-run.ts`.
 - **Instant "customer says they paid" email** is sent with `after()` so the homeowner's tap is never
-  slowed by email; it links to the dashboard tab where the contractor confirms.
+  slowed by email; it links to the Needs action group on the Quotes screen, where the contractor confirms.
 - **Emails use Resend's REST API directly** (no SDK) to keep dependencies small.
 - **Stripe webhook** re-reads the customer's subscriptions from Stripe on every handled event instead
   of trusting the event payload, so out-of-order or retried events always converge on the true state.

@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useRef } from "react";
-import { DashboardView } from "@/components/dashboard/dashboard-view";
+import { AppPage, AppShell, PageHeader } from "@/components/app/app-shell";
+import { QuoteComposer } from "@/components/dashboard/quote-composer";
 import { validateBusinessBasics } from "@/lib/business";
 import type { DashboardActions } from "@/lib/dashboard-types";
 import { DEFAULT_DEPOSIT_PERCENT, DEFAULT_PRESETS } from "@/lib/presets";
@@ -25,19 +26,21 @@ export function FirstRunHarness() {
     [],
   );
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4">
-      <DashboardView
-        initialQuotes={[]}
-        actions={actions}
-        companyName=""
-        presets={[...DEFAULT_PRESETS]}
-        depositPercent={DEFAULT_DEPOSIT_PERCENT}
-        needsBusiness
-        linkBase="http://localhost:3000/q/"
-        previewBase="/q/"
-        initialNowMs={Date.UTC(2026, 11, 15, 1)}
-        upgradeHref="/app/upgrade"
-      />
-    </main>
+    <AppShell>
+      <AppPage wide>
+        <PageHeader title="Create your first quote" subtitle="Fill it in, tap Send, and WhatsApp opens with the message ready. About a minute." />
+        <QuoteComposer
+          actions={actions}
+          companyName=""
+          presets={[...DEFAULT_PRESETS]}
+          depositPercent={DEFAULT_DEPOSIT_PERCENT}
+          needsBusiness
+          linkBase="http://localhost:3000/q/"
+          nowMs={Date.UTC(2026, 11, 15, 1)}
+          upgradeHref="/app/upgrade"
+          quotesHref="/app"
+        />
+      </AppPage>
+    </AppShell>
   );
 }

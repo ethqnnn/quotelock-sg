@@ -1,9 +1,10 @@
-import { LifeBuoy, LogOut, Settings } from "lucide-react";
+import { LogOut, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { AppShell } from "@/components/app/app-shell";
 import { BillingBanner } from "@/components/dashboard/billing-banner";
-import { Logo } from "@/components/ui/logo";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { requireProfile } from "@/lib/db/auth";
+import { FREE_JOB_LIMIT, hasPaidAccess } from "@/lib/pipeline";
 import { requestNowMs } from "@/lib/request-time";
 
 export default async function ContractorLayout({ children }: LayoutProps<"/app">) {
@@ -11,32 +12,32 @@ export default async function ContractorLayout({ children }: LayoutProps<"/app">
   // Checked here, before the page's loading boundary starts streaming, so signed-out users get a
   // real HTTP redirect instead of a skeleton then a client redirect. No setup wall (Phase 2).
   const profile = await requireProfile();
+  const paid = hasPaidAccess(profile, new Date(nowMs));
+  const freeLeft = Math.max(0, FREE_JOB_LIMIT - profile.free_jobs_used);
+
   return (
-    <>
-      <BillingBanner profile={profile} nowMs={nowMs} />
-      <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4">
-          <Logo href="/app" />
-          <nav className="flex items-center gap-1" aria-label="Account">
-            <Link href="/support" className="btn btn-ghost px-3" aria-label="Help and support">
-              <LifeBuoy size={20} aria-hidden />
-              <span className="hidden sm:inline">Help</span>
+    <AppShell
+      banner={<BillingBanner profile={profile} nowMs={nowMs} />}
+      sidebarFooter={
+        <>
+          {!paid && (
+            <Link href="/app/upgrade" className="mx-1 mb-2 rounded-md border border-line bg-paper p-3 text-sm hover:border-ink/30">
+              <span className="flex items-center gap-1.5 font-semibold text-ink">
+                <Sparkles size={16} aria-hidden className="text-accent-strong" /> {freeLeft} of {FREE_JOB_LIMIT} free jobs left
+              </span>
+              <span className="mt-0.5 block text-ink-soft">Upgrade for unlimited quotes</span>
             </Link>
-            <Link href="/app/settings" className="btn btn-ghost px-3" aria-label="Settings">
-              <Settings size={20} aria-hidden />
-              <span className="hidden sm:inline">Settings</span>
-            </Link>
-            <form action="/auth/signout" method="post">
-              <button type="submit" className="btn btn-ghost px-3" aria-label="Sign out">
-                <LogOut size={20} aria-hidden />
-                <span className="hidden sm:inline">Sign out</span>
-              </button>
-            </form>
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4">{children}</main>
+          )}
+          <form action="/auth/signout" method="post">
+            <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-ink/5 hover:text-ink">
+              <LogOut size={18} aria-hidden /> Sign out
+            </button>
+          </form>
+        </>
+      }
+    >
+      {children}
       <SiteFooter showEmail />
-    </>
+    </AppShell>
   );
 }

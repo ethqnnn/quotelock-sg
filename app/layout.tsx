@@ -20,6 +20,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Lets the app's bottom tab bar sit clear of the phone's home indicator (env(safe-area-inset-bottom)).
+  viewportFit: "cover",
   themeColor: color.ink,
 };
 
