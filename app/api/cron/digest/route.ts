@@ -6,6 +6,8 @@ import { buildDigestEmail } from "@/lib/email-templates";
 import { publicEnv } from "@/lib/env";
 import { sgDateString } from "@/lib/time";
 
+// Never cache or prerender: every cron call must run the digest fresh.
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
