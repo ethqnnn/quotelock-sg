@@ -17,7 +17,6 @@ export const DEMO_STORAGE_KEY = "ql:demo:v1";
 export const DEMO_WARRANTY_DAYS = 90;
 export const DEMO_MAX_QUOTES = 50;
 
-export const DEFAULT_SERVICE_CHIPS = ["Aircon Chemical Wash", "Aircon General Servicing", "Aircon Gas Top-up", "Aircon Install"];
 
 export interface DemoState {
   version: 1;

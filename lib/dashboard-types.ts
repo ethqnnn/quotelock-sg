@@ -1,3 +1,4 @@
+import type { BusinessBasics } from "./business";
 import type { OwnerAction } from "./status";
 import type { Quote } from "./types";
 import type { FieldErrors } from "./validation";
@@ -14,7 +15,16 @@ export interface QuoteFormInput {
 
 export type CreateQuoteResult =
   | { ok: true; quote: Quote }
-  | { ok: false; errors?: FieldErrors; message?: string; limitReached?: boolean };
+  | {
+      ok: false;
+      errors?: FieldErrors;
+      message?: string;
+      limitReached?: boolean;
+      /** Business name or PayNow ID missing: show the one-time business sheet, then retry. */
+      needsBusiness?: boolean;
+    };
+
+export type SaveBusinessResult = { ok: true } | { ok: false; errors?: FieldErrors; message?: string };
 
 export type OwnerActionResult = { ok: true; quote: Quote } | { ok: false; error: string };
 
@@ -26,4 +36,6 @@ export interface DashboardActions {
   createQuote: (input: QuoteFormInput) => Promise<CreateQuoteResult>;
   ownerAction: (id: string, action: OwnerAction) => Promise<OwnerActionResult>;
   recordChase: (id: string) => Promise<void>;
+  /** Saves the first-send business sheet (business name + PayNow ID). */
+  saveBusiness: (input: BusinessBasics) => Promise<SaveBusinessResult>;
 }

@@ -3,17 +3,14 @@ import Link from "next/link";
 import { BillingBanner } from "@/components/dashboard/billing-banner";
 import { Logo } from "@/components/ui/logo";
 import { SiteFooter } from "@/components/ui/site-footer";
-import { redirect } from "next/navigation";
-import { getMyProfile, isOnboarded, requireUser } from "@/lib/db/auth";
+import { requireProfile } from "@/lib/db/auth";
 import { requestNowMs } from "@/lib/request-time";
 
 export default async function ContractorLayout({ children }: LayoutProps<"/app">) {
   const nowMs = await requestNowMs();
-  // Checked here, before the page's loading boundary starts streaming, so signed-out or
-  // not-yet-onboarded users get a real HTTP redirect instead of a skeleton then a client redirect.
-  await requireUser();
-  const profile = await getMyProfile();
-  if (!profile || !isOnboarded(profile)) redirect("/onboarding");
+  // Checked here, before the page's loading boundary starts streaming, so signed-out users get a
+  // real HTTP redirect instead of a skeleton then a client redirect. No setup wall (Phase 2).
+  const profile = await requireProfile();
   return (
     <>
       <BillingBanner profile={profile} nowMs={nowMs} />

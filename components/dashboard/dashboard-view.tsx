@@ -10,6 +10,7 @@ import type { Quote } from "@/lib/types";
 import { KpiStrip } from "./kpi-strip";
 import { QuickQuoteForm } from "./quick-quote-form";
 import { QuoteRow } from "./quote-row";
+import type { ServicePreset } from "@/lib/presets";
 
 const EMPTY_TEXT: Record<PipelineTab, string> = {
   all: "No jobs yet. Send your first quote above. It takes 10 seconds.",
@@ -24,7 +25,9 @@ export function DashboardView({
   initialQuotes,
   actions,
   companyName,
-  chips,
+  presets,
+  depositPercent,
+  needsBusiness,
   linkBase,
   previewBase,
   initialNowMs,
@@ -36,7 +39,9 @@ export function DashboardView({
   initialQuotes: Quote[];
   actions: DashboardActions;
   companyName: string;
-  chips: string[];
+  presets: ServicePreset[];
+  depositPercent: number;
+  needsBusiness: boolean;
   linkBase: string;
   previewBase: string;
   initialNowMs: number;
@@ -84,6 +89,34 @@ export function DashboardView({
     });
   }
 
+  const firstRun = quotes.length === 0 && !demo;
+  const form = (
+    <QuickQuoteForm
+      actions={actions}
+      companyName={companyName}
+      presets={presets}
+      depositPercent={depositPercent}
+      needsBusiness={needsBusiness}
+      linkBase={linkBase}
+      nowMs={nowMs}
+      onCreated={upsert}
+      onLimitReached={() => setLimitReached(true)}
+    />
+  );
+
+  // First run: nothing to manage yet, so the quote form is the whole screen.
+  if (firstRun && !limitReached) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold">Create your first quote</h1>
+          <p className="mt-1 text-slate-600">Fill it in, tap Send, and WhatsApp opens with the message ready. Takes about a minute.</p>
+        </div>
+        {form}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <KpiStrip kpis={kpis} />
@@ -102,15 +135,7 @@ export function DashboardView({
         </div>
       )}
 
-      <QuickQuoteForm
-        actions={actions}
-        companyName={companyName}
-        chips={chips}
-        linkBase={linkBase}
-        nowMs={nowMs}
-        onCreated={upsert}
-        onLimitReached={() => setLimitReached(true)}
-      />
+      {form}
 
       <section aria-labelledby="pipeline-title" className="space-y-3">
         <div className="flex items-center justify-between gap-2">

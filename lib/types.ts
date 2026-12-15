@@ -33,7 +33,12 @@ export interface Profile {
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   free_jobs_used: number;
+  /** Legacy (before migration 0004); no longer used by the app. */
   service_chips: string[];
+  /** Default deposit as a percent of the price (migration 0004). */
+  deposit_percent: number;
+  /** Service chips with default prices (jsonb, migration 0004). Read it through parsePresets(). */
+  service_presets: unknown;
   next_invoice_no: number;
   digest_enabled: boolean;
   referral_code: string | null;

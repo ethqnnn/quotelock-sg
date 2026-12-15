@@ -33,14 +33,14 @@ export const getMyProfile = cache(async (): Promise<Profile | null> => {
   return (data as Profile | null) ?? null;
 });
 
-export function isOnboarded(p: Profile | null): boolean {
-  return Boolean(p?.company_name && p.uen && p.paynow_proxy_type && p.paynow_proxy_value && p.business_whatsapp);
-}
-
-/** For contractor pages: must be signed in and onboarded. */
+/**
+ * For contractor pages: must be signed in. There is no setup wall: business details are asked for
+ * only when the first quote is sent (see lib/business.ts). The profile row is created by the signup
+ * trigger, so a missing one is a real error, not a setup step.
+ */
 export async function requireProfile(): Promise<Profile> {
   await requireUser();
   const profile = await getMyProfile();
-  if (!profile || !isOnboarded(profile)) redirect("/onboarding");
+  if (!profile) throw new Error("Your account is not ready yet. Please sign out and sign in again.");
   return profile;
 }

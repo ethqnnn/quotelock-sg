@@ -8,7 +8,8 @@
  * What it does (all against the real services, no mocks):
  *  1. Creates two throwaway contractor accounts (A and B) with the Supabase admin API.
  *  2. Signs A in through the app's real magic-link route (/auth/confirm?token_hash=...), keeping cookies.
- *  3. Checks a fresh account is sent to /onboarding, then completes onboarding (as A, through RLS).
+ *  3. Checks a fresh account lands straight on "Create your first quote" (no setup wall), that sending
+ *     before the business details exist asks for them, then saves them with the real first-send action.
  *  4. Creates a quote by calling the real createQuoteAction server action over HTTP as A.
  *  5. Opens /q/<id> and the invoice with NO cookies (signed-out visitor, like a homeowner's phone),
  *     checks the content, and checks no private fields (owner id, email) leak into the page.
@@ -170,31 +171,34 @@ try {
   check(new URL(confirm.headers.get("location") ?? "/", BASE).pathname === "/app", "redirect goes to /app", confirm.headers.get("location"));
   check([...jarA.cookies.keys()].some((k) => k.includes("auth-token")), "session cookie set");
 
-  step("3. Onboarding");
+  step("3. First run: no setup wall, business details asked at first send");
   const r1 = await get("/app", jarA);
-  check(new URL(r1.headers.get("location") ?? "", BASE).pathname === "/onboarding", "new account is sent to /onboarding", `${r1.status} ${r1.headers.get("location")}`);
-  const onboard = await get("/onboarding", jarA);
-  check(onboard.status === 200 && (await onboard.text()).includes("Set up in 30 seconds"), "onboarding page renders for the signed-in user");
+  const r1Html = await r1.text();
+  check(r1.status === 200 && r1Html.includes("Create your first quote"), "new account lands on Create your first quote", `${r1.status} ${r1.headers.get("location")}`);
+  const legacy = await get("/onboarding", jarA);
+  check(new URL(legacy.headers.get("location") ?? "", BASE).pathname === "/app", "old /onboarding link redirects to /app", `${legacy.status} ${legacy.headers.get("location")}`);
+
+  const early = await callAction(
+    "/app",
+    "createQuoteAction",
+    [{ customer_name: "Mrs Smoke Tan", customer_phone: "9123 4567", service_scope: "Chemical wash", proposed_slot: "Sat, 10:00 AM - 12:00 PM", total: "180", deposit: "30" }],
+    jarA,
+  );
+  check(early.value?.ok === false && early.value?.needsBusiness === true, "sending before business details asks for them (needsBusiness)", JSON.stringify(early.value ?? early.raw));
+
+  const badBiz = await callAction("/app", "saveBusinessAction", [{ company_name: "", paynow_proxy_type: "uen", paynow_proxy_value: "nope" }], jarA);
+  check(badBiz.value?.ok === false && badBiz.value?.errors?.company_name && badBiz.value?.errors?.paynow_proxy_value, "business sheet rejects bad input", JSON.stringify(badBiz.value));
+  const biz = await callAction("/app", "saveBusinessAction", [{ company_name: "Smoke Test Aircon Pte Ltd", paynow_proxy_type: "uen", paynow_proxy_value: "202234567K" }], jarA);
+  check(biz.value?.ok === true, "business sheet saves through saveBusinessAction", JSON.stringify(biz.value ?? biz.raw));
 
   const clientA = await userClient(A.email);
-  const { error: obErr } = await clientA
-    .from("profiles")
-    .update({
-      company_name: "Smoke Test Aircon Pte Ltd",
-      uen: "202234567K",
-      business_whatsapp: "6591234567",
-      paynow_proxy_type: "uen",
-      paynow_proxy_value: "202234567K",
-    })
-    .eq("id", A.id);
-  check(!obErr, "onboarding fields saved through RLS as A", obErr?.message);
+  const { data: bizRow } = await clientA.from("profiles").select("company_name, uen, paynow_proxy_type, paynow_proxy_value, deposit_percent, service_presets").eq("id", A.id).single();
+  check(bizRow?.uen === "202234567K" && bizRow?.paynow_proxy_value === "202234567K", "PayNow UEN also becomes the business UEN", JSON.stringify(bizRow));
+  check(bizRow?.deposit_percent === 30 && Array.isArray(bizRow?.service_presets) && bizRow.service_presets.length === 6, "defaults: 30% deposit and 6 service presets (migration 0004)", JSON.stringify(bizRow));
+  const { error: waErr } = await clientA.from("profiles").update({ business_whatsapp: "6591234567" }).eq("id", A.id);
+  check(!waErr, "optional WhatsApp number saved through RLS as A", waErr?.message);
   const { error: forbidden } = await clientA.from("profiles").update({ subscription_status: "active" }).eq("id", A.id);
   check(Boolean(forbidden), "A cannot give themselves a paid plan (column grant)", "update unexpectedly succeeded");
-
-  const dash = await get("/app", jarA);
-  const dashHtml = await dash.text();
-  check(dash.status === 200 && dashHtml.includes("Smoke Test Aircon Pte Ltd"), "dashboard renders after onboarding", dash.status);
-  check(dashHtml.includes("10-Second Quick Quote"), "quick quote form is on the dashboard");
 
   step("4. Create a quote with the real createQuoteAction");
   const created1 = await callAction(

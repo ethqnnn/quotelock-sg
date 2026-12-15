@@ -79,7 +79,7 @@ describe("page metadata", () => {
         return statSync(p).isDirectory() ? walk(p) : [p];
       });
     // Contractor-only and API areas are behind sign-in and not shared.
-    const privateAreas = ["app/app/", "app/admin/", "app/api/", "app/onboarding/", "app/auth/"];
+    const privateAreas = ["app/app/", "app/admin/", "app/api/", "app/onboarding/", "app/auth/", "app/dev/"];
     const pages = walk(join(ROOT, "app"))
       .map((p) => relative(ROOT, p).replaceAll("\\", "/"))
       .filter((p) => /\/(page|not-found)\.tsx$/.test(p) && !privateAreas.some((a) => p.startsWith(a)));

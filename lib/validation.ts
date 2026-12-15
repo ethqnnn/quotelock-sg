@@ -4,7 +4,6 @@
 
 import { parseDollarsToCents } from "./money";
 import { normalizeSgPhone } from "./phone";
-import type { PayNowProxyType } from "./paynow";
 import type { NewQuoteInput } from "./types";
 
 export type FieldErrors = Record<string, string>;
@@ -53,50 +52,6 @@ export function normalizeUen(input: string): string | null {
   if (/^\d{9}[A-Z]$/.test(uen)) return uen;
   if (/^[TSR]\d{2}[A-Z]{2}\d{4}[A-Z]$/.test(uen)) return uen;
   return null;
-}
-
-export interface OnboardingInput {
-  company_name: string;
-  uen: string;
-  business_whatsapp: string;
-  paynow_proxy_type: PayNowProxyType;
-  paynow_proxy_value: string;
-}
-
-export function validateOnboarding(input: Record<string, unknown>): Validated<OnboardingInput> {
-  const errors: FieldErrors = {};
-  const company_name = str(input.company_name).slice(0, 100);
-  const uen = normalizeUen(str(input.uen));
-  const business_whatsapp = normalizeSgPhone(str(input.business_whatsapp));
-  const type = str(input.paynow_proxy_type);
-  const rawProxy = str(input.paynow_proxy_value);
-
-  if (!company_name) errors.company_name = "Enter your company name.";
-  if (!uen) errors.uen = "Enter a valid UEN, e.g. 202234567K or 53123456A.";
-  if (!business_whatsapp) errors.business_whatsapp = "Enter your 8-digit business WhatsApp number.";
-
-  let paynow_proxy_value: string | null = null;
-  if (type !== "uen" && type !== "mobile") {
-    errors.paynow_proxy_type = "Choose UEN or mobile.";
-  } else if (type === "uen") {
-    paynow_proxy_value = normalizeUen(rawProxy || str(input.uen));
-    if (!paynow_proxy_value) errors.paynow_proxy_value = "Enter the UEN registered with PayNow.";
-  } else {
-    paynow_proxy_value = normalizeSgPhone(rawProxy);
-    if (!paynow_proxy_value) errors.paynow_proxy_value = "Enter the mobile number registered with PayNow.";
-  }
-
-  if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return {
-    ok: true,
-    value: {
-      company_name,
-      uen: uen!,
-      business_whatsapp: business_whatsapp!,
-      paynow_proxy_type: type as PayNowProxyType,
-      paynow_proxy_value: paynow_proxy_value!,
-    },
-  };
 }
 
 export function validateHttpsUrl(input: string): string | null {

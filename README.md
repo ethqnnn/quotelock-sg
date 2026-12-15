@@ -38,7 +38,7 @@ app/                    Routes (App Router)
   try/                  No-signup demo sandbox (localStorage only) + demo customer page and invoice
   admin/prospects/      Founder-only prospect admin: add/import, demo links, outreach messages, funnel
   login/, auth/         Magic-link sign-in, callback, sign-out
-  onboarding/           4-field first-run form
+  onboarding/           old link, redirects to /app (no setup wall)
   app/                  Contractor dashboard, settings, upgrade (auth required)
   q/[id]/               Public customer quote page + server actions (no login)
   q/[id]/invoice/       Print-ready A4 invoice
@@ -89,14 +89,22 @@ email); a test keeps them identical. The mark's geometry is in `lib/brand-mark.t
 (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icons/*`, `app/opengraph-image.png`) is
 generated from it. Page titles and share tags go through `pageMeta()` in `lib/seo.ts`.
 
+**First run:** there is no setup wall. A new account lands on "Create your first quote"; the business name
+and PayNow ID are asked once, in a sheet, at the first Send (`lib/business.ts`, `saveBusinessAction`).
+Everything else is optional in Settings. Defaults: 30% deposit, no GST, 90-day warranty, six aircon presets.
+
+**Dev pages:** `/dev/*` (e.g. `/dev/first-run`, the first-run screen with fake actions) render in `npm run dev`,
+and in a local `npm start` only with `ENABLE_DEV_PAGES=1`. They 404 in production; never set that variable in Vercel.
+
 ## Setup, step by step
 
 ### 1. Supabase
 
 1. Create a project at <https://supabase.com> (region: Singapore, `ap-southeast-1`).
 2. **SQL:** open *SQL Editor*, paste the whole of `supabase/migrations/0001_init.sql`, run it once. Then do the
-   same with `supabase/migrations/0002_stage3.sql` (growth features) and then `supabase/migrations/0003_digest_once_per_day.sql`
-   (one morning digest per contractor per day). Both are safe to re-run. Always run them in order.
+   same with `supabase/migrations/0002_stage3.sql` (growth features), `supabase/migrations/0003_digest_once_per_day.sql`
+   (one morning digest per contractor per day) and `supabase/migrations/0004_quote_defaults.sql` (default deposit
+   percent and service presets with prices). All are safe to re-run. Always run them in order.
 3. **Auth > Providers:** keep *Email* enabled with its default settings (magic link works out of the
    box). Disable every other provider.
 4. **Auth > URL Configuration:**
@@ -147,8 +155,8 @@ contractors who already got today's digest count as `alreadySent` and get nothin
 
 ### 5. Admin (prospect outreach)
 
-Set `ADMIN_EMAIL` to the email you sign in with. Then sign up once at `/login` with that email, finish
-onboarding, and open `/admin/prospects`. Anyone else gets a 404 there. If `ADMIN_EMAIL` is empty, nobody is admin.
+Set `ADMIN_EMAIL` to the email you sign in with. Then sign up once at `/login` with that email (no setup
+needed) and open `/admin/prospects`. Anyone else gets a 404 there. If `ADMIN_EMAIL` is empty, nobody is admin.
 
 ### 6. Vercel
 
@@ -253,7 +261,7 @@ upgrade later. No Stripe setup is needed for this.
 - **Invoice numbers** are per contractor (`INV-00001`, ...), assigned atomically by a trigger using a
   `next_invoice_no` counter on the profile. This column is not in the spec's field list but is needed
   for race-free numbering.
-- **Extra columns** beyond the spec: `profiles.email`, `service_chips`, `digest_enabled`, `last_digest_on`,
+- **Extra columns** beyond the spec: `profiles.email`, `service_chips` (legacy, unused), `deposit_percent`, `service_presets`, `digest_enabled`, `last_digest_on`,
   `subscription_plan`, `past_due_since`, `stripe_subscription_id`, referral fields;
   `quotes.balance_claimed_at` (records "I have paid the remaining balance" without changing status);
   `events.user_id`; `prospects.contacted_at`, `signed_up_user_id`.
@@ -273,7 +281,7 @@ upgrade later. No Stripe setup is needed for this.
 - **Quote pages** are `noindex` (header and meta) since they contain names and phone numbers.
 - **UEN verification** uses ACRA's combined dataset on data.gov.sg (`d_3f960c10fed6145404ca7b821f263b87`,
   `datastore_search` with an exact `uen` filter). Only `uen_status_desc` "Registered"/"Live" counts as
-  active. It runs on onboarding and whenever the UEN changes in Settings, waits at most 4 seconds,
+  active. It runs when a UEN is first saved (first-send sheet or Settings) and whenever the UEN changes in Settings, waits at most 4 seconds,
   and any failure saves the profile as unverified. A changed UEN is un-verified by a database trigger
   before re-checking. An optional `DATA_GOV_SG_API_KEY` raises data.gov.sg rate limits.
 - **Digest chase links** go to `/app/chase/<id>`, which needs the contractor's session, records the
@@ -342,7 +350,7 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Launch checklist
 
-1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, then `0003_digest_once_per_day.sql`; email-only auth;
+1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, `0003_digest_once_per_day.sql`, then `0004_quote_defaults.sql`; email-only auth;
    Site URL and Redirect URLs set to the production domain; magic-link email template updated (Setup > Supabase, step 5);
    optionally Resend SMTP for sign-in emails.
 2. **Stripe live mode:** recreate the product, both SGD prices, the founder coupon and `FOUNDER29` promotion
@@ -365,8 +373,9 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Needs the founder's manual action
 
-- Run `supabase/migrations/0002_stage3.sql`, then `supabase/migrations/0003_digest_once_per_day.sql`, in the
-  Supabase SQL editor (production and any other project). Until 0003 is applied the digest cron fails.
+- Run `supabase/migrations/0002_stage3.sql`, `0003_digest_once_per_day.sql`, then `0004_quote_defaults.sql`, in the
+  Supabase SQL editor (production and any other project). Until 0003 is applied the digest cron fails; until 0004
+  is applied the dashboard and Settings fail (they read `deposit_percent` and `service_presets`).
 - API keys and secrets: Supabase URL/anon/service role, Stripe secret + webhook secret + price ids, Resend API
   key, `CRON_SECRET`, `ADMIN_EMAIL`, optional `DATA_GOV_SG_API_KEY`.
 - Stripe dashboard setup (products, prices, founder coupon + promotion code, webhook, Customer Portal).

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { generatePublicId, isValidPublicId } from "@/lib/ids";
 import { quoteAge } from "@/lib/pipeline";
-import { normalizeUen, validateHttpsUrl, validateNewQuote, validateOnboarding } from "@/lib/validation";
+import { validateSettingsBusiness } from "@/lib/business";
+import { normalizeUen, validateHttpsUrl, validateNewQuote } from "@/lib/validation";
 import { chaseMessage, waLink } from "@/lib/whatsapp";
 
 describe("public ids", () => {
@@ -63,24 +64,12 @@ describe("UEN and onboarding", () => {
   ])("normalizes %s", (input, out) => expect(normalizeUen(input)).toBe(out));
   it.each(["", "123", "ABCDEFGHIJ", "2022345678KK"])("rejects %j", (input) => expect(normalizeUen(input)).toBeNull());
 
-  it("defaults the PayNow UEN to the company UEN", () => {
-    const r = validateOnboarding({
-      company_name: "Apex",
-      uen: "202234567k",
-      business_whatsapp: "91234567",
-      paynow_proxy_type: "uen",
-      paynow_proxy_value: "",
-    });
+  it("Settings: an empty PayNow ID with UEN chosen uses the company UEN", () => {
+    const r = validateSettingsBusiness({ company_name: "Apex", uen: "202234567k", paynow_proxy_type: "uen", paynow_proxy_value: "" });
     expect(r.ok && r.value.paynow_proxy_value).toBe("202234567K");
   });
-  it("normalizes a PayNow mobile", () => {
-    const r = validateOnboarding({
-      company_name: "Apex",
-      uen: "202234567K",
-      business_whatsapp: "91234567",
-      paynow_proxy_type: "mobile",
-      paynow_proxy_value: "8123 4567",
-    });
+  it("Settings: normalizes a PayNow mobile", () => {
+    const r = validateSettingsBusiness({ company_name: "Apex", paynow_proxy_type: "mobile", paynow_proxy_value: "8123 4567" });
     expect(r.ok && r.value.paynow_proxy_value).toBe("6581234567");
   });
   it("only accepts https review links", () => {

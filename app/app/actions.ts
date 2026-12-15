@@ -2,9 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
-import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput } from "@/lib/dashboard-types";
+import { hasBusinessBasics, impliedFromBasics, validateBusinessBasics, type BusinessBasics } from "@/lib/business";
+import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput, SaveBusinessResult } from "@/lib/dashboard-types";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { logEvent } from "@/lib/db/events";
+import { updateMyProfile } from "@/lib/db/profiles";
+import { verifyAndStoreUen } from "@/lib/db/uen";
 import { createQuote, FreeLimitError, getMyQuote, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
 import { canCreateQuote } from "@/lib/pipeline";
 import { applyQuoteAction, OWNER_ACTIONS, type OwnerAction } from "@/lib/status";
@@ -13,7 +16,9 @@ import { validateNewQuote } from "@/lib/validation";
 export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQuoteResult> {
   await requireUser();
   const profile = await getMyProfile();
-  if (!profile?.company_name) return { ok: false, message: "Please finish setting up your business first." };
+  if (!profile) return { ok: false, message: "Your account is not ready yet. Please sign in again." };
+  // The QR on the customer page needs a payee name and a PayNow ID. Asked for once, at first send.
+  if (!hasBusinessBasics(profile)) return { ok: false, needsBusiness: true };
   if (!canCreateQuote(profile)) return { ok: false, limitReached: true };
 
   const v = validateNewQuote(input as unknown as Record<string, unknown>);
@@ -30,6 +35,25 @@ export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQu
     console.error("createQuote failed", e);
     return { ok: false, message: "Could not save the quote. Check your connection and try again." };
   }
+}
+
+/** The one-time business sheet shown at first send: business name and PayNow mobile or UEN. */
+export async function saveBusinessAction(input: BusinessBasics): Promise<SaveBusinessResult> {
+  const user = await requireUser();
+  const v = validateBusinessBasics(input as unknown as Record<string, unknown>);
+  if (!v.ok) return { ok: false, errors: v.errors };
+  const profile = await getMyProfile();
+  const implied = profile ? impliedFromBasics(v.value, profile) : {};
+  try {
+    await updateMyProfile({ ...v.value, ...implied });
+  } catch (e) {
+    console.error("saveBusiness failed", e instanceof Error ? e.message : e);
+    return { ok: false, message: "Could not save. Check your connection and try again." };
+  }
+  // A PayNow UEN doubles as the business UEN: check it with ACRA in the background (never blocks sending).
+  if (implied.uen) after(() => verifyAndStoreUen(user.id, implied.uen!));
+  revalidatePath("/app", "layout");
+  return { ok: true };
 }
 
 export async function ownerQuoteAction(id: string, action: OwnerAction): Promise<OwnerActionResult> {

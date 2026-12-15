@@ -17,8 +17,9 @@ export type EditableProfileFields = Partial<
     | "default_warranty_days"
     | "gst_registered"
     | "gst_reg_no"
-    | "service_chips"
     | "digest_enabled"
+    | "deposit_percent"
+    | "service_presets"
   >
 >;
 

@@ -9,7 +9,7 @@ export async function POST(request: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.redirect(new URL("/login?next=/app/upgrade", request.url), { status: 303 });
   const profile = await getMyProfile();
-  if (!profile) return NextResponse.redirect(new URL("/onboarding", request.url), { status: 303 });
+  if (!profile) return NextResponse.redirect(new URL("/app", request.url), { status: 303 });
 
   const form = await request.formData();
   const plan: Plan = form.get("plan") === "annual" ? "annual" : "monthly";

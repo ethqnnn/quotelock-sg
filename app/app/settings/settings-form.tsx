@@ -5,8 +5,10 @@ import { useActionState, useState } from "react";
 import { PayNowFields } from "@/components/ui/paynow-fields";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { clampPercent, parsePresets } from "@/lib/presets";
 import type { Profile } from "@/lib/types";
 import { saveSettings, type SettingsState } from "./actions";
+import { PresetsEditor } from "./presets-editor";
 
 export function SettingsForm({ profile }: { profile: Profile }) {
   const [state, action] = useActionState<SettingsState, FormData>(saveSettings, {});
@@ -16,29 +18,34 @@ export function SettingsForm({ profile }: { profile: Profile }) {
   return (
     <form action={action} className="space-y-4" noValidate>
       <section className="card space-y-4">
-        <h2 className="font-bold">Company profile</h2>
+        <div>
+          <h2 className="font-bold">Your business</h2>
+          <p className="text-sm text-slate-500">Only the name and PayNow ID are needed to send quotes. Everything else is optional.</p>
+        </div>
         <div>
           <label htmlFor="company_name" className="label">
-            Company name
+            Business or trading name
           </label>
           <input id="company_name" name="company_name" className="input" defaultValue={profile.company_name ?? ""} />
           {e.company_name && <p className="field-error">{e.company_name}</p>}
         </div>
         <div>
           <label htmlFor="uen" className="label">
-            UEN
+            UEN <span className="font-normal text-slate-500">(optional)</span>
           </label>
           <input id="uen" name="uen" className="input uppercase" defaultValue={profile.uen ?? ""} autoCapitalize="characters" />
           {e.uen && <p className="field-error">{e.uen}</p>}
           <p className="mt-1 text-sm text-slate-500">
-            {profile.uen_verified
-              ? `Verified with ACRA as ${profile.uen_verified_name ?? "registered"}.`
-              : "Not verified yet. Customers see “UEN provided by merchant”."}
+            {!profile.uen
+              ? "Add it to show it on quotes and invoices, and to get the ACRA verified badge."
+              : profile.uen_verified
+                ? `Verified with ACRA as ${profile.uen_verified_name ?? "registered"}.`
+                : "Not verified yet. Customers see “UEN provided by merchant”."}
           </p>
         </div>
         <div>
           <label htmlFor="business_whatsapp" className="label">
-            Business WhatsApp
+            Business WhatsApp <span className="font-normal text-slate-500">(optional)</span>
           </label>
           <PhoneInput id="business_whatsapp" name="business_whatsapp" defaultValue={profile.business_whatsapp ?? ""} error={e.business_whatsapp} />
         </div>
@@ -46,7 +53,7 @@ export function SettingsForm({ profile }: { profile: Profile }) {
 
       <section className="card">
         <PayNowFields
-          defaultType={profile.paynow_proxy_type ?? "uen"}
+          defaultType={profile.paynow_proxy_type ?? "mobile"}
           defaultValue={profile.paynow_proxy_value ?? ""}
           errors={e}
         />
@@ -54,12 +61,26 @@ export function SettingsForm({ profile }: { profile: Profile }) {
 
       <section className="card space-y-4">
         <h2 className="font-bold">Quotes and warranty</h2>
+        <PresetsEditor initial={parsePresets(profile.service_presets)} errors={e} />
         <div>
-          <label htmlFor="service_chips" className="label">
-            Service chips (one per line)
+          <label htmlFor="deposit_percent" className="label">
+            Default deposit (% of the price)
           </label>
-          <textarea id="service_chips" name="service_chips" rows={5} className="input" defaultValue={profile.service_chips.join("\n")} />
-          {e.service_chips && <p className="field-error">{e.service_chips}</p>}
+          <div className="flex items-center gap-2">
+            <input
+              id="deposit_percent"
+              name="deposit_percent"
+              className="input w-28 tabular-nums"
+              inputMode="numeric"
+              defaultValue={clampPercent(profile.deposit_percent)}
+              aria-describedby="deposit_percent_help"
+            />
+            <span className="text-slate-500">%</span>
+          </div>
+          {e.deposit_percent && <p className="field-error">{e.deposit_percent}</p>}
+          <p id="deposit_percent_help" className="mt-1 text-sm text-slate-500">
+            Filled in on every new quote, rounded to the dollar. You can change it per quote. 0 means no deposit.
+          </p>
         </div>
         <div>
           <label htmlFor="default_warranty_days" className="label">

@@ -4,7 +4,8 @@ import { Lightbulb, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DashboardView } from "@/components/dashboard/dashboard-view";
 import type { DashboardActions } from "@/lib/dashboard-types";
-import { browserStorage, createDemoStore, DEFAULT_SERVICE_CHIPS, DEMO_STORAGE_KEY, demoSignature, type DemoStore } from "@/lib/demo-storage";
+import { browserStorage, createDemoStore, DEMO_STORAGE_KEY, demoSignature, type DemoStore } from "@/lib/demo-storage";
+import { DEFAULT_DEPOSIT_PERCENT, DEFAULT_PRESETS } from "@/lib/presets";
 import type { DemoParams } from "@/lib/prospects";
 import type { Quote } from "@/lib/types";
 import { DemoBanner, DemoSkeleton } from "./demo-banner";
@@ -65,6 +66,8 @@ export function DemoDashboard({ params }: { params: DemoParams }) {
       createQuote: async (input) => store.createQuote(input),
       ownerAction: async (id, action) => store.ownerAction(id, action),
       recordChase: async (id) => store.recordChase(id),
+      // The demo business is always complete, so the first-send sheet never appears here.
+      saveBusiness: async () => ({ ok: true }),
     };
   }, [loaded]);
 
@@ -112,7 +115,9 @@ export function DemoDashboard({ params }: { params: DemoParams }) {
             initialQuotes={loaded.quotes}
             actions={actions}
             companyName={params.company}
-            chips={DEFAULT_SERVICE_CHIPS}
+            presets={[...DEFAULT_PRESETS]}
+            depositPercent={DEFAULT_DEPOSIT_PERCENT}
+            needsBusiness={false}
             linkBase={`${loaded.origin}/try/q/`}
             previewBase="/try/q/"
             initialNowMs={loaded.nowMs}

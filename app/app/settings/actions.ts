@@ -7,7 +7,9 @@ import { deleteMyAccount } from "@/lib/db/account";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
-import { validateHttpsUrl, validateOnboarding, type FieldErrors } from "@/lib/validation";
+import { validateSettingsBusiness } from "@/lib/business";
+import { validatePresets } from "@/lib/presets";
+import { validateHttpsUrl, type FieldErrors } from "@/lib/validation";
 
 export interface SettingsState {
   errors?: FieldErrors;
@@ -20,56 +22,64 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   const get = (k: string) => String(formData.get(k) ?? "").trim();
   const errors: FieldErrors = {};
 
-  const core = validateOnboarding({
+  // Business details: all optional here (they are asked for at first send if missing).
+  const business = validateSettingsBusiness({
     company_name: get("company_name"),
     uen: get("uen"),
     business_whatsapp: get("business_whatsapp"),
     paynow_proxy_type: get("paynow_proxy_type"),
     paynow_proxy_value: get("paynow_proxy_value"),
   });
-  if (!core.ok) Object.assign(errors, core.errors);
+  if (!business.ok) Object.assign(errors, business.errors);
 
   const reviewRaw = get("google_review_url");
   const google_review_url = reviewRaw ? validateHttpsUrl(reviewRaw) : null;
   if (reviewRaw && !google_review_url) errors.google_review_url = "Paste the full https:// link to your Google review page.";
 
-  const warranty = Number(get("default_warranty_days"));
+  const warrantyRaw = get("default_warranty_days");
+  const warranty = warrantyRaw === "" ? 90 : Number(warrantyRaw);
   if (!Number.isInteger(warranty) || warranty < 0 || warranty > 3650) errors.default_warranty_days = "Enter a number of days, e.g. 90.";
+
+  const percentRaw = get("deposit_percent");
+  const deposit_percent = percentRaw === "" ? 30 : Number(percentRaw);
+  if (!Number.isInteger(deposit_percent) || deposit_percent < 0 || deposit_percent > 100) {
+    errors.deposit_percent = "Enter a whole percent from 0 to 100, e.g. 30.";
+  }
 
   const gst_registered = formData.get("gst_registered") === "on";
   const digest_enabled = formData.get("digest_enabled") === "on";
-  const gst_reg_no = get("gst_reg_no").toUpperCase() || null;
+  const gst_reg_no = get("gst_reg_no").toUpperCase().slice(0, 20) || null;
   if (gst_registered && !gst_reg_no) errors.gst_reg_no = "Enter your GST registration number.";
 
-  const service_chips = get("service_chips")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(0, 12)
-    .map((s) => s.slice(0, 60));
-  if (service_chips.length === 0) errors.service_chips = "Add at least one service.";
+  const names = formData.getAll("preset_name").map(String);
+  const prices = formData.getAll("preset_price").map(String);
+  const presets = validatePresets(names.slice(0, 50).map((name, i) => ({ name, price: prices[i] ?? "" })));
+  if (!presets.ok) Object.assign(errors, presets.errors);
 
-  if (Object.keys(errors).length > 0 || !core.ok) return { errors };
+  if (Object.keys(errors).length > 0 || !business.ok || !presets.ok) return { errors };
 
   const user = await requireUser();
   const before = await getMyProfile();
   try {
     await updateMyProfile({
-      ...core.value,
+      ...business.value,
       google_review_url,
       default_warranty_days: warranty,
       gst_registered,
       gst_reg_no: gst_registered ? gst_reg_no : null,
-      service_chips,
       digest_enabled,
+      deposit_percent,
+      service_presets: presets.value,
     });
   } catch (e) {
-    return { message: e instanceof Error ? e.message : "Could not save. Please try again." };
+    console.error("saveSettings failed", e instanceof Error ? e.message : e);
+    return { message: "Could not save. Please try again." };
   }
   // Re-check ACRA when the UEN changed or was never verified. Never blocks saving.
+  const uen = business.value.uen;
   let uenNote: string | undefined;
-  if (before?.uen !== core.value.uen || !before?.uen_verified) {
-    const r = await verifyAndStoreUen(user.id, core.value.uen);
+  if (uen && (before?.uen !== uen || !before?.uen_verified)) {
+    const r = await verifyAndStoreUen(user.id, uen);
     uenNote =
       r.status === "verified"
         ? `UEN verified with ACRA: ${r.name}.`

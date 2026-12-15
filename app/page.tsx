@@ -80,10 +80,10 @@ export default function LandingPage() {
           <div className="mx-auto mt-6 flex max-w-sm flex-col gap-2">
             <SignupLink className="btn btn-primary w-full text-base">Start free: 10 jobs on us</SignupLink>
             <Link href="/try" className="btn btn-outline w-full text-base">
-              Try the demo, no signup
+              Try it without signing up
             </Link>
           </div>
-          <p className="mt-2 text-sm text-slate-500">No credit card. Set up in 30 seconds.</p>
+          <p className="mt-2 text-sm text-slate-500">No credit card. No setup: your first quote is the first screen.</p>
         </section>
 
         <section aria-labelledby="benefits-title">

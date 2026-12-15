@@ -1,37 +1,26 @@
 "use client";
 
 import { CircleCheck, LoaderCircle, MessageCircle, Send, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { hasBusinessBasics } from "@/lib/business";
 import type { DashboardActions } from "@/lib/dashboard-types";
-import { centsToInputString, DEFAULT_DEPOSIT_CENTS } from "@/lib/money";
+import { centsToInputString, formatSGD, parseDollarsToCents } from "@/lib/money";
+import { depositForPercent, type ServicePreset } from "@/lib/presets";
 import { slotPresets } from "@/lib/slot-presets";
 import type { Quote } from "@/lib/types";
 import type { FieldErrors } from "@/lib/validation";
 import { quoteMessage, waLink } from "@/lib/whatsapp";
+import { BusinessSheet } from "./business-sheet";
 
-const DEPOSIT_KEY = "ql:last-deposit";
-
-function readLastDeposit(): string | null {
-  try {
-    return window.localStorage.getItem(DEPOSIT_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function saveLastDeposit(v: string) {
-  try {
-    window.localStorage.setItem(DEPOSIT_KEY, v);
-  } catch {
-    // Private mode or storage disabled: remembering the deposit is a convenience only.
-  }
-}
+const DEPOSIT_CHOICES = [0, 20, 30, 50] as const;
 
 export function QuickQuoteForm({
   actions,
   companyName,
-  chips,
+  presets,
+  depositPercent,
+  needsBusiness: initialNeedsBusiness,
   linkBase,
   nowMs,
   onCreated,
@@ -39,7 +28,11 @@ export function QuickQuoteForm({
 }: {
   actions: DashboardActions;
   companyName: string;
-  chips: string[];
+  presets: ServicePreset[];
+  /** The contractor's default deposit, as a percent of the price. */
+  depositPercent: number;
+  /** Business name or PayNow ID not set yet: ask for them in a sheet at first send. */
+  needsBusiness: boolean;
   /** Absolute URL prefix for customer links, e.g. https://slotlocksg.com/q/ */
   linkBase: string;
   nowMs: number;
@@ -51,26 +44,37 @@ export function QuickQuoteForm({
   const [scope, setScope] = useState("");
   const [slot, setSlot] = useState("");
   const [total, setTotal] = useState("");
-  const [deposit, setDeposit] = useState(centsToInputString(DEFAULT_DEPOSIT_CENTS));
+  const [percent, setPercent] = useState<number | null>(depositPercent);
+  const [depositOverride, setDepositOverride] = useState<string | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState<{ url: string; name: string } | null>(null);
+  const [needsBusiness, setNeedsBusiness] = useState(initialNeedsBusiness);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [bizName, setBizName] = useState(companyName);
+  const priceRef = useRef<HTMLInputElement>(null);
 
-  const presets = useMemo(() => slotPresets(new Date(nowMs)), [nowMs]);
+  const slots = useMemo(() => slotPresets(new Date(nowMs)), [nowMs]);
+  const totalCents = parseDollarsToCents(total);
+  // The deposit follows the chosen percent of the price until the contractor types their own amount.
+  const deposit = depositOverride ?? (percent !== null && totalCents ? centsToInputString(depositForPercent(totalCents, percent)) : percent === 0 ? "0" : "");
 
-  // Restore the last used deposit after hydration (localStorage is browser-only).
-  useEffect(() => {
-    const last = readLastDeposit();
-    if (last !== null) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from browser storage
-      setDeposit(last);
+  function pickService(p: ServicePreset) {
+    setScope(p.name);
+    if (p.price_cents > 0) setTotal(centsToInputString(p.price_cents));
+    else {
+      setTotal("");
+      priceRef.current?.focus();
     }
-  }, []);
+  }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (pending) return;
+  function pickPercent(p: number) {
+    setPercent(p);
+    setDepositOverride(null);
+  }
+
+  async function send(businessName: string) {
     setPending(true);
     setErrors({});
     setMessage(null);
@@ -84,6 +88,11 @@ export function QuickQuoteForm({
         deposit: deposit === "" ? "0" : deposit,
       });
       if (!res.ok) {
+        if (res.needsBusiness) {
+          setNeedsBusiness(true);
+          setSheetOpen(true);
+          return;
+        }
         if (res.limitReached) onLimitReached();
         setErrors(res.errors ?? {});
         setMessage(res.message ?? (res.errors ? "Please fix the highlighted fields." : null));
@@ -94,7 +103,7 @@ export function QuickQuoteForm({
         q.customer_phone,
         quoteMessage({
           customerName: q.customer_name,
-          companyName,
+          companyName: businessName,
           serviceScope: q.service_scope,
           proposedSlot: q.proposed_slot,
           totalCents: q.total_cents,
@@ -102,7 +111,6 @@ export function QuickQuoteForm({
           link: `${linkBase}${q.id}`,
         }),
       );
-      saveLastDeposit(deposit === "" ? "0" : deposit);
       onCreated(q);
       setSent({ url, name: q.customer_name });
       setName("");
@@ -110,6 +118,8 @@ export function QuickQuoteForm({
       setScope("");
       setSlot("");
       setTotal("");
+      setPercent(depositPercent);
+      setDepositOverride(null);
       const w = window.open(url, "_blank");
       if (w) w.opener = null;
     } catch {
@@ -119,13 +129,23 @@ export function QuickQuoteForm({
     }
   }
 
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (pending) return;
+    if (needsBusiness) {
+      setSheetOpen(true);
+      return;
+    }
+    void send(bizName);
+  }
+
   const chipClass = (active: boolean) =>
     `chip ${active ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-300 bg-white text-slate-700"}`;
 
   return (
     <section className="card" aria-labelledby="quick-quote-title">
       <h2 id="quick-quote-title" className="text-lg font-bold">
-        10-Second Quick Quote
+        New quote
       </h2>
 
       {sent && (
@@ -171,16 +191,17 @@ export function QuickQuoteForm({
         </div>
 
         <fieldset>
-          <legend className="label">Service scope</legend>
+          <legend className="label">Service</legend>
           <div className="flex flex-wrap gap-2">
-            {chips.map((c) => (
-              <button key={c} type="button" className={chipClass(scope === c)} aria-pressed={scope === c} onClick={() => setScope(c)}>
-                {c}
+            {presets.map((p) => (
+              <button key={p.name} type="button" className={chipClass(scope === p.name)} aria-pressed={scope === p.name} onClick={() => pickService(p)}>
+                {p.name}
+                {p.price_cents > 0 && <span className="ml-1.5 font-normal tabular-nums text-ink-soft">{formatSGD(p.price_cents).replace(".00", "")}</span>}
               </button>
             ))}
           </div>
           <input
-            aria-label="Service scope (custom)"
+            aria-label="Service (type your own)"
             className="input mt-2"
             value={scope}
             onChange={(e) => setScope(e.target.value)}
@@ -193,7 +214,7 @@ export function QuickQuoteForm({
         <fieldset>
           <legend className="label">Proposed slot</legend>
           <div className="flex flex-wrap gap-2">
-            {presets.map((p) => (
+            {slots.map((p) => (
               <button key={p.label} type="button" className={chipClass(slot === p.value)} aria-pressed={slot === p.value} onClick={() => setSlot(p.value)}>
                 {p.label}
               </button>
@@ -217,6 +238,7 @@ export function QuickQuoteForm({
             </label>
             <input
               id="qq-total"
+              ref={priceRef}
               className="input tabular-nums"
               inputMode="decimal"
               value={total}
@@ -235,24 +257,23 @@ export function QuickQuoteForm({
               className="input tabular-nums"
               inputMode="decimal"
               value={deposit}
-              onChange={(e) => setDeposit(e.target.value)}
-              placeholder="30"
+              onChange={(e) => setDepositOverride(e.target.value)}
+              placeholder={percent ? `${percent}% of price` : "0"}
               aria-invalid={Boolean(errors.deposit)}
+              aria-describedby="qq-deposit-choices"
             />
-            <div className="mt-1 flex gap-1">
-              {["30", "50", "0"].map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  className={`chip min-h-11 flex-1 justify-center px-2 ${deposit === d ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-300 bg-white text-slate-700"}`}
-                  onClick={() => setDeposit(d)}
-                >
-                  {d === "0" ? "None" : `$${d}`}
-                </button>
-              ))}
-            </div>
             {errors.deposit && <p className="field-error">{errors.deposit}</p>}
           </div>
+        </div>
+        <div id="qq-deposit-choices" className="flex gap-1" role="group" aria-label="Deposit as a percent of the price">
+          {DEPOSIT_CHOICES.map((p) => {
+            const active = depositOverride === null && percent === p;
+            return (
+              <button key={p} type="button" className={`${chipClass(active)} min-h-11 flex-1 justify-center px-2`} aria-pressed={active} onClick={() => pickPercent(p)}>
+                {p === 0 ? "No deposit" : `${p}%`}
+              </button>
+            );
+          })}
         </div>
 
         {message && (
@@ -263,9 +284,23 @@ export function QuickQuoteForm({
 
         <button type="submit" className="btn btn-wa w-full text-base" disabled={pending} aria-busy={pending}>
           {pending ? <LoaderCircle size={20} className="animate-spin" aria-hidden /> : <Send size={20} aria-hidden />}
-          {pending ? "Saving quote…" : "Send Quote via WhatsApp"}
+          {pending ? "Saving quote…" : "Send on WhatsApp"}
         </button>
       </form>
+
+      {sheetOpen && (
+        <BusinessSheet
+          save={actions.saveBusiness}
+          initialName={bizName}
+          onClose={() => setSheetOpen(false)}
+          onSaved={(saved) => {
+            setBizName(saved.company_name);
+            setNeedsBusiness(!hasBusinessBasics(saved));
+            setSheetOpen(false);
+            void send(saved.company_name);
+          }}
+        />
+      )}
     </section>
   );
 }
