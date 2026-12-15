@@ -3,6 +3,9 @@ import Link from "next/link";
 import { SignupLink } from "@/components/landing/signup-link";
 import { Logo } from "@/components/ui/logo";
 import { SiteFooter } from "@/components/ui/site-footer";
+import { pageMeta, SITE_DESCRIPTION } from "@/lib/seo";
+
+export const metadata = pageMeta({ description: SITE_DESCRIPTION, path: "/" });
 
 const BENEFITS = [
   {

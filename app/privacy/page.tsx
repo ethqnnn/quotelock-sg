@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { PRIVACY_EMAIL, LegalPage, SUPPORT_EMAIL } from "@/components/ui/legal-page";
 import { BRAND_NAME } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export const metadata: Metadata = pageMeta({
+  title: "Privacy Policy",
+  description: "What personal data SlotLock SG collects, why, who we share it with and how to make a PDPA request.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

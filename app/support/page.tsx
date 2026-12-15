@@ -1,5 +1,6 @@
 import { Mail, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
 import { SiteFooter } from "@/components/ui/site-footer";
@@ -7,10 +8,11 @@ import { BRAND_NAME, BRAND_SHORT, PRIVACY_EMAIL, SUPPORT_EMAIL, supportWhatsAppN
 import { formatSgPhoneDisplay } from "@/lib/phone";
 import { waLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
   title: "Help and support",
   description: `Get help with ${BRAND_NAME}: PayNow QR codes, payments, sign-in links, cancelling and UEN verification.`,
-};
+  path: "/support",
+});
 
 const FAQ: { q: string; a: React.ReactNode }[] = [
   {

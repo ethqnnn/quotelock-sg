@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo";
+
+export const metadata: Metadata = pageMeta({ title: "Page not found", description: "This page does not exist.", noindex: true });
 
 export default function NotFound() {
   return (

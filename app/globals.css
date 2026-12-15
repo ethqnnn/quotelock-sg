@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
 @theme {
   --color-brand-50: #eef6ff;
@@ -8,7 +9,6 @@
   --color-brand-900: #10306b;
   --color-pay-500: #16a34a;
   --color-pay-600: #15803d;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 html {

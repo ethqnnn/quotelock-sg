@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -12,10 +13,13 @@ const load = cache((id: string) => getPublicQuoteView(id));
 export async function generateMetadata({ params }: PageProps<"/q/[id]/invoice">): Promise<Metadata> {
   const { id } = await params;
   const view = await load(id);
-  if (!view) return { title: "Invoice not found" };
+  if (!view) return pageMeta({ title: "Invoice not found", description: "This invoice link is not valid.", noindex: true });
   const kind = view.merchant.gst_registered && view.merchant.gst_reg_no ? "Tax Invoice" : "Invoice";
   // The document title becomes the default PDF file name when saving.
-  return { title: { absolute: `${kind} ${view.quote.invoice_number ?? ""} - ${view.merchant.company_name}` }, robots: { index: false } };
+  return {
+    ...pageMeta({ title: kind, description: `${kind} from ${view.merchant.company_name}.`, noindex: true }),
+    title: { absolute: `${kind} ${view.quote.invoice_number ?? ""} - ${view.merchant.company_name}` },
+  };
 }
 
 export default async function InvoicePage({ params }: PageProps<"/q/[id]/invoice">) {

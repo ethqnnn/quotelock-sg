@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { CustomerQuoteView } from "@/components/customer/customer-quote-view";
@@ -12,10 +13,13 @@ const load = cache((id: string) => getPublicQuoteView(id));
 export async function generateMetadata({ params }: PageProps<"/q/[id]">): Promise<Metadata> {
   const { id } = await params;
   const view = await load(id);
-  return {
-    title: view ? `Quote from ${view.merchant.company_name}` : "Quote not found",
-    robots: { index: false, follow: false },
-  };
+  if (!view) return pageMeta({ title: "Quote not found", description: "This quote link is not valid.", noindex: true });
+  // Shown in the WhatsApp link preview: business name only, never the customer's details.
+  return pageMeta({
+    title: `Quote from ${view.merchant.company_name}`,
+    description: "View your quote and pay the deposit by PayNow to lock your slot.",
+    noindex: true,
+  });
 }
 
 export default async function CustomerQuotePage({ params }: PageProps<"/q/[id]">) {

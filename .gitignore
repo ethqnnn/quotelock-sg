@@ -44,3 +44,6 @@ next-env.d.ts
 # Windows folder metadata
 desktop.ini
 Thumbs.db
+
+# visual review screenshots (scripts/screenshots.mjs)
+/screenshots

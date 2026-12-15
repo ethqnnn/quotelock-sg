@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { LegalPage, SUPPORT_EMAIL } from "@/components/ui/legal-page";
 import { BRAND_NAME, BRAND_SHORT } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Terms of Service" };
+export const metadata: Metadata = pageMeta({
+  title: "Terms of Service",
+  description: "The SlotLock SG terms in plain English: we never hold your money, deposits and refunds, subscriptions, cancelling and your data.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

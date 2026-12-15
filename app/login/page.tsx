@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/ui/logo";
@@ -7,7 +8,11 @@ import { isUuid } from "@/lib/prospects";
 import { isReferralCode } from "@/lib/referral";
 import { LoginForm } from "./login-form";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = pageMeta({
+  title: "Sign in",
+  description: "Sign in or create your SlotLock SG account with just your email. No password. 10 jobs free, no card needed.",
+  path: "/login",
+});
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;

@@ -1,0 +1,55 @@
+/*
+ * SlotLock SG design tokens. The single source for colours, radii, spacing and type in the UI.
+ * Tailwind turns each into utilities (bg-ink, text-accent-strong, rounded-card, text-title, ...).
+ * lib/tokens.ts mirrors the colours for SVG, generated images and emails; tests/tokens.test.ts
+ * keeps the two identical. Contrast notes are in lib/tokens.ts.
+ */
+@theme {
+  /* Colour */
+  --color-ink: #0B1B33;
+  --color-ink-soft: #44516A;
+  --color-paper: #F7F5F0;
+  --color-surface: #FFFFFF;
+  --color-line: #E4E0D6;
+  --color-accent: #0FB5A0;
+  --color-accent-strong: #087568;
+  --color-accent-soft: #DDF5F1;
+  --color-wait: #9A4A08;
+  --color-wait-soft: #FDF1DE;
+  --color-ok: #166534;
+  --color-ok-soft: #E3F4E8;
+  --color-overdue: #B42318;
+  --color-overdue-soft: #FDECEA;
+
+  /* Type: Plus Jakarta Sans for headings and the wordmark, Inter for body (loaded in app/layout.tsx). */
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.25rem;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.75rem;
+  --text-title: 1.5rem;
+  --text-title--line-height: 2rem;
+  --text-display: 2.25rem;
+  --text-display--line-height: 2.5rem;
+
+  /* Shape */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(11 27 51 / 0.06), 0 4px 12px rgb(11 27 51 / 0.06);
+  --shadow-raised: 0 2px 4px rgb(11 27 51 / 0.08), 0 12px 28px rgb(11 27 51 / 0.12);
+
+  /* Spacing rhythm (multiples of 4px), and the minimum touch target */
+  --spacing-tap: 48px;
+  --spacing-gutter: 16px;
+  --spacing-section: 48px;
+
+  /* Motion */
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 180ms;
+}
