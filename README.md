@@ -80,7 +80,14 @@ npm run dev                  # http://localhost:3000
 npm test                     # unit + RLS tests (no external services needed)
 npm run lint
 npm run build
+npm run screenshots -- /path ...   # with the app running: 360/390/1280px screenshots into ./screenshots
+npx tsx scripts/generate-brand-assets.ts   # regenerate icons and the share image after changing the mark
 ```
+
+**Brand:** colours, radii, type and spacing live in `app/tokens.css` (UI) and `lib/tokens.ts` (SVG, images,
+email); a test keeps them identical. The mark's geometry is in `lib/brand-mark.ts`; every icon file
+(`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`, `public/icons/*`, `app/opengraph-image.png`) is
+generated from it. Page titles and share tags go through `pageMeta()` in `lib/seo.ts`.
 
 ## Setup, step by step
 

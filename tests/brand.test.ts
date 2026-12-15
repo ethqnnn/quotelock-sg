@@ -79,7 +79,7 @@ describe("page metadata", () => {
         return statSync(p).isDirectory() ? walk(p) : [p];
       });
     // Contractor-only and API areas are behind sign-in and not shared.
-    const privateAreas = ["app/app/", "app/admin/", "app/api/", "app/onboarding/", "app/auth/", "app/brand-preview/"];
+    const privateAreas = ["app/app/", "app/admin/", "app/api/", "app/onboarding/", "app/auth/"];
     const pages = walk(join(ROOT, "app"))
       .map((p) => relative(ROOT, p).replaceAll("\\", "/"))
       .filter((p) => /\/(page|not-found)\.tsx$/.test(p) && !privateAreas.some((a) => p.startsWith(a)));
@@ -87,5 +87,34 @@ describe("page metadata", () => {
     const missing = pages.filter((p) => !readFileSync(join(ROOT, p), "utf8").includes("pageMeta("));
     // The quote page's own not-found inherits its title from the page's generateMetadata.
     expect(missing.filter((p) => p !== "app/q/[id]/not-found.tsx")).toEqual([]);
+  });
+});
+
+describe("mark", () => {
+  it("rounded tile for UI and favicons, square for Apple and maskable", async () => {
+    const { markSvg } = await import("@/lib/brand-mark");
+    expect(markSvg({ variant: "tile" })).toContain('rx="15"');
+    expect(markSvg({ variant: "square" })).toContain('rx="0"');
+    expect(markSvg({ variant: "maskable" })).toContain('rx="0"');
+    expect(markSvg()).toContain(color.accent);
+    expect(markSvg()).toContain(color.paper);
+  });
+
+  it("the S is centred and fits inside the maskable safe zone", async () => {
+    const { GLYPH_OFFSET_Y, MASKABLE_SCALE, markStroke } = await import("@/lib/brand-mark");
+    // Extreme points of the two bars' centre lines (see MARK_TOP_BAR / MARK_BOTTOM_BAR), plus half the stroke.
+    const points = [
+      [47, 17],
+      [17, 25.5],
+      [47, 42.5],
+      [17, 51],
+    ];
+    const half = markStroke(512) / 2;
+    const ys = [17 - half, 51 + half];
+    // Optically centred on the 64 grid once the offset is applied.
+    expect((ys[0] + ys[1]) / 2 + GLYPH_OFFSET_Y).toBe(32);
+    const centreY = 32 - GLYPH_OFFSET_Y;
+    const reach = Math.max(...points.map(([x, y]) => Math.hypot(x - 32, y - centreY))) + half;
+    expect(reach * MASKABLE_SCALE).toBeLessThanOrEqual(64 * 0.4);
   });
 });
