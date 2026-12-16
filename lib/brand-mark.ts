@@ -5,7 +5,7 @@
  * The single source of the mark's geometry. Used by components/brand/mark.tsx (in the UI) and by
  * scripts/generate-brand-assets.ts (icon.svg, favicon.ico, apple-icon, PWA icons, share image).
  */
-import { color } from "./tokens";
+import { markColor } from "./tokens";
 
 /** 64x64 design grid. */
 export const MARK_GRID = 64;
@@ -45,10 +45,10 @@ export function markSvg({ px = 64, variant = "tile" }: { px?: number; variant?: 
     `<path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${MARK_GRID} ${MARK_GRID}">`,
-    `<rect width="${MARK_GRID}" height="${MARK_GRID}" rx="${rx}" fill="${color.ink}"/>`,
+    `<rect width="${MARK_GRID}" height="${MARK_GRID}" rx="${rx}" fill="${markColor.tile}"/>`,
     `<g transform="${glyphTransform(variant)}">`,
-    bar(MARK_TOP_BAR, color.accent),
-    bar(MARK_BOTTOM_BAR, color.paper),
+    bar(MARK_TOP_BAR, markColor.top),
+    bar(MARK_BOTTOM_BAR, markColor.bottom),
     `</g></svg>`,
   ].join("");
 }

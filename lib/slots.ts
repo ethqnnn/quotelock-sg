@@ -1,0 +1,155 @@
+/**
+ * Structured slots (migration 0005): a Singapore calendar date plus one of three windows. Display text
+ * is always built from these two values, never parsed back out of text. Pure functions, shared by the
+ * app, the demo and the customer page.
+ */
+
+import { addDaysToDateString, sgDateString } from "./time";
+import type { QuoteStatus } from "./types";
+
+export const SLOT_WINDOWS = ["am", "pm", "eve"] as const;
+export type SlotWindow = (typeof SLOT_WINDOWS)[number];
+
+export const WINDOW_INFO: Record<SlotWindow, { name: string; range: string; short: string }> = {
+  am: { name: "Morning", range: "9am – 12pm", short: "9–12" },
+  pm: { name: "Afternoon", range: "12pm – 3pm", short: "12–3" },
+  eve: { name: "Late afternoon", range: "3pm – 6pm", short: "3–6" },
+};
+
+export interface Slot {
+  date: string;
+  window: SlotWindow;
+}
+
+export function isSlotWindow(v: unknown): v is SlotWindow {
+  return typeof v === "string" && (SLOT_WINDOWS as readonly string[]).includes(v);
+}
+
+/** A real calendar date written YYYY-MM-DD (rejects 2026-02-30). */
+export function isIsoDate(v: unknown): v is string {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+/** "2026-12-17.am": used for React keys, URLs (?slot=) and board lookups. */
+export function slotKey(s: Slot): string {
+  return `${s.date}.${s.window}`;
+}
+
+export function parseSlotKey(v: unknown): Slot | null {
+  if (typeof v !== "string") return null;
+  const [date, window] = v.split(".");
+  return isIsoDate(date) && isSlotWindow(window) ? { date, window } : null;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function utc(date: string): Date {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+
+/** "Thu" */
+export function weekdayShort(date: string): string {
+  return WEEKDAYS[utc(date).getUTCDay()];
+}
+
+/** "17" */
+export function dayOfMonth(date: string): string {
+  return String(utc(date).getUTCDate());
+}
+
+/** "Thu 17 Dec" */
+export function dayLabel(date: string): string {
+  const d = utc(date);
+  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+/** "Thu 17 Dec, 9am – 12pm". Also what is saved in proposed_slot, for the invoice and the export. */
+export function slotLabel(s: Slot): string {
+  return `${dayLabel(s.date)}, ${WINDOW_INFO[s.window].range}`;
+}
+
+/** Whole days from `from` to `to` (both YYYY-MM-DD). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((utc(to).getTime() - utc(from).getTime()) / 86_400_000);
+}
+
+/**
+ * The days on the board: the next `count` working days starting tomorrow (Singapore time). Sundays are
+ * skipped, as most aircon contractors do not work them.
+ */
+export function boardDays(now: Date, count = 5): string[] {
+  const days: string[] = [];
+  let d = sgDateString(now);
+  while (days.length < count) {
+    d = addDaysToDateString(d, 1);
+    if (utc(d).getUTCDay() !== 0) days.push(d);
+  }
+  return days;
+}
+
+export type CellState = "locked" | "held" | "open";
+
+/**
+ * How a quote shows on the board. Held: sent, waiting for the deposit or for the contractor to check
+ * it. Locked: deposit in (or the job is done). Cancelled quotes free the slot.
+ */
+export function slotStateForStatus(status: QuoteStatus): Exclude<CellState, "open"> | null {
+  switch (status) {
+    case "pending":
+    case "deposit_claimed":
+      return "held";
+    case "slot_locked":
+    case "unpaid_balance":
+    case "completed":
+      return "locked";
+    case "cancelled":
+      return null;
+  }
+}
+
+export interface SlotFields {
+  slot_date: string | null;
+  slot_window: SlotWindow | null;
+}
+
+export function quoteSlot(q: Partial<SlotFields>): Slot | null {
+  return q.slot_date && isIsoDate(q.slot_date) && isSlotWindow(q.slot_window) ? { date: q.slot_date, window: q.slot_window } : null;
+}
+
+/** The slot as people read it: built from the structured slot, or the old free text for older quotes. */
+export function quoteSlotText(q: Partial<SlotFields> & { proposed_slot: string }): string {
+  const s = quoteSlot(q);
+  return s ? slotLabel(s) : q.proposed_slot;
+}
+
+export interface Booking<Q> {
+  quote: Q;
+  state: Exclude<CellState, "open">;
+}
+
+/**
+ * Quotes placed on board cells, by slotKey. When two quotes share a slot, the locked one wins; between
+ * two of the same state, the one sent first.
+ */
+export function boardBookings<Q extends SlotFields & { status: QuoteStatus; sent_at: string }>(quotes: Q[], days: string[]): Map<string, Booking<Q>> {
+  const wanted = new Set(days);
+  const out = new Map<string, Booking<Q>>();
+  for (const q of quotes) {
+    const s = quoteSlot(q);
+    const state = slotStateForStatus(q.status);
+    if (!s || !state || !wanted.has(s.date)) continue;
+    const key = slotKey(s);
+    const prev = out.get(key);
+    const better =
+      !prev ||
+      (state === "locked" && prev.state === "held") ||
+      (state === prev.state && new Date(q.sent_at).getTime() < new Date(prev.quote.sent_at).getTime());
+    if (better) out.set(key, { quote: q, state });
+  }
+  return out;
+}

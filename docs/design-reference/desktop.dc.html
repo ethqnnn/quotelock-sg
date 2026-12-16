@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SlotLock desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0D5B54}a:hover{color:#08413C}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7FD9CC;outline-offset:2px}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 100vh; background: #FFFFFF; font-family: 'Atkinson Hyperlegible Next', 'Noto Sans SC', 'Noto Sans Tamil', system-ui, sans-serif; color: #172321; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased">
+<aside style="flex: 1 1 236px; min-width: 220px; background: #F1F4F3; padding: 22px 16px; display: flex; flex-direction: column; gap: 26px; box-sizing: border-box">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px"><span aria-hidden="true" style="width: 30px; height: 30px; flex: none; border-radius: 8px; background: #0D5B54; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 0 7px; box-sizing: border-box"><span style="height: 4px; border-radius: 2px; border: 1.5px solid #7FD9CC; box-sizing: border-box"></span><span style="height: 5px; border-radius: 2px; background: #2BBFAB"></span><span style="height: 4px; border-radius: 2px; border: 1.5px solid #7FD9CC; box-sizing: border-box"></span></span><span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 17px; font-weight: 700">SlotLock</span><span style="font-size: 14px; color: #586663">Apex Aircon</span></span></div>
+  <nav aria-label="Main" style="display: flex; flex-direction: column; gap: 2px"><a href="#" aria-current="page" style="min-height: 44px; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 16px; text-decoration: none; background: #E3EFEC; color: #0D5B54; font-weight: 700"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0D5B54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 10.5L12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>{{t.navHome}}</a><a href="#" style="min-height: 44px; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 16px; text-decoration: none; color: #172321; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#586663" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M9 13h6M9 17h4"></path></svg>{{t.navQuotes}}</a><a href="#" style="min-height: 44px; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 16px; text-decoration: none; color: #172321; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#586663" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><rect x="2.5" y="6" width="19" height="12" rx="2.5"></rect><circle cx="12" cy="12" r="2.8"></circle></svg>{{t.navMoney}}</a><a href="#" style="min-height: 44px; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 16px; text-decoration: none; color: #172321; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#586663" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.2.6 3.5 2.4 3.5 5.2"></path></svg>{{t.navCustomers}}</a><a href="#" style="min-height: 44px; border-radius: 10px; padding: 0 12px; display: flex; align-items: center; gap: 12px; font-size: 16px; text-decoration: none; color: #172321; font-weight: 500"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#586663" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>{{t.navSettings}}</a></nav>
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 0 4px">
+    <span style="font-size: 14px; font-weight: 500; color: #586663">{{t.language}}</span>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: #E4E9E7; border-radius: 12px; padding: 4px">
+      <sc-for list="{{langs}}" as="l" hint-placeholder-count="4"><button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="height: 38px; border-radius: 9px; background: {{l.bg}}; box-shadow: {{l.shadow}}; font-size: 15px; font-weight: 700; color: #172321; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center">{{l.short}}</button></sc-for>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px; padding: 0 4px">
+    <span style="font-size: 14px; color: #586663">{{t.freeLeft}}</span>
+    <span style="height: 6px; border-radius: 3px; background: #DCE3E1; display: block"><span style="display: block; width: 30%; height: 6px; border-radius: 3px; background: #0D5B54"></span></span>
+  </div>
+</aside>
+<main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box">
+<div style="max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 30px">
+  <header style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px">
+    <div><p style="margin: 0; font-size: 15px; color: #586663">{{t.dateLine}}</p><h1 style="margin: 4px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.15">{{t.greet}}</h1></div>
+    <button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 12px; background: #0D5B54; color: #FFFFFF; font-size: 16px; font-weight: 700; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>{{t.newQuote}}</button>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 24px; border-top: 1px solid #DDE3E1; border-bottom: 1px solid #DDE3E1">
+    <div style="padding: 18px 24px 18px 0; border-right: 1px solid #DDE3E1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; color: #586663">{{t.owed}}</span><span style="font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">S$1,250</span><span style="font-size: 14px; color: #586663">{{t.owedSub}}</span></div><div style="padding: 18px 24px 18px 0; border-right: 1px solid #DDE3E1; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; color: #586663">{{t.inMonth}}</span><span style="font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">S$310</span><span style="font-size: 14px; color: #586663">{{t.inMonthSub}}</span></div><div style="padding: 18px 24px 18px 0; display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 15px; color: #586663">{{t.booked}}</span><span style="font-size: 36px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">{{t.bookedVal}}</span><span style="font-size: 14px; color: #586663">{{t.bookedSub}}</span></div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+    <div style="flex: 3 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 32px"><section style="display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px"><h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em">{{t.thisWeek}}</h2><span style="font-size: 14px; color: #586663">{{t.boardTip}}</span></div>
+  <div style="overflow-x: auto"><div style="min-width: 560px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: grid; grid-template-columns: 120px repeat(5, minmax(0, 1fr)); gap: 6px"><span></span>
+      <sc-for list="{{cols}}" as="d" hint-placeholder-count="5"><span style="display: flex; align-items: baseline; gap: 6px; padding: 0 2px"><span style="font-size: 15px; font-weight: 700">{{d.day}}</span><span style="font-size: 14px; color: #586663">{{d.date}}</span></span></sc-for>
+    </div>
+    <sc-for list="{{boardRows}}" as="r" hint-placeholder-count="3">
+      <div style="display: grid; grid-template-columns: 120px repeat(5, minmax(0, 1fr)); gap: 6px">
+        <span style="display: flex; flex-direction: column; justify-content: center"><span style="font-size: 15px; font-weight: 700">{{r.name}}</span><span style="font-size: 13px; color: #586663">{{r.range}}</span></span>
+        <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5">
+          <button type="button" onClick="{{c.pick}}" aria-label="{{c.aria}}" style="min-height: 58px; border-radius: 8px; border: {{c.border}}; background: {{c.bg}}; color: {{c.fg}}; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; padding: 4px 8px; text-align: left; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{c.name}}</button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </div></div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #586663"><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #2BBFAB"></span>{{t.lgLocked}}</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: repeating-linear-gradient(135deg, #F5CF82 0 5px, #FFF3D9 5px 10px)"></span>{{t.lgHeld}}</span><span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #F1F4F3; box-shadow: inset 0 0 0 1px #DDE3E1"></span>{{t.lgOpen}}</span></div>
+</section><section style="display: flex; flex-direction: column">
+  <h2 style="margin: 0 0 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em">{{t.needsYou}} <span style="font-size: 16px; font-weight: 500; color: #586663">3</span></h2>
+  <div style="padding: 16px 0; border-bottom: 1px solid #DDE3E1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+  <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+    <span style="font-size: 17px; font-weight: 700">Mrs Tan <span style="font-weight: 500; color: #586663">S$240</span></span>
+    <span style="font-size: 15px; color: #586663">{{t.tanSub}}</span>
+    <span style="font-size: 15px; font-weight: 700; color: #7A4A00">{{t.noReply}}</span>
+  </div><button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 12px; background: #E3EFEC; color: #0D5B54; font-size: 15px; font-weight: 700; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D5B54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>{{t.remind}}</button></div>
+  <div style="padding: 16px 0; border-bottom: 1px solid #DDE3E1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+  <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+    <span style="font-size: 17px; font-weight: 700">Mr Rajan <span style="font-weight: 500; color: #586663">S$60</span></span>
+    <span style="font-size: 15px; color: #586663">{{t.rajanSub}}</span>
+    <span style="font-size: 15px; font-weight: 700; color: #0D5B54">{{t.saysPaid}}</span>
+  </div><button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 12px; background: #0D5B54; color: #FFFFFF; font-size: 15px; font-weight: 700; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5L20 7"></path></svg>{{t.gotIt}}</button></div>
+  <div style="padding: 16px 0; border-bottom: 1px solid #DDE3E1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+  <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+    <span style="font-size: 17px; font-weight: 700">Mr Wong <span style="font-weight: 500; color: #586663">S$980</span></span>
+    <span style="font-size: 15px; color: #586663">{{t.wongJob}}</span>
+    <span style="font-size: 15px; font-weight: 700; color: #B93A2B">{{t.wongStatus}}</span>
+  </div><button type="button" style="min-height: 44px; padding: 0 16px; border-radius: 12px; background: #E3EFEC; color: #0D5B54; font-size: 15px; font-weight: 700; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0D5B54" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>{{t.remindShort}}</button></div>
+</section></div>
+    <section aria-label="{{t.quick}}" style="flex: 2 1 340px; min-width: 0; background: #F1F4F3; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 18px; box-sizing: border-box">
+  <h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em">{{t.quick}}</h2>
+  <div style="display: flex; flex-wrap: wrap; gap: 12px">
+    <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px"><label for="dname" style="font-size: 14px; font-weight: 500; color: #586663">{{t.nameLabel}}</label><input id="dname" type="text" value="Mrs Tan" style="height: 48px; border-radius: 10px; border: 2px solid transparent; background: #FFFFFF; padding: 0 12px; font-size: 16px; font-family: inherit; color: #172321; box-sizing: border-box; width: 100%; outline: none"></div>
+    <div style="flex: 1 1 150px; display: flex; flex-direction: column; gap: 6px"><label for="dphone" style="font-size: 14px; font-weight: 500; color: #586663">{{t.phoneLabel}}</label><input id="dphone" type="tel" value="+65 9123 4567" style="height: 48px; border-radius: 10px; border: 2px solid transparent; background: #FFFFFF; padding: 0 12px; font-size: 16px; font-family: inherit; color: #172321; box-sizing: border-box; width: 100%; outline: none"></div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <span style="font-size: 14px; font-weight: 500; color: #586663">{{t.service}}</span>
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+      <sc-for list="{{services}}" as="s" hint-placeholder-count="6"><button type="button" onClick="{{s.pick}}" aria-pressed="{{s.pressed}}" style="min-height: 40px; padding: 0 14px; border-radius: 10px; border: {{s.border}}; background: {{s.bg}}; color: {{s.fg}}; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{s.name}}</button></sc-for>
+    </div>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px">
+      <span style="font-size: 15px; color: #586663">{{unitPrice}}</span>
+      <div style="display: flex; align-items: center; gap: 4px; background: #FFFFFF; border-radius: 10px; padding: 3px">
+        <button type="button" onClick="{{dec}}" aria-label="One less" style="width: 38px; height: 34px; border-radius: 8px; background: #F1F4F3; font-size: 18px; color: #172321; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center">−</button>
+        <span style="min-width: 64px; text-align: center; font-size: 15px; font-weight: 700">{{qty}} {{t.units}}</span>
+        <button type="button" onClick="{{inc}}" aria-label="One more" style="width: 38px; height: 34px; border-radius: 8px; background: #F1F4F3; font-size: 18px; color: #172321; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center">+</button>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-top: 1px solid #DDE3E1; border-bottom: 1px solid #DDE3E1">
+    <div style="display: flex; justify-content: space-between; gap: 12px; font-size: 16px"><span style="color: #586663">{{t.slotLbl}}</span><span style="font-weight: 700; text-align: right">{{slot}}</span></div>
+    <div style="display: flex; justify-content: space-between; font-size: 16px"><span style="color: #586663">{{t.total}}</span><span style="font-weight: 700">{{totalText}}</span></div>
+    <div style="display: flex; justify-content: space-between; font-size: 16px"><span style="color: #586663">{{t.deposit}}</span><span style="font-weight: 700">{{depositText}}</span></div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <span style="font-size: 14px; color: #586663">{{t.preview}}</span>
+    <div style="background: #DCF7D2; border-radius: 12px 12px 4px 12px; padding: 10px 12px; font-size: 14px; line-height: 1.5; color: #111B17; white-space: pre-line">{{message}}
+<span style="color: #0B63C4; text-decoration: underline">slotlocksg.com/q/7KD2</span></div>
+  </div>
+  <button type="button" style="min-height: 52px; border-radius: 14px; background: #0D5B54; color: #FFFFFF; font-size: 17px; font-weight: 700; border: none; font-family: inherit; cursor: pointer; display: flex; align-items: center; gap: 8px; box-sizing: border-box; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>{{t.sendWA}}</button>
+</section>
+  </div>
+</div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang":{"editor":"enum","options":["en","zh","ms","ta"],"default":"en"},"$preview":{"width":1440,"height":1240}}'>
+const LANGS = [
+  { id: 'en', short: 'English' }, { id: 'zh', short: '中文' }, { id: 'ms', short: 'Melayu' }, { id: 'ta', short: 'தமிழ்' }
+];
+const SERVICES = [
+  { id: 'gen', price: 30, en: 'General service', zh: '普通保养', ms: 'Servis biasa', ta: 'பொது சர்வீஸ்' },
+  { id: 'wash', price: 80, en: 'Chemical wash', zh: '化学清洗', ms: 'Cuci kimia', ta: 'ரசாயனக் கழுவல்' },
+  { id: 'over', price: 150, en: 'Chemical overhaul', zh: '拆洗大修', ms: 'Baik pulih kimia', ta: 'முழு ரசாயன சுத்தம்' },
+  { id: 'gas', price: 60, en: 'Gas top-up', zh: '补充冷媒', ms: 'Tambah gas', ta: 'கேஸ் நிரப்புதல்' },
+  { id: 'fix', price: 50, en: 'Troubleshooting', zh: '检查故障', ms: 'Periksa kerosakan', ta: 'பழுது கண்டறிதல்' },
+  { id: 'inst', price: 0, en: 'Installation', zh: '安装', ms: 'Pemasangan', ta: 'பொருத்துதல்' }
+];
+const DAYS = [
+  { id: 'wed', num: '16', en: ['Tomorrow', 'Wed 16 Dec'], zh: ['明天', '12月16日'], ms: ['Esok', 'Rabu 16 Dis'], ta: ['நாளை', 'புதன் 16 டிச'] },
+  { id: 'thu', num: '17', en: ['Thu', 'Thursday 17 Dec'], zh: ['周四', '12月17日（周四）'], ms: ['Kha', 'Khamis 17 Dis'], ta: ['வியா', 'வியாழன் 17 டிச'] },
+  { id: 'fri', num: '18', en: ['Fri', 'Friday 18 Dec'], zh: ['周五', '12月18日（周五）'], ms: ['Jum', 'Jumaat 18 Dis'], ta: ['வெள்', 'வெள்ளி 18 டிச'] },
+  { id: 'sat', num: '19', en: ['Sat', 'Saturday 19 Dec'], zh: ['周六', '12月19日（周六）'], ms: ['Sab', 'Sabtu 19 Dis'], ta: ['சனி', 'சனி 19 டிச'] },
+  { id: 'mon', num: '21', en: ['Mon', 'Monday 21 Dec'], zh: ['周一', '12月21日（周一）'], ms: ['Isn', 'Isnin 21 Dis'], ta: ['திங்', 'திங்கள் 21 டிச'] }
+];
+const TIMES = [
+  { id: 'am', en: ['Morning', '9am – 12pm'], zh: ['上午', '9:00 – 12:00'], ms: ['Pagi', '9:00 – 12:00'], ta: ['காலை', '9:00 – 12:00'] },
+  { id: 'pm', en: ['Afternoon', '12pm – 3pm'], zh: ['下午', '12:00 – 15:00'], ms: ['Tengah hari', '12:00 – 15:00'], ta: ['மதியம்', '12:00 – 15:00'] },
+  { id: 'eve', en: ['Late afternoon', '3pm – 6pm'], zh: ['傍晚', '15:00 – 18:00'], ms: ['Petang', '15:00 – 18:00'], ta: ['மாலை', '15:00 – 18:00'] }
+];
+const T = {
+  en: { navHome: 'Home', navQuotes: 'Quotes', navMoney: 'Money', navCustomers: 'Customers', navSettings: 'Settings', language: 'Language', freeLeft: '7 of 10 free jobs left', greet: 'Morning, Ahmad', dateLine: 'Wednesday, 16 December', newQuote: 'New quote', owed: 'Owed to you', owedSub: '3 customers', inMonth: 'Came in this month', inMonthSub: 'December', booked: 'Booked this week', bookedVal: '5 jobs', bookedSub: 'Next: tomorrow, 10am', needsYou: 'Needs you', comingUp: 'Coming up', remind: 'Send a reminder', gotIt: 'I got it, lock the slot', remindShort: 'Remind', noReply: 'No reply for 2 days', saysPaid: 'Sent proof of the S$18 deposit · ref SL4QX9', wongStatus: 'Overdue · done 9 days ago', tanSub: '3 × Chemical wash · Thu 17 Dec', rajanSub: 'Gas top-up · Fri 18 Dec', wongJob: 'Installation · balance due', limTitle: 'Mr Lim · 10am – 12pm', limSub: '2 × General service · Bedok', depositPaid: 'Deposit paid', waitDep: 'Waiting for deposit', rajanTitle: 'Mr Rajan · 12pm – 3pm', rajanJob: 'Gas top-up · Toa Payoh', quick: 'Quick quote', nameLabel: 'Customer name', phoneLabel: 'WhatsApp number', service: 'Service', units: 'units', day: 'Day', time: 'Time', deposit: 'Deposit (30%)', total: 'Total', preview: 'Mrs Tan will get', sendWA: 'Send on WhatsApp', perUnit: 'each', setPrice: 'You set the price', wedShort: 'WED', friShort: 'FRI' },
+  zh: { navHome: '首页', navQuotes: '报价', navMoney: '收款', navCustomers: '客户', navSettings: '设置', language: '语言', freeLeft: '还剩 7 个免费工作（共 10 个）', greet: '早上好，Ahmad', dateLine: '12月16日 星期三', newQuote: '新报价', owed: '待收款', owedSub: '3 位客户', inMonth: '本月已收', inMonthSub: '12月', booked: '本周已预约', bookedVal: '5 个工作', bookedSub: '下一个：明天上午 10 点', needsYou: '待处理', comingUp: '即将上门', remind: '发送提醒', gotIt: '已收到，锁定时段', remindShort: '提醒', noReply: '2 天没有回复', saysPaid: '已发来 S$18 订金的付款凭证 · 参考号 SL4QX9', wongStatus: '逾期 · 9 天前完工', tanSub: '化学清洗 × 3 · 12月17日（周四）', rajanSub: '补充冷媒 · 12月18日（周五）', wongJob: '安装 · 待付余款', limTitle: 'Mr Lim · 10:00 – 12:00', limSub: '普通保养 × 2 · Bedok', depositPaid: '订金已付', waitDep: '等待订金', rajanTitle: 'Mr Rajan · 12:00 – 15:00', rajanJob: '补充冷媒 · Toa Payoh', quick: '快速报价', nameLabel: '客户姓名', phoneLabel: 'WhatsApp 号码', service: '服务', units: '台', day: '日期', time: '时间', deposit: '订金（30%）', total: '总价', preview: 'Mrs Tan 会收到', sendWA: '用 WhatsApp 发送', perUnit: '每台', setPrice: '自己定价', wedShort: '周三', friShort: '周五' },
+  ms: { navHome: 'Utama', navQuotes: 'Sebut harga', navMoney: 'Wang', navCustomers: 'Pelanggan', navSettings: 'Tetapan', language: 'Bahasa', freeLeft: '7 daripada 10 kerja percuma lagi', greet: 'Selamat pagi, Ahmad', dateLine: 'Rabu, 16 Disember', newQuote: 'Sebut harga baharu', owed: 'Belum dibayar', owedSub: '3 pelanggan', inMonth: 'Diterima bulan ini', inMonthSub: 'Disember', booked: 'Ditempah minggu ini', bookedVal: '5 kerja', bookedSub: 'Seterusnya: esok, 10 pagi', needsYou: 'Perlu tindakan', comingUp: 'Akan datang', remind: 'Hantar peringatan', gotIt: 'Sudah terima, kunci slot', remindShort: 'Ingatkan', noReply: 'Tiada balasan selama 2 hari', saysPaid: 'Hantar bukti bayaran deposit S$18 · rujukan SL4QX9', wongStatus: 'Lewat · siap 9 hari lalu', tanSub: '3 × Cuci kimia · Khamis 17 Dis', rajanSub: 'Tambah gas · Jumaat 18 Dis', wongJob: 'Pemasangan · baki belum bayar', limTitle: 'Mr Lim · 10:00 – 12:00', limSub: '2 × Servis biasa · Bedok', depositPaid: 'Deposit dibayar', waitDep: 'Menunggu deposit', rajanTitle: 'Mr Rajan · 12:00 – 15:00', rajanJob: 'Tambah gas · Toa Payoh', quick: 'Sebut harga pantas', nameLabel: 'Nama pelanggan', phoneLabel: 'Nombor WhatsApp', service: 'Servis', units: 'unit', day: 'Hari', time: 'Masa', deposit: 'Deposit (30%)', total: 'Jumlah', preview: 'Mrs Tan akan terima', sendWA: 'Hantar di WhatsApp', perUnit: 'seunit', setPrice: 'Anda tetapkan harga', wedShort: 'RABU', friShort: 'JUM' },
+  ta: { navHome: 'முகப்பு', navQuotes: 'விலைப்புள்ளிகள்', navMoney: 'பணம்', navCustomers: 'வாடிக்கையாளர்கள்', navSettings: 'அமைப்புகள்', language: 'மொழி', freeLeft: '10 இலவச வேலைகளில் 7 மீதம்', greet: 'காலை வணக்கம், Ahmad', dateLine: 'புதன், 16 டிசம்பர்', newQuote: 'புதிய விலைப்புள்ளி', owed: 'உங்களுக்கு வர வேண்டியது', owedSub: '3 வாடிக்கையாளர்கள்', inMonth: 'இந்த மாதம் வந்தது', inMonthSub: 'டிசம்பர்', booked: 'இந்த வாரப் பதிவுகள்', bookedVal: '5 வேலைகள்', bookedSub: 'அடுத்தது: நாளை காலை 10', needsYou: 'உங்கள் கவனம் தேவை', comingUp: 'வரவிருப்பவை', remind: 'நினைவூட்டல் அனுப்பு', gotIt: 'கிடைத்தது, நேரத்தை உறுதிசெய்', remindShort: 'நினைவூட்டு', noReply: '2 நாட்களாகப் பதில் இல்லை', saysPaid: 'S$18 முன்பணத்துக்கான கட்டணச் சான்றை அனுப்பினார் · குறிப்பு SL4QX9', wongStatus: 'தாமதம் · 9 நாட்களுக்கு முன் முடிந்தது', tanSub: '3 × ரசாயனக் கழுவல் · வியாழன் 17 டிச', rajanSub: 'கேஸ் நிரப்புதல் · வெள்ளி 18 டிச', wongJob: 'பொருத்துதல் · மீதி நிலுவை', limTitle: 'Mr Lim · 10:00 – 12:00', limSub: '2 × பொது சர்வீஸ் · Bedok', depositPaid: 'முன்பணம் செலுத்தப்பட்டது', waitDep: 'முன்பணத்துக்குக் காத்திருக்கிறது', rajanTitle: 'Mr Rajan · 12:00 – 15:00', rajanJob: 'கேஸ் நிரப்புதல் · Toa Payoh', quick: 'விரைவு விலைப்புள்ளி', nameLabel: 'வாடிக்கையாளர் பெயர்', phoneLabel: 'WhatsApp எண்', service: 'சேவை', units: 'யூனிட்', day: 'நாள்', time: 'நேரம்', deposit: 'முன்பணம் (30%)', total: 'மொத்தம்', preview: 'Mrs Tan-க்குச் செல்லும் செய்தி', sendWA: 'WhatsApp-இல் அனுப்பு', perUnit: 'ஒரு யூனிட்', setPrice: 'நீங்களே விலை அமைக்கலாம்', wedShort: 'புதன்', friShort: 'வெள்ளி' }
+};
+function jobText(lang, svc, qty) { return lang === 'zh' ? svc + ' × ' + qty : qty + ' × ' + svc; }
+function messageText(lang, o) {
+  if (lang === 'zh') return 'Mrs Tan 您好，这是 Apex Aircon 的报价。\n' + o.job + '：' + o.total + '\n时段：' + o.slot + '\n付 ' + o.dep + ' 订金即可锁定时段：';
+  if (lang === 'ms') return 'Hai Mrs Tan, ini sebut harga dari Apex Aircon.\n' + o.job + ': ' + o.total + '\nSlot: ' + o.slot + '\nBayar deposit ' + o.dep + ' untuk kunci slot anda:';
+  if (lang === 'ta') return 'வணக்கம் Mrs Tan, Apex Aircon விலைப்புள்ளி.\n' + o.job + ': ' + o.total + '\nநேரம்: ' + o.slot + '\nஉங்கள் நேரத்தை உறுதிசெய்ய ' + o.dep + ' முன்பணம் செலுத்தவும்:';
+  return 'Hi Mrs Tan, here is your quote from Apex Aircon.\n' + o.job + ': ' + o.total + '\nSlot: ' + o.slot + '\nPay the ' + o.dep + ' deposit to lock your slot:';
+}
+
+const T3 = {
+  en: { thisWeek: 'This week', lgLocked: 'Locked, deposit paid', lgHeld: 'Held, waiting for deposit', lgOpen: 'Open', boardTip: 'Click an open slot to start a quote for it.', slotLbl: 'Slot', newSel: 'New quote' },
+  zh: { thisWeek: '本周', lgLocked: '已锁定，订金已付', lgHeld: '保留中，等订金', lgOpen: '空闲', boardTip: '点空闲的时段，开始为它报价。', slotLbl: '时段', newSel: '新报价' },
+  ms: { thisWeek: 'Minggu ini', lgLocked: 'Dikunci, deposit dibayar', lgHeld: 'Ditahan, menunggu deposit', lgOpen: 'Kosong', boardTip: 'Klik slot kosong untuk mula sebut harga.', slotLbl: 'Slot', newSel: 'Sebut harga baharu' },
+  ta: { thisWeek: 'இந்த வாரம்', lgLocked: 'உறுதி, முன்பணம் செலுத்தப்பட்டது', lgHeld: 'ஒதுக்கப்பட்டது, முன்பணத்துக்குக் காத்திருக்கிறது', lgOpen: 'காலி', boardTip: 'காலி நேரத்தைக் கிளிக் செய்து விலைப்புள்ளி தொடங்குங்கள்.', slotLbl: 'நேரம்', newSel: 'புதிய விலைப்புள்ளி' }
+};
+const BOOK = [
+  { day: 'wed', time: 'am', name: 'Mr Lim', st: 'locked' }, { day: 'wed', time: 'eve', name: 'Mr Koh', st: 'locked' },
+  { day: 'fri', time: 'pm', name: 'Mr Rajan', st: 'held' }, { day: 'sat', time: 'am', name: 'Mdm Lee', st: 'locked' },
+  { day: 'mon', time: 'pm', name: 'Ravi', st: 'locked' }
+];
+const CELL = {
+  locked: { bg: '#2BBFAB', fg: '#04302A', border: 'none' },
+  held: { bg: 'repeating-linear-gradient(135deg, #F5CF82 0 5px, #FFF3D9 5px 10px)', fg: '#5C3800', border: 'none' },
+  open: { bg: '#F1F4F3', fg: '#8A9894', border: 'none' },
+  pick: { bg: '#FFFFFF', fg: '#0D5B54', border: '2px solid #0D5B54' }
+};
+function deDot(obj, lang) {
+  const o = {};
+  Object.keys(obj).forEach((k) => { o[k] = typeof obj[k] === 'string' ? obj[k].replace(/ · /g, lang === 'zh' ? '，' : ', ') : obj[k]; });
+  return o;
+}
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const set = (o) => this.setState(o);
+    const lang = st.lang || this.props.lang || 'en';
+    const svcId = st.svc || 'wash';
+    const qty = st.qty || 3;
+    const dayId = st.day || 'thu';
+    const timeId = st.time || 'am';
+    const t = deDot(Object.assign({}, T[lang], T3[lang]), lang);
+    const svc = SERVICES.find((x) => x.id === svcId);
+    const q = svc.price ? qty : 1;
+    const total = svc.price * q;
+    const dep = Math.round(total * 0.3);
+    const totalText = svc.price ? 'S$' + total : '–';
+    const depositText = svc.price ? 'S$' + dep : '–';
+    const day = DAYS.find((x) => x.id === dayId);
+    const time = TIMES.find((x) => x.id === timeId);
+    const slot = (lang === 'zh' ? day[lang][1] + ' ' : day[lang][1] + ', ') + time[lang][1];
+    const chip = (sel) => ({ bg: sel ? '#0D5B54' : '#FFFFFF', fg: sel ? '#FFFFFF' : '#172321', border: sel ? '1px solid #0D5B54' : '1px solid #DDE3E1', pressed: sel ? 'true' : 'false' });
+    const seg = (sel) => ({ bg: sel ? '#FFFFFF' : 'transparent', shadow: sel ? '0 1px 2px rgba(23,35,33,0.14), 0 0 0 1px rgba(23,35,33,0.04)' : 'none', pressed: sel ? 'true' : 'false' });
+    const cols = DAYS.map((d) => ({
+      day: d.id === 'wed' ? (lang === 'zh' ? '周三' : lang === 'ms' ? 'Rab' : lang === 'ta' ? 'புதன்' : 'Wed') : d[lang][0],
+      date: lang === 'zh' ? d.num + '日' : d.num,
+      cells: TIMES.map((m) => {
+        const b = BOOK.find((x) => x.day === d.id && x.time === m.id);
+        const isPick = d.id === dayId && m.id === timeId;
+        const kind = isPick ? 'pick' : b ? b.st : 'open';
+        return Object.assign({
+          name: isPick ? '✓ ' + t.newSel : b ? b.name : '+',
+          time: m[lang][1],
+          aria: d[lang][0] + ' ' + m[lang][1],
+          pick: b ? () => {} : () => set({ day: d.id, time: m.id })
+        }, CELL[kind]);
+      })
+    }));
+    return {
+      t, qty, totalText, depositText, slot, cols,
+      boardRows: TIMES.map((m, mi) => ({ name: m[lang][0], range: m[lang][1], cells: cols.map((c) => c.cells[mi]) })),
+      unitPrice: svc.price ? 'S$' + svc.price + ' ' + t.perUnit : t.setPrice,
+      langs: [{ id: 'en', short: 'English' }, { id: 'zh', short: '中文' }, { id: 'ms', short: 'Melayu' }, { id: 'ta', short: 'தமிழ்' }].map((l) => Object.assign({ short: l.short, pick: () => set({ lang: l.id }) }, seg(l.id === lang))),
+      services: SERVICES.map((s) => Object.assign({ name: s[lang], pick: () => set({ svc: s.id, qty: s.id === svcId ? qty : 1 }) }, chip(s.id === svcId))),
+      inc: () => set({ qty: Math.min(qty + 1, 20) }),
+      dec: () => set({ qty: Math.max(qty - 1, 1) }),
+      message: messageText(lang, { job: jobText(lang, svc[lang], q), total: totalText, slot, dep: depositText })
+    };
+  }
+}
+</script>
+</body>
+</html>

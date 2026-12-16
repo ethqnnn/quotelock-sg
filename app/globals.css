@@ -2,88 +2,123 @@
 @import "./tokens.css";
 
 /*
- * Legacy colour names, remapped onto the Phase 1 tokens so older markup matches the new look.
- * New code should use the token names (ink, accent, accent-strong, ok, wait, overdue...).
- * pay-500 is darkened from the old #16a34a, which failed AA with white text.
+ * Old colour names, kept only as aliases onto the new palette so pages not yet redone keep working
+ * (list in docs/DESIGN-SPEC.md, "Pages still on the old palette"). New code must not use these.
  */
 @theme {
-  --color-brand-50: #ddf5f1; /* accent-soft */
-  --color-brand-100: #c4ede6;
-  --color-brand-600: #087568; /* accent-strong */
-  --color-brand-700: #065e54;
-  --color-brand-900: #043f38;
-  --color-pay-500: #15803d;
-  --color-pay-600: #166534; /* ok */
+  --color-ink-soft: #586663; /* sub */
+  --color-paper: #f1f4f3; /* mist */
+  --color-accent: #2bbfab; /* lock */
+  --color-accent-strong: #0d5b54; /* pine */
+  --color-accent-soft: #e3efec; /* tint */
+  --color-wait: #7a4a00; /* amber-ink */
+  --color-wait-soft: #fff3d9; /* held-light */
+  --color-ok: #0d5b54; /* pine */
+  --color-ok-soft: #e3efec; /* tint */
+  --color-overdue: #b93a2b; /* red */
+  --color-overdue-soft: #fbeae7; /* red-tint */
+  --color-brand-50: #e3efec;
+  --color-brand-100: #d5e7e2;
+  --color-brand-600: #0d5b54;
+  --color-brand-700: #08413c;
+  --color-brand-900: #04302a;
+  --color-pay-500: #0d5b54;
+  --color-pay-600: #0d5b54;
+}
+
+/* The striped "held" fill: the only gradient allowed anywhere. */
+@utility bg-held {
+  background: repeating-linear-gradient(135deg, var(--color-held-dark) 0 5px, var(--color-held-light) 5px 10px);
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Fieldsets default to min-width: min-content, so a sideways-scrolling chip row would stretch the page. */
+/* Fieldsets default to min-width: min-content, so a sideways-scrolling row would stretch the page. */
 fieldset {
   min-width: 0;
 }
 
 body {
-  background: var(--color-paper);
+  background: var(--color-surface);
   color: var(--color-ink);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Large, consistent tap targets (min 44px) for cheap Android phones. */
+/* Visible keyboard focus everywhere (spec rule 8). */
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-[15px] font-semibold transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-strong disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 text-center font-bold transition-colors select-none disabled:cursor-not-allowed disabled:opacity-55;
   }
-  /* Accent fill takes ink text (6.7:1); white on accent fails AA. */
+  /* The ONE pine button per screen: 56px, radius 14, 17/700 white. */
   .btn-primary {
-    @apply bg-accent text-ink hover:bg-[#0CA390] active:bg-[#0A9282];
+    @apply min-h-14 rounded-primary bg-pine px-5 text-body text-white hover:bg-pine-deep;
   }
-  .btn-dark {
-    @apply bg-ink text-paper hover:bg-[#13294A];
+  /* Everything else: tint background, pine text, 44 to 52px. */
+  .btn-tonal {
+    @apply min-h-12 rounded-btn bg-tint px-4 text-base text-pine hover:bg-[#D5E7E2];
   }
-  .btn-pay {
-    @apply bg-ok text-white hover:bg-[#14532D];
-  }
-  .btn-wa {
-    @apply bg-[#25D366] text-[#073e1f] hover:bg-[#1fbd5a];
-  }
-  .btn-outline {
-    @apply border border-line bg-surface text-ink hover:bg-paper;
+  /* White button on a mist panel. */
+  .btn-white {
+    @apply min-h-12 rounded-btn bg-surface px-4 text-base text-pine hover:bg-tint;
   }
   .btn-ghost {
-    @apply text-ink-soft hover:bg-ink/5 hover:text-ink;
+    @apply min-h-11 rounded-btn px-3 text-base text-sub hover:bg-mist hover:text-ink;
   }
   .btn-danger {
-    @apply border border-overdue/25 bg-surface text-overdue hover:bg-overdue-soft;
+    @apply min-h-12 rounded-btn bg-red-tint px-4 text-base text-red hover:bg-[#F6DAD5];
   }
+  /* Legacy button names (landing, login, support pages), mapped onto the new set. */
+  .btn-dark {
+    @apply min-h-11 rounded-btn bg-ink px-4 text-white hover:bg-pine-deep;
+  }
+  .btn-pay {
+    @apply min-h-11 rounded-btn bg-pine px-4 text-white hover:bg-pine-deep;
+  }
+  .btn-wa {
+    @apply min-h-11 rounded-btn bg-tint px-4 text-pine hover:bg-[#D5E7E2];
+  }
+  .btn-outline {
+    @apply min-h-11 rounded-btn border border-line bg-surface px-4 text-ink hover:bg-mist;
+  }
+
   .input {
-    @apply block min-h-11 w-full rounded-md border border-line bg-surface px-3 py-2.5 text-base text-ink placeholder:text-ink-soft/60 focus:border-accent-strong focus:ring-2 focus:ring-accent-soft focus:outline-none aria-invalid:border-overdue;
+    @apply block min-h-13 w-full rounded-btn border-2 border-transparent bg-mist px-4 text-body text-ink placeholder:text-sub/70 focus:border-pine focus:bg-surface focus:outline-none aria-invalid:border-red;
   }
   .label {
-    @apply mb-1 block text-sm font-semibold text-ink;
+    @apply mb-2 block text-secondary font-medium text-sub;
   }
   .field-error {
-    @apply mt-1 text-sm text-overdue;
+    @apply mt-1.5 text-secondary font-medium text-red;
   }
+  /* Set-apart content only: QR code, message preview, quick quote. Never a shadow. */
+  .panel {
+    @apply rounded-panel bg-mist p-4;
+  }
+  .section-title {
+    @apply text-section font-bold text-ink;
+  }
+  /* Legacy card, for pages not yet redone. */
   .card {
-    @apply rounded-card border border-line bg-surface p-4 shadow-card;
+    @apply rounded-card border border-line bg-surface p-4;
   }
   .chip {
-    @apply inline-flex min-h-11 items-center rounded-pill border px-3.5 py-2 text-sm font-medium transition-colors;
+    @apply inline-flex min-h-11 items-center rounded-btn border px-3.5 py-2 text-secondary font-bold transition-colors;
   }
   .chip-off {
-    @apply border-line bg-surface text-ink hover:border-ink/30;
+    @apply border-line bg-surface text-ink hover:border-sub;
   }
   .chip-on {
-    @apply border-accent-strong bg-accent-soft text-ink;
-  }
-  /* Rows of chips that scroll sideways on phones instead of wrapping into a tall block. */
-  .chip-scroller {
-    @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0;
-  }
-  .chip-scroller::-webkit-scrollbar {
-    display: none;
+    @apply border-pine bg-pine text-white;
   }
 }
 
@@ -94,7 +129,7 @@ body {
   }
 }
 .animate-rise {
-  animation: rise-in 220ms var(--ease-snappy) both;
+  animation: rise-in 200ms var(--ease-snappy) both;
 }
 @media (prefers-reduced-motion: reduce) {
   .animate-rise {

@@ -19,7 +19,18 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 import { markSvg, type MarkVariant } from "../lib/brand-mark";
-import { color } from "../lib/tokens";
+// The share image keeps the Phase 1 palette until it is redrawn in the new design (Phase 5); the
+// colours are frozen here so lib/tokens.ts can carry only the new palette.
+const color = {
+  ink: "#0B1B33",
+  inkSoft: "#44516A",
+  paper: "#F7F5F0",
+  surface: "#FFFFFF",
+  accentStrong: "#087568",
+  accentSoft: "#DDF5F1",
+  ok: "#166534",
+  okSoft: "#E3F4E8",
+} as const;
 
 const ROOT = join(__dirname, "..");
 

@@ -6,7 +6,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { pageMeta, SITE_DESCRIPTION } from "@/lib/seo";
-import { color } from "@/lib/tokens";
+import { color, markColor } from "@/lib/tokens";
 
 const ROOT = join(__dirname, "..");
 
@@ -37,23 +37,33 @@ describe("design tokens", () => {
 
   it("text colour pairs meet WCAG AA (4.5:1)", () => {
     const pairs: [string, string][] = [
-      [color.ink, color.paper],
       [color.ink, color.surface],
-      [color.inkSoft, color.paper],
-      [color.inkSoft, color.surface],
-      [color.ink, color.accent], // ink text on an accent button
-      [color.surface, color.accentStrong], // white text on a strong accent button
-      [color.accentStrong, color.paper], // accent links
-      [color.accentStrong, color.accentSoft],
-      [color.wait, color.waitSoft],
-      [color.ok, color.okSoft],
-      [color.overdue, color.overdueSoft],
+      [color.ink, color.mist],
+      [color.sub, color.surface],
+      [color.sub, color.mist],
+      [color.pine, color.surface], // links, selected states
+      [color.pine, color.tint], // tonal buttons
+      [color.pine, color.mist],
+      [color.surface, color.pine], // primary button
+      [color.amberInk, color.surface], // "waiting" status
+      [color.red, color.surface], // overdue
+      [color.red, color.redTint],
+      [color.lockInk, color.lock], // name on a locked cell
+      [color.heldInk, color.heldDark], // name on a held cell (both stripes)
+      [color.heldInk, color.heldLight],
+      [color.ink, color.bubble], // WhatsApp preview
+      [color.surface, color.ink], // toast
+      [color.toastAction, color.ink], // Undo on the toast
     ];
     for (const [fg, bg] of pairs) expect(contrast(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the bright accent is never used for text on light backgrounds", () => {
-    expect(contrast(color.accent, color.paper)).toBeLessThan(4.5);
+  it("the bright lock teal is a fill, never text on white", () => {
+    expect(contrast(color.lock, color.surface)).toBeLessThan(4.5);
+  });
+
+  it("the old palette is gone from the token file", () => {
+    for (const old of ["#0B1B33", "#F7F5F0", "#0FB5A0"]) expect(css.toUpperCase()).not.toContain(old);
   });
 });
 
@@ -96,8 +106,10 @@ describe("mark", () => {
     expect(markSvg({ variant: "tile" })).toContain('rx="15"');
     expect(markSvg({ variant: "square" })).toContain('rx="0"');
     expect(markSvg({ variant: "maskable" })).toContain('rx="0"');
-    expect(markSvg()).toContain(color.accent);
-    expect(markSvg()).toContain(color.paper);
+    // The stacked-S icon keeps its own frozen colours.
+    expect(markSvg()).toContain(markColor.tile);
+    expect(markSvg()).toContain(markColor.top);
+    expect(markSvg()).toContain(markColor.bottom);
   });
 
   it("the S is centred and fits inside the maskable safe zone", async () => {
