@@ -4,10 +4,13 @@
  * shared by Home, Quotes, Money and the demo.
  */
 
+import { dict } from "./i18n";
+import { fullDate } from "./i18n/dates";
+import type { Lang } from "./i18n/langs";
 import { balanceCents, formatMoney } from "./money";
 import { OVERDUE_DAYS } from "./pipeline";
 import { daysBetween, dayLabel, quoteSlot } from "./slots";
-import { formatSgDate, HOUR_MS, sgDateString } from "./time";
+import { HOUR_MS, sgDateString } from "./time";
 import type { Quote } from "./types";
 
 export type StatusTone = "amber" | "pine" | "red" | "sub";
@@ -23,48 +26,49 @@ type StatusQuote = Pick<
 >;
 
 /** "today", "yesterday", "3 days ago": Singapore calendar days. */
-export function daysAgoText(iso: string, now: Date): string {
+export function daysAgoText(iso: string, now: Date, lang: Lang = "en"): string {
+  const t = dict(lang).status;
   const n = Math.max(0, daysBetween(sgDateString(new Date(iso)), sgDateString(now)));
-  return n === 0 ? "today" : n === 1 ? "yesterday" : `${n} days ago`;
+  return n === 0 ? t.today : n === 1 ? t.yesterday : t.daysAgo(n);
 }
 
 /** "3 hours", "2 days": how long a quote has gone without a reply. */
-function waited(iso: string, now: Date): string {
+function waited(iso: string, now: Date, lang: Lang): string {
+  const t = dict(lang).status;
   const h = Math.max(0, (now.getTime() - new Date(iso).getTime()) / HOUR_MS);
-  if (h < 1) return "under an hour";
-  if (h < 24) return `${Math.floor(h)} hour${Math.floor(h) === 1 ? "" : "s"}`;
-  const d = Math.floor(h / 24);
-  return `${d} day${d === 1 ? "" : "s"}`;
+  if (h < 1) return t.underHour;
+  if (h < 24) return t.hours(Math.floor(h));
+  return t.days(Math.floor(h / 24));
 }
 
-
-export function statusLine(q: StatusQuote, now: Date, offsetMs = 0): StatusLine {
+export function statusLine(q: StatusQuote, now: Date, offsetMs = 0, lang: Lang = "en"): StatusLine {
+  const t = dict(lang).status;
   const at = new Date(now.getTime() + offsetMs);
   switch (q.status) {
     case "pending": {
       const h = (at.getTime() - new Date(q.sent_at).getTime()) / HOUR_MS;
-      if (h < 1) return { text: "Sent just now, waiting for a reply", tone: "amber" };
-      if (h < 24) return { text: `Sent ${waited(q.sent_at, at)} ago, waiting for a reply`, tone: "amber" };
-      return { text: `No reply for ${waited(q.sent_at, at)}`, tone: "amber" };
+      if (h < 1) return { text: t.sentJustNow, tone: "amber" };
+      if (h < 24) return { text: t.sentAgo(waited(q.sent_at, at, lang)), tone: "amber" };
+      return { text: t.noReply(waited(q.sent_at, at, lang)), tone: "amber" };
     }
     case "deposit_claimed":
-      return { text: `Says they paid the ${formatMoney(q.deposit_cents)} deposit`, tone: "pine" };
+      return { text: t.saysPaidDeposit(formatMoney(q.deposit_cents)), tone: "pine" };
     case "slot_locked": {
       const s = quoteSlot(q);
-      if (s && s.date < sgDateString(at)) return { text: `Job day was ${dayLabel(s.date)}. Done?`, tone: "amber" };
-      return { text: q.deposit_cents > 0 ? "Deposit paid, slot locked" : "Slot locked", tone: "pine" };
+      if (s && s.date < sgDateString(at)) return { text: t.jobDayWas(dayLabel(s.date, lang)), tone: "amber" };
+      return { text: q.deposit_cents > 0 ? t.depositPaidLocked : t.slotLocked, tone: "pine" };
     }
     case "unpaid_balance": {
       const balance = formatMoney(balanceCents(q.total_cents, q.deposit_cents));
-      if (q.balance_claimed_at) return { text: `Says they paid the ${balance} balance`, tone: "pine" };
-      if (!q.job_done_at) return { text: "Balance due", tone: "amber" };
+      if (q.balance_claimed_at) return { text: t.saysPaidBalance(balance), tone: "pine" };
+      if (!q.job_done_at) return { text: t.balanceDue, tone: "amber" };
       const overdue = at.getTime() - new Date(q.job_done_at).getTime() >= OVERDUE_DAYS * 24 * HOUR_MS;
-      return { text: `${overdue ? "Overdue" : "Balance due"}, done ${daysAgoText(q.job_done_at, at)}`, tone: overdue ? "red" : "amber" };
+      return { text: t.doneAgo(overdue ? t.overdue : t.balanceDue, daysAgoText(q.job_done_at, at, lang)), tone: overdue ? "red" : "amber" };
     }
     case "completed":
-      return { text: q.warranty_expiry ? `Paid in full, warranty until ${formatSgDate(q.warranty_expiry)}` : "Paid in full", tone: "sub" };
+      return { text: q.warranty_expiry ? t.paidWarranty(fullDate(q.warranty_expiry, lang)) : t.paidFull, tone: "sub" };
     case "cancelled":
-      return { text: "Cancelled", tone: "sub" };
+      return { text: t.cancelled, tone: "sub" };
   }
 }
 

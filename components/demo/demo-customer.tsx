@@ -4,6 +4,8 @@ import { FileQuestion } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { CustomerQuoteView } from "@/components/customer/customer-quote-view";
+import { DemoI18n } from "@/components/i18n/demo-i18n";
+import { useT } from "@/components/i18n/provider";
 import { InvoiceDocument } from "@/components/invoice/invoice-document";
 import { PrintButton } from "@/components/invoice/print-button";
 import type { CustomerActionFn } from "@/lib/customer-types";
@@ -44,6 +46,15 @@ function Missing() {
 }
 
 export function DemoCustomerPage({ id }: { id: string }) {
+  return (
+    <DemoI18n>
+      <DemoCustomer id={id} />
+    </DemoI18n>
+  );
+}
+
+function DemoCustomer({ id }: { id: string }) {
+  const t = useT();
   const load = useDemoQuote(id);
   const onAction = useMemo<CustomerActionFn | null>(
     () => (load.status === "ok" ? async (quoteId, action) => load.store.customerAction(quoteId, action) : null),
@@ -56,9 +67,9 @@ export function DemoCustomerPage({ id }: { id: string }) {
       <DemoBanner prospectId={load.status === "ok" ? load.prospectId : null} />
       <main className="mx-auto w-full max-w-md flex-1 px-5 pt-4 pb-6 lg:pt-8">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 border-b border-line pb-3">
-          <p className="text-secondary text-sub">This is what your customer sees. Please do not pay this QR code.</p>
+          <p className="text-secondary text-sub">{t.customer.demoNote}</p>
           <Link href="/try" className="inline-flex min-h-11 items-center text-secondary font-bold text-pine">
-            Back to the demo
+            {t.customer.backToDemo}
           </Link>
         </div>
         {load.status === "ok" && onAction ? (

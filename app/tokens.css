@@ -31,8 +31,8 @@
   --color-toast-action: #8FE6D8;
 
   /* Type: Atkinson Hyperlegible Next everywhere (loaded in app/layout.tsx). */
-  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-display: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), var(--font-noto-sc), var(--font-noto-tamil), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: var(--font-atkinson), var(--font-noto-sc), var(--font-noto-tamil), ui-sans-serif, system-ui, sans-serif;
 
   --text-small: 0.875rem; /* 14 */
   --text-small--line-height: 1.3;

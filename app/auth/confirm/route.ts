@@ -1,6 +1,22 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { createUserClient } from "@/lib/db/client";
+import { langFromPreferences } from "@/lib/i18n/langs";
+
+/** A brand-new account starts in the browser's language (DESIGN-SPEC section 6). Never blocks sign-in. */
+async function setFirstLanguage(supabase: Awaited<ReturnType<typeof createUserClient>>, acceptLanguage: string | null) {
+  const lang = langFromPreferences(acceptLanguage);
+  if (lang === "en") return;
+  try {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return;
+    const { data: profile } = await supabase.from("profiles").select("ui_language, created_at").eq("id", auth.user.id).maybeSingle();
+    const fresh = profile && Date.now() - new Date(profile.created_at).getTime() < 15 * 60 * 1000;
+    if (fresh && profile.ui_language === "en") await supabase.from("profiles").update({ ui_language: lang }).eq("id", auth.user.id);
+  } catch {
+    // The language can always be changed in the app.
+  }
+}
 
 /**
  * Magic-link landing. Supports both the token_hash link (recommended: works even if the email is
@@ -26,5 +42,6 @@ export async function GET(request: NextRequest) {
   }
 
   if (!ok) return NextResponse.redirect(new URL("/login?error=link", origin));
+  await setFirstLanguage(supabase, request.headers.get("accept-language"));
   return NextResponse.redirect(new URL(next, origin));
 }

@@ -4,16 +4,24 @@
  * app, the demo and the customer page.
  */
 
+import * as d from "./i18n/dates";
+import type { Lang } from "./i18n/langs";
 import { addDaysToDateString, sgDateString } from "./time";
 import type { QuoteStatus } from "./types";
 
 export const SLOT_WINDOWS = ["am", "pm", "eve"] as const;
 export type SlotWindow = (typeof SLOT_WINDOWS)[number];
 
+/** Window names and times in a language: English "Morning, 9am – 12pm", Chinese "上午, 9:00 – 12:00". */
+export function windowInfo(w: SlotWindow, lang: Lang = "en"): { name: string; range: string; short: string } {
+  return { name: d.windowName(w, lang), range: d.windowRange(w, lang), short: d.windowShort(w, lang) };
+}
+
+/** English window names and times (what proposed_slot is saved with). */
 export const WINDOW_INFO: Record<SlotWindow, { name: string; range: string; short: string }> = {
-  am: { name: "Morning", range: "9am – 12pm", short: "9–12" },
-  pm: { name: "Afternoon", range: "12pm – 3pm", short: "12–3" },
-  eve: { name: "Late afternoon", range: "3pm – 6pm", short: "3–6" },
+  am: windowInfo("am"),
+  pm: windowInfo("pm"),
+  eve: windowInfo("eve"),
 };
 
 export interface Slot {
@@ -44,17 +52,14 @@ export function parseSlotKey(v: unknown): Slot | null {
   return isIsoDate(date) && isSlotWindow(window) ? { date, window } : null;
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
 function utc(date: string): Date {
-  const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d));
+  const [y, m, dd] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, dd));
 }
 
-/** "Thu" */
-export function weekdayShort(date: string): string {
-  return WEEKDAYS[utc(date).getUTCDay()];
+/** "Thu" (or "周四", "Kha", "வியா") */
+export function weekdayShort(date: string, lang: Lang = "en"): string {
+  return d.weekdayShort(date, lang);
 }
 
 /** "17" */
@@ -62,15 +67,14 @@ export function dayOfMonth(date: string): string {
   return String(utc(date).getUTCDate());
 }
 
-/** "Thu 17 Dec" */
-export function dayLabel(date: string): string {
-  const d = utc(date);
-  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+/** "Thu 17 Dec" (or "12月17日（周四）", "Khamis 17 Dis") */
+export function dayLabel(date: string, lang: Lang = "en"): string {
+  return d.dayLabel(date, lang);
 }
 
-/** "Thu 17 Dec, 9am – 12pm". Also what is saved in proposed_slot, for the invoice and the export. */
-export function slotLabel(s: Slot): string {
-  return `${dayLabel(s.date)}, ${WINDOW_INFO[s.window].range}`;
+/** "Thu 17 Dec, 9am – 12pm". The English form is what is saved in proposed_slot, for the invoice and the export. */
+export function slotLabel(s: Slot, lang: Lang = "en"): string {
+  return d.slotText(s.date, s.window, lang);
 }
 
 /** Whole days from `from` to `to` (both YYYY-MM-DD). */
@@ -122,9 +126,9 @@ export function quoteSlot(q: Partial<SlotFields>): Slot | null {
 }
 
 /** The slot as people read it: built from the structured slot, or the old free text for older quotes. */
-export function quoteSlotText(q: Partial<SlotFields> & { proposed_slot: string }): string {
+export function quoteSlotText(q: Partial<SlotFields> & { proposed_slot: string }, lang: Lang = "en"): string {
   const s = quoteSlot(q);
-  return s ? slotLabel(s) : q.proposed_slot;
+  return s ? slotLabel(s, lang) : q.proposed_slot;
 }
 
 export interface Booking<Q> {

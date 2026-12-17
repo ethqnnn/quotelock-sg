@@ -2,6 +2,8 @@
  * wa.me deep links and the message text we pre-fill. No paid WhatsApp APIs.
  */
 
+import { dict } from "./i18n";
+import type { Lang } from "./i18n/langs";
 import { balanceCents, formatMoney } from "./money";
 import { normalizeSgPhone } from "./phone";
 
@@ -39,16 +41,16 @@ export function greetingName(name: string): string {
 }
 
 /**
- * The quote message, short enough to read in a WhatsApp preview (wording from the design mockups).
- * With no deposit, the last line asks the customer to confirm the slot instead.
+ * The quote message, short enough to read in a WhatsApp preview (wording from the design mockups),
+ * in the quote's language. With no deposit, the last line asks the customer to confirm the slot.
  */
-export function quoteMessage(q: QuoteMsg): string {
-  const last = q.depositCents > 0 ? `Pay the ${formatMoney(q.depositCents)} deposit to lock your slot:` : "Confirm your slot here:";
+export function quoteMessage(q: QuoteMsg, lang: Lang = "en"): string {
+  const t = dict(lang).wa;
   return [
-    `Hi ${greetingName(q.customerName)}, here is your quote from ${q.companyName}.`,
-    `${q.job}: ${formatMoney(q.totalCents)}`,
-    `Slot: ${q.slot}`,
-    last,
+    t.quoteHello(greetingName(q.customerName), q.companyName),
+    t.jobLine(q.job, formatMoney(q.totalCents)),
+    t.slotLine(q.slot),
+    q.depositCents > 0 ? t.payLine(formatMoney(q.depositCents)) : t.confirmLine,
     q.link,
   ].join("\n");
 }
@@ -57,9 +59,10 @@ export function quoteMessage(q: QuoteMsg): string {
  * Sent by the contractor after "I got it, lock the slot". SlotLock cannot send WhatsApp messages by
  * itself, so this opens a prefilled chat and the contractor taps send.
  */
-export function slotLockedMessage(q: { customerName: string; companyName: string; slot: string; depositCents: number; link: string }): string {
-  const paid = q.depositCents > 0 ? `We have received your ${formatMoney(q.depositCents)} deposit. ` : "";
-  return `Hi ${greetingName(q.customerName)}, ${paid}Your slot is confirmed: ${q.slot}. See you then!\n\n${q.companyName}\n${q.link}`;
+export function slotLockedMessage(q: { customerName: string; companyName: string; slot: string; depositCents: number; link: string }, lang: Lang = "en"): string {
+  const t = dict(lang).wa;
+  const paid = q.depositCents > 0 ? formatMoney(q.depositCents) : null;
+  return `${t.slotLocked(greetingName(q.customerName), paid, q.slot)}\n\n${q.companyName}\n${q.link}`;
 }
 
 interface ChaseMsg {
@@ -71,42 +74,37 @@ interface ChaseMsg {
 }
 
 /** Chase messages escalate gently with chase_count: polite nudge, slot availability, final. */
-export function chaseMessage(chaseCount: number, q: ChaseMsg): string {
+export function chaseMessage(chaseCount: number, q: ChaseMsg, lang: Lang = "en"): string {
+  const t = dict(lang).wa;
   const name = greetingName(q.customerName);
-  if (chaseCount <= 0) {
-    return `Hi ${name}, just checking if you had a chance to look at the quote for ${q.serviceScope} from ${q.companyName}. You can view it and lock the slot here: ${q.link}\n\nThank you!`;
-  }
-  if (chaseCount === 1) {
-    return `Hi ${name}, a quick update: the ${q.proposedSlot} slot is still available but our schedule is filling up. If you would like to keep it, you can lock it here: ${q.link}\n\nIf another timing works better, just let me know.`;
-  }
-  return `Hi ${name}, this is a final follow-up on your ${q.serviceScope} quote. We will release the ${q.proposedSlot} slot to other customers soon. If you still need the service, you can confirm here: ${q.link}\n\nNo worries if not, thank you for considering ${q.companyName}!`;
+  if (chaseCount <= 0) return t.chase0(name, q.serviceScope, q.companyName, q.link);
+  if (chaseCount === 1) return t.chase1(name, q.proposedSlot, q.link);
+  return t.chase2(name, q.serviceScope, q.proposedSlot, q.companyName, q.link);
 }
 
-export function balanceChaseMessage(q: {
-  customerName: string;
-  companyName: string;
-  totalCents: number;
-  depositCents: number;
-  link: string;
-}): string {
-  return `Hi ${greetingName(q.customerName)}, thank you for choosing ${q.companyName}! The remaining balance of ${formatMoney(
-    balanceCents(q.totalCents, q.depositCents),
-  )} can be paid by PayNow here (the QR code shows the exact amount): ${q.link}\n\nOnce paid, your warranty card will appear on the same page. Thank you!`;
+export function balanceChaseMessage(
+  q: { customerName: string; companyName: string; totalCents: number; depositCents: number; link: string },
+  lang: Lang = "en",
+): string {
+  return dict(lang).wa.balance(greetingName(q.customerName), q.companyName, formatMoney(balanceCents(q.totalCents, q.depositCents)), q.link);
 }
 
-export function depositNotReceivedMessage(q: { customerName: string; depositCents: number; link: string }): string {
-  return `Hi ${greetingName(q.customerName)}, we have not received the ${formatMoney(
-    q.depositCents,
-  )} deposit in our account yet. Could you check your banking app, or send a screenshot of the transfer? You can pay again here if needed: ${q.link}\n\nThank you!`;
+export function depositNotReceivedMessage(q: { customerName: string; depositCents: number; link: string }, lang: Lang = "en"): string {
+  return dict(lang).wa.notReceived(greetingName(q.customerName), formatMoney(q.depositCents), q.link);
 }
 
-/** Customer -> contractor after tapping "I have PayNow'd". */
-export function customerPaidMessage(q: { companyName: string; customerName: string; amountCents: number; invoiceNumber: string | null; kind: "deposit" | "balance" }): string {
-  const what = q.kind === "deposit" ? "deposit" : "remaining balance";
-  const ref = q.invoiceNumber ? ` (${q.invoiceNumber})` : "";
-  return `Hi ${q.companyName}, this is ${q.customerName}. I have paid the ${what} of ${formatMoney(q.amountCents)} by PayNow${ref}. Please confirm, thank you!`;
+/** Customer -> contractor after tapping "I've paid", in the language the customer is reading. */
+export function customerPaidMessage(
+  q: { companyName: string; customerName: string; amountCents: number; invoiceNumber: string | null; kind: "deposit" | "balance" },
+  lang: Lang = "en",
+): string {
+  return dict(lang).wa.customerPaid(q.companyName, q.customerName, q.kind, formatMoney(q.amountCents), q.invoiceNumber);
 }
 
-export function customerAcceptMessage(q: { companyName: string; customerName: string; proposedSlot: string }): string {
-  return `Hi ${q.companyName}, this is ${q.customerName}. I accept the quote for ${q.proposedSlot}. Thank you!`;
+export function customerAcceptMessage(q: { companyName: string; customerName: string; proposedSlot: string }, lang: Lang = "en"): string {
+  return dict(lang).wa.customerAccept(q.companyName, q.customerName, q.proposedSlot);
+}
+
+export function customerGeneralMessage(q: { companyName: string; customerName: string; invoiceNumber: string | null }, lang: Lang = "en"): string {
+  return dict(lang).wa.customerGeneral(q.companyName, q.customerName, q.invoiceNumber);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { dict, type Dict } from "@/lib/i18n";
 import { formatSgPhoneInput, localPart } from "@/lib/phone";
 
 /** PayNow proxy type toggle (UEN / mobile) plus the value field. */
@@ -8,10 +9,12 @@ export function PayNowFields({
   defaultType,
   defaultValue,
   errors,
+  t = dict("en").settings,
 }: {
   defaultType: "uen" | "mobile";
   defaultValue: string;
   errors?: { paynow_proxy_type?: string; paynow_proxy_value?: string };
+  t?: Dict["settings"];
 }) {
   const [type, setType] = useState<"uen" | "mobile">(defaultType);
   const [value, setValue] = useState(
@@ -20,34 +23,34 @@ export function PayNowFields({
 
   return (
     <fieldset>
-      <legend className="label">PayNow ID (where deposits are paid)</legend>
+      <legend className="label">{t.paynowLegend}</legend>
       <div className="grid grid-cols-2 gap-2" role="radiogroup">
-        {(["uen", "mobile"] as const).map((t) => (
+        {(["uen", "mobile"] as const).map((kind) => (
           <label
-            key={t}
+            key={kind}
             className={`chip cursor-pointer justify-center ${
-              type === t ? "border-pine bg-pine text-white" : "border-line bg-surface text-ink"
+              type === kind ? "border-pine bg-pine text-white" : "border-line bg-surface text-ink"
             }`}
           >
             <input
               type="radio"
               name="paynow_proxy_type"
-              value={t}
-              checked={type === t}
+              value={kind}
+              checked={type === kind}
               onChange={() => {
-                setType(t);
+                setType(kind);
                 setValue("");
               }}
               className="sr-only"
             />
-            {t === "uen" ? "Company UEN" : "Mobile number"}
+            {kind === "uen" ? t.paynowUenOption : t.paynowMobileOption}
           </label>
         ))}
       </div>
       {errors?.paynow_proxy_type && <p className="field-error">{errors.paynow_proxy_type}</p>}
       <div className="mt-3">
         <label htmlFor="paynow_proxy_value" className="label">
-          {type === "uen" ? "UEN registered with PayNow" : "Mobile registered with PayNow"}
+          {type === "uen" ? t.paynowUenLabel : t.paynowMobileLabel}
         </label>
         <div className="flex items-center gap-2">
           {type === "mobile" && <span className="text-sub">+65</span>}
@@ -57,7 +60,7 @@ export function PayNowFields({
             className="input"
             inputMode={type === "mobile" ? "tel" : "text"}
             autoCapitalize={type === "uen" ? "characters" : "off"}
-            placeholder={type === "uen" ? "Leave blank to use the UEN above" : "9123 4567"}
+            placeholder={type === "uen" ? t.paynowUenPh : "9123 4567"}
             value={value}
             onChange={(e) => setValue(type === "mobile" ? formatSgPhoneInput(e.target.value) : e.target.value.toUpperCase())}
             aria-invalid={Boolean(errors?.paynow_proxy_value)}

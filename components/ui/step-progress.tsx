@@ -1,4 +1,7 @@
+"use client";
+
 import { ChevronLeft, X } from "lucide-react";
+import { useT } from "@/components/i18n/provider";
 import { RoundIconButton } from "./round-icon-button";
 
 /**
@@ -19,21 +22,22 @@ export function StepProgress({
   closeHref?: string;
   onClose?: () => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-4">
       {step === 1 ? (
-        <RoundIconButton label="Close" icon={X} href={closeHref} onClick={onClose} />
+        <RoundIconButton label={t.common.close} icon={X} href={closeHref} onClick={onClose} />
       ) : (
-        <RoundIconButton label="Back" icon={ChevronLeft} onClick={onBack} />
+        <RoundIconButton label={t.common.back} icon={ChevronLeft} onClick={onBack} />
       )}
       <div
         className="flex flex-1 gap-1.5"
         role="progressbar"
-        aria-label="Quote steps"
+        aria-label={t.steps.label}
         aria-valuemin={1}
         aria-valuemax={total}
         aria-valuenow={step}
-        aria-valuetext={`Step ${step} of ${total}`}
+        aria-valuetext={t.steps.stepOf(step, total)}
       >
         {Array.from({ length: total }, (_, i) => (
           <span key={i} className={`h-1 flex-1 rounded-full ${i < step ? "bg-pine" : "bg-line"}`} />

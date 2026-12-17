@@ -31,6 +31,7 @@ function q(status: QuoteStatus, over: Partial<Quote> = {}): Quote {
     proposed_slot: "Fri 18 Dec, 9am – 12pm",
     slot_date: "2026-12-18",
     slot_window: "am",
+    customer_language: "en",
     total_cents: 24000,
     deposit_cents: 7200,
     status,

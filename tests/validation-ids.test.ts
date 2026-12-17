@@ -43,6 +43,7 @@ describe("validateNewQuote", () => {
         slot_window: null,
         total_cents: 18000,
         deposit_cents: 3000,
+        customer_language: null,
       },
     });
   });

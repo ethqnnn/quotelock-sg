@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { CustomerQuoteView } from "@/components/customer/customer-quote-view";
 import { getPublicQuoteView } from "@/lib/db/public-quotes";
+import { dict } from "@/lib/i18n";
 import { POWERED_BY_HREF } from "@/lib/links";
 import { requestNowMs } from "@/lib/request-time";
 import { customerQuoteAction } from "./actions";
@@ -14,12 +15,10 @@ export async function generateMetadata({ params }: PageProps<"/q/[id]">): Promis
   const { id } = await params;
   const view = await load(id);
   if (!view) return pageMeta({ title: "Quote not found", description: "This quote link is not valid.", noindex: true });
-  // Shown in the WhatsApp link preview: business name only, never the customer's details.
-  return pageMeta({
-    title: `Quote from ${view.merchant.company_name}`,
-    description: "View your quote and pay the deposit by PayNow to lock your slot.",
-    noindex: true,
-  });
+  // Shown in the WhatsApp link preview, in the quote's language: business name only, never the
+  // customer's details.
+  const c = dict(view.quote.customer_language).customer;
+  return pageMeta({ title: c.metaTitle(view.merchant.company_name), description: c.metaDescription, noindex: true });
 }
 
 export default async function CustomerQuotePage({ params }: PageProps<"/q/[id]">) {

@@ -2,6 +2,7 @@
 
 import { Check, Eye, FileText, Lock, MessageCircle, MoreHorizontal, X } from "lucide-react";
 import { useState } from "react";
+import { useI18n } from "@/components/i18n/provider";
 import { Button, buttonClass } from "@/components/ui/button";
 import { RoundIconButton } from "@/components/ui/round-icon-button";
 import { Sheet } from "@/components/ui/sheet";
@@ -9,6 +10,8 @@ import type { ToastData } from "@/components/ui/toast";
 import type { DashboardActions } from "@/lib/dashboard-types";
 import { balanceCents, formatMoney } from "@/lib/money";
 import { formatSgPhoneDisplay } from "@/lib/phone";
+import type { Lang } from "@/lib/i18n";
+import { serverText } from "@/lib/i18n";
 import { dayLabel, quoteSlot, quoteSlotText } from "@/lib/slots";
 import type { OwnerAction } from "@/lib/status";
 import { statusLine, TONE_CLASS } from "@/lib/status-line";
@@ -28,9 +31,9 @@ export interface QuoteContext {
 }
 
 /** "3 × Chemical wash, Thu 17 Dec": job and day, or the old free-text slot. */
-export function jobAndDay(q: Quote): string {
+export function jobAndDay(q: Quote, lang: Lang = "en"): string {
   const s = quoteSlot(q);
-  return `${q.service_scope}, ${s ? dayLabel(s.date) : q.proposed_slot}`;
+  return `${q.service_scope}${lang === "zh" ? "，" : ", "}${s ? dayLabel(s.date, lang) : q.proposed_slot}`;
 }
 
 function openWhatsApp(url: string) {
@@ -60,12 +63,17 @@ export function QuoteItem({
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const { lang, t } = useI18n();
+  const it = t.item;
 
   const now = new Date(ctx.nowMs);
-  const line = statusLine(q, now, ctx.offsetMs ?? 0);
+  const line = statusLine(q, now, ctx.offsetMs ?? 0, lang);
   const link = `${ctx.linkBase}${q.id}`;
   const balance = balanceCents(q.total_cents, q.deposit_cents);
-  const slot = quoteSlotText(q);
+  /** Messages to the customer go in the quote's language; the screen is in the contractor's. */
+  const cl = q.customer_language ?? "en";
+  const slot = quoteSlotText(q, lang);
+  const customerSlot = quoteSlotText(q, cl);
   const amount = q.status === "unpaid_balance" ? balance : q.total_cents;
 
   async function run(action: OwnerAction): Promise<Quote | null> {
@@ -75,12 +83,12 @@ export function QuoteItem({
     try {
       const res = await ctx.actions.ownerAction(q.id, action);
       if (!res.ok) {
-        setError(res.error);
+        setError(serverText(t, res.error));
         return null;
       }
       return res.quote;
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      setError(t.common.offline);
       return null;
     } finally {
       setBusy(null);
@@ -91,17 +99,17 @@ export function QuoteItem({
     const updated = await run("owner_confirm_deposit");
     if (!updated) return;
     // SlotLock cannot message customers itself: open WhatsApp with the confirmation ready to send.
-    const url = waLink(q.customer_phone, slotLockedMessage({ customerName: q.customer_name, companyName: ctx.companyName, slot, depositCents: q.deposit_cents, link }));
+    const url = waLink(q.customer_phone, slotLockedMessage({ customerName: q.customer_name, companyName: ctx.companyName, slot: customerSlot, depositCents: q.deposit_cents, link }, cl));
     openWhatsApp(url);
-    onUpdated(updated, { message: `Slot locked for ${q.customer_name}. Send them the confirmation.`, actionLabel: "WhatsApp", onAction: () => openWhatsApp(url) });
+    onUpdated(updated, { message: it.lockedToast(q.customer_name), actionLabel: it.whatsapp, onAction: () => openWhatsApp(url) });
   }
 
   async function notReceived() {
     const updated = await run("owner_reject_deposit");
     if (!updated) return;
-    const url = waLink(q.customer_phone, depositNotReceivedMessage({ customerName: q.customer_name, depositCents: q.deposit_cents, link }));
+    const url = waLink(q.customer_phone, depositNotReceivedMessage({ customerName: q.customer_name, depositCents: q.deposit_cents, link }, cl));
     openWhatsApp(url);
-    onUpdated(updated, { message: `Marked as not received. Let ${q.customer_name} know.`, actionLabel: "WhatsApp", onAction: () => openWhatsApp(url) });
+    onUpdated(updated, { message: it.notReceivedToast(q.customer_name), actionLabel: it.whatsapp, onAction: () => openWhatsApp(url) });
   }
 
   async function simple(action: OwnerAction, done: (u: Quote) => string) {
@@ -117,13 +125,13 @@ export function QuoteItem({
 
   const chaseUrl = waLink(
     q.customer_phone,
-    chaseMessage(q.chase_count, { customerName: q.customer_name, companyName: ctx.companyName, serviceScope: q.service_scope, proposedSlot: slot, link }),
+    chaseMessage(q.chase_count, { customerName: q.customer_name, companyName: ctx.companyName, serviceScope: q.service_scope, proposedSlot: customerSlot, link }, cl),
   );
   const balanceUrl = waLink(
     q.customer_phone,
-    balanceChaseMessage({ customerName: q.customer_name, companyName: ctx.companyName, totalCents: q.total_cents, depositCents: q.deposit_cents, link }),
+    balanceChaseMessage({ customerName: q.customer_name, companyName: ctx.companyName, totalCents: q.total_cents, depositCents: q.deposit_cents, link }, cl),
   );
-  const chaseLabel = q.chase_count === 0 ? "Send a reminder" : q.chase_count === 1 ? "Send another reminder" : "Send a final follow-up";
+  const chaseLabel = q.chase_count === 0 ? it.chase0 : q.chase_count === 1 ? it.chase1 : it.chase2;
   const cancellable = q.status === "pending" || q.status === "deposit_claimed" || q.status === "slot_locked";
   const btnRow = "flex flex-col gap-2 sm:flex-row sm:flex-wrap";
 
@@ -137,7 +145,7 @@ export function QuoteItem({
   } else if (q.status === "deposit_claimed") {
     actions = (
       <>
-        <p className="text-secondary text-sub">Check your bank app first: {formatMoney(q.deposit_cents)} from {q.customer_name}.</p>
+        <p className="text-secondary text-sub">{it.checkBank(formatMoney(q.deposit_cents), q.customer_name)}</p>
         <div className={btnRow}>
           <Button
             variant={prominent ? "primary" : "tonal"}
@@ -147,10 +155,10 @@ export function QuoteItem({
             className={prominent ? "min-h-13 w-full sm:w-auto" : "w-full sm:w-auto"}
             onClick={lockSlot}
           >
-            I got it, lock the slot
+            {it.lockSlot}
           </Button>
           <Button variant="ghost" busy={busy === "owner_reject_deposit"} disabled={busy !== null} className="w-full sm:w-auto" onClick={notReceived}>
-            Not received
+            {it.notReceived}
           </Button>
         </div>
       </>
@@ -165,19 +173,19 @@ export function QuoteItem({
         onClick={() =>
           simple("owner_mark_done", (u) =>
             u.status === "unpaid_balance"
-              ? `Job done. ${formatMoney(balanceCents(u.total_cents, u.deposit_cents))} to collect from ${u.customer_name}.`
-              : `Job done and paid. ${u.customer_name}'s warranty card is ready.`,
+              ? it.doneBalance(formatMoney(balanceCents(u.total_cents, u.deposit_cents)), u.customer_name)
+              : it.donePaid(u.customer_name),
           )
         }
       >
-        Mark job done
+        {it.markDone}
       </Button>
     );
   } else if (q.status === "unpaid_balance") {
     actions = (
       <div className={btnRow}>
         <a href={balanceUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("tonal", "w-full sm:w-auto")}>
-          <MessageCircle size={18} aria-hidden /> Remind
+          <MessageCircle size={18} aria-hidden /> {t.common.remind}
         </a>
         <Button
           variant="tonal"
@@ -185,9 +193,9 @@ export function QuoteItem({
           busy={busy === "owner_mark_paid"}
           disabled={busy !== null}
           className="w-full sm:w-auto"
-          onClick={() => simple("owner_mark_paid", (u) => `Paid in full. ${u.customer_name}'s warranty card is ready.`)}
+          onClick={() => simple("owner_mark_paid", (u) => it.paidToast(u.customer_name))}
         >
-          Paid in full
+          {it.paidInFull}
         </Button>
       </div>
     );
@@ -201,10 +209,10 @@ export function QuoteItem({
             <span className="truncate text-[18px] font-bold">{q.customer_name}</span>
             <span className="shrink-0 text-body font-bold">{formatMoney(amount)}</span>
           </p>
-          <p className="text-secondary text-sub">{jobAndDay(q)}</p>
+          <p className="text-secondary text-sub">{jobAndDay(q, lang)}</p>
           <p className={`text-secondary font-bold ${TONE_CLASS[line.tone]}`}>{line.text}</p>
         </div>
-        {showMore && <RoundIconButton label={`More for ${q.customer_name}`} icon={MoreHorizontal} size={40} onClick={() => setMore(true)} />}
+        {showMore && <RoundIconButton label={it.moreFor(q.customer_name)} icon={MoreHorizontal} size={40} onClick={() => setMore(true)} />}
       </div>
       {actions}
       {error && (
@@ -228,7 +236,7 @@ export function QuoteItem({
           </p>
           {confirmCancel ? (
             <>
-              <p className="text-base">Cancel the job for {q.customer_name}? This cannot be undone. Their quote page will say it was cancelled.</p>
+              <p className="text-base">{it.cancelConfirm(q.customer_name)}</p>
               <Button
                 variant="danger"
                 busy={busy === "owner_cancel"}
@@ -237,23 +245,23 @@ export function QuoteItem({
                   const u = await run("owner_cancel");
                   if (u) {
                     setMore(false);
-                    onUpdated(u, { message: `Job for ${u.customer_name} cancelled.` });
+                    onUpdated(u, { message: it.cancelledToast(u.customer_name) });
                   }
                 }}
               >
-                Yes, cancel the job
+                {it.yesCancel}
               </Button>
               <button type="button" className={buttonClass("ghost", "w-full")} onClick={() => setConfirmCancel(false)}>
-                Keep the job
+                {it.keepJob}
               </button>
             </>
           ) : (
             <div className="flex flex-col">
               <a href={`${ctx.previewBase}${q.id}`} target="_blank" rel="noopener noreferrer" className="flex min-h-[58px] items-center gap-3.5 border-b border-line text-body font-medium">
-                <Eye size={22} aria-hidden /> See the customer&apos;s page
+                <Eye size={22} aria-hidden /> {it.customerPage}
               </a>
               <a href={`${ctx.previewBase}${q.id}/invoice`} target="_blank" rel="noopener noreferrer" className="flex min-h-[58px] items-center gap-3.5 border-b border-line text-body font-medium">
-                <FileText size={22} aria-hidden /> Invoice
+                <FileText size={22} aria-hidden /> {it.invoice}
               </a>
               {q.status === "pending" && (
                 <button
@@ -265,12 +273,12 @@ export function QuoteItem({
                     await lockSlot();
                   }}
                 >
-                  <Lock size={22} aria-hidden /> Paid another way? Lock the slot
+                  <Lock size={22} aria-hidden /> {it.paidAnotherWay}
                 </button>
               )}
               {cancellable && (
                 <button type="button" className="flex min-h-[58px] items-center gap-3.5 text-left text-body font-medium text-red" onClick={() => setConfirmCancel(true)}>
-                  <X size={22} aria-hidden /> Cancel this job
+                  <X size={22} aria-hidden /> {it.cancelJob}
                 </button>
               )}
             </div>
@@ -282,7 +290,7 @@ export function QuoteItem({
           )}
           {!confirmCancel && (
             <button type="button" className={buttonClass("tonal", "w-full")} onClick={() => setMore(false)}>
-              Close
+              {t.common.close}
             </button>
           )}
         </Sheet>

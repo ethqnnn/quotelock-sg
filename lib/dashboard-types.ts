@@ -12,6 +12,8 @@ export interface QuoteFormInput {
   /** Structured slot: YYYY-MM-DD and am/pm/eve. When set, proposed_slot is rebuilt from them. */
   slot_date?: string;
   slot_window?: string;
+  /** en, zh, ms or ta: the WhatsApp message and the customer page's language. */
+  customer_language?: string;
   total: string;
   deposit: string;
 }

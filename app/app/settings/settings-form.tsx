@@ -2,9 +2,11 @@
 
 import { CircleCheck } from "lucide-react";
 import { useActionState, useState } from "react";
+import { useT } from "@/components/i18n/provider";
 import { PayNowFields } from "@/components/ui/paynow-fields";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { serverErrors, serverText } from "@/lib/i18n";
 import { clampPercent, parsePresets } from "@/lib/presets";
 import type { Profile } from "@/lib/types";
 import { saveSettings, type SettingsState } from "./actions";
@@ -13,39 +15,38 @@ import { PresetsEditor } from "./presets-editor";
 export function SettingsForm({ profile }: { profile: Profile }) {
   const [state, action] = useActionState<SettingsState, FormData>(saveSettings, {});
   const [gst, setGst] = useState(profile.gst_registered);
-  const e = state.errors ?? {};
+  const all = useT();
+  const t = all.settings;
+  const e = serverErrors(all, state.errors ?? {});
+  const opt = <span className="font-normal text-sub">{all.common.optional}</span>;
 
   return (
     <form action={action} className="flex flex-col gap-7" noValidate>
       <section className="flex flex-col gap-5 border-t border-line pt-7 first:border-t-0 first:pt-0">
         <div>
-          <h2 className="text-section font-bold">Your business</h2>
-          <p className="text-secondary text-sub">Only the name and PayNow ID are needed to send quotes. Everything else is optional.</p>
+          <h2 className="text-section font-bold">{t.business}</h2>
+          <p className="text-secondary text-sub">{t.businessNote}</p>
         </div>
         <div>
           <label htmlFor="company_name" className="label">
-            Business or trading name
+            {t.tradingName}
           </label>
           <input id="company_name" name="company_name" className="input" defaultValue={profile.company_name ?? ""} />
           {e.company_name && <p className="field-error">{e.company_name}</p>}
         </div>
         <div>
           <label htmlFor="uen" className="label">
-            UEN <span className="font-normal text-sub">(optional)</span>
+            {t.uen} {opt}
           </label>
           <input id="uen" name="uen" className="input uppercase" defaultValue={profile.uen ?? ""} autoCapitalize="characters" />
           {e.uen && <p className="field-error">{e.uen}</p>}
           <p className="mt-1 text-secondary text-sub">
-            {!profile.uen
-              ? "Add it to show it on quotes and invoices, and to get the ACRA verified badge."
-              : profile.uen_verified
-                ? `Verified with ACRA as ${profile.uen_verified_name ?? "registered"}.`
-                : "Not verified yet. Customers see “UEN provided by merchant”."}
+            {!profile.uen ? t.uenAdd : profile.uen_verified ? t.uenVerified(profile.uen_verified_name ?? t.uenRegistered) : t.uenNotVerified}
           </p>
         </div>
         <div>
           <label htmlFor="business_whatsapp" className="label">
-            Business WhatsApp <span className="font-normal text-sub">(optional)</span>
+            {t.businessWa} {opt}
           </label>
           <PhoneInput id="business_whatsapp" name="business_whatsapp" defaultValue={profile.business_whatsapp ?? ""} error={e.business_whatsapp} />
         </div>
@@ -56,15 +57,16 @@ export function SettingsForm({ profile }: { profile: Profile }) {
           defaultType={profile.paynow_proxy_type ?? "mobile"}
           defaultValue={profile.paynow_proxy_value ?? ""}
           errors={e}
+          t={t}
         />
       </section>
 
       <section className="flex flex-col gap-5 border-t border-line pt-7 first:border-t-0 first:pt-0">
-        <h2 className="text-section font-bold">Quotes and warranty</h2>
+        <h2 className="text-section font-bold">{t.quotesWarranty}</h2>
         <PresetsEditor initial={parsePresets(profile.service_presets)} errors={e} />
         <div>
           <label htmlFor="deposit_percent" className="label">
-            Default deposit (% of the price)
+            {t.depositDefault}
           </label>
           <div className="flex items-center gap-2">
             <input
@@ -79,12 +81,12 @@ export function SettingsForm({ profile }: { profile: Profile }) {
           </div>
           {e.deposit_percent && <p className="field-error">{e.deposit_percent}</p>}
           <p id="deposit_percent_help" className="mt-1 text-secondary text-sub">
-            Filled in on every new quote, rounded to the dollar. You can change it per quote. 0 means no deposit.
+            {t.depositHelp}
           </p>
         </div>
         <div>
           <label htmlFor="default_warranty_days" className="label">
-            Warranty (days)
+            {t.warrantyDays}
           </label>
           <input
             id="default_warranty_days"
@@ -97,7 +99,7 @@ export function SettingsForm({ profile }: { profile: Profile }) {
         </div>
         <div>
           <label htmlFor="google_review_url" className="label">
-            Google review link
+            {t.reviewLink}
           </label>
           <input
             id="google_review_url"
@@ -108,12 +110,12 @@ export function SettingsForm({ profile }: { profile: Profile }) {
             defaultValue={profile.google_review_url ?? ""}
           />
           {e.google_review_url && <p className="field-error">{e.google_review_url}</p>}
-          <p className="mt-1 text-secondary text-sub">Shown on the warranty card. Leave blank to hide the review button.</p>
+          <p className="mt-1 text-secondary text-sub">{t.reviewHelp}</p>
         </div>
       </section>
 
       <section className="flex flex-col gap-4 border-t border-line pt-7">
-        <h2 className="text-section font-bold">GST</h2>
+        <h2 className="text-section font-bold">{t.gst}</h2>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input
             type="checkbox"
@@ -122,12 +124,12 @@ export function SettingsForm({ profile }: { profile: Profile }) {
             checked={gst}
             onChange={(ev) => setGst(ev.target.checked)}
           />
-          <span>I am GST-registered (invoices become “Tax Invoice”, prices include 9% GST)</span>
+          <span>{t.gstLabel}</span>
         </label>
         {gst && (
           <div>
             <label htmlFor="gst_reg_no" className="label">
-              GST registration number
+              {t.gstNo}
             </label>
             <input id="gst_reg_no" name="gst_reg_no" className="input uppercase" defaultValue={profile.gst_reg_no ?? ""} />
             {e.gst_reg_no && <p className="field-error">{e.gst_reg_no}</p>}
@@ -136,37 +138,35 @@ export function SettingsForm({ profile }: { profile: Profile }) {
       </section>
 
       <section className="flex flex-col gap-4 border-t border-line pt-7">
-        <h2 className="text-section font-bold">Emails</h2>
+        <h2 className="text-section font-bold">{t.emails}</h2>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input type="checkbox" name="digest_enabled" className="size-6 shrink-0 accent-pine" defaultChecked={profile.digest_enabled} />
-          <span>Morning digest at 9am (only on days with quotes or balances to chase)</span>
+          <span>{t.digest}</span>
         </label>
-        <p className="text-secondary text-sub">
-          You will always get an instant email when a customer says they have paid. Emails go to {profile.email}.
-        </p>
+        <p className="text-secondary text-sub">{t.emailNote(profile.email ?? "")}</p>
       </section>
 
       {state.message && (
         <p className="text-secondary font-medium text-red" role="alert">
-          {state.message}
+          {serverText(all, state.message)}
         </p>
       )}
       {state.errors && (
         <p className="text-secondary font-medium text-red" role="alert">
-          Please fix the highlighted fields.
+          {all.common.fixFields}
         </p>
       )}
       {state.saved && (
         <p className="flex items-center gap-2 text-secondary font-bold text-pine" role="status">
-          <CircleCheck size={18} aria-hidden /> Settings saved.
+          <CircleCheck size={18} aria-hidden /> {t.saved}
         </p>
       )}
       {state.uenNote && (
         <p className="text-secondary text-sub" role="status">
-          {state.uenNote}
+          {serverText(all, state.uenNote)}
         </p>
       )}
-      <SubmitButton pendingText="Saving…">Save settings</SubmitButton>
+      <SubmitButton pendingText={all.common.saving}>{t.saveSettings}</SubmitButton>
     </form>
   );
 }

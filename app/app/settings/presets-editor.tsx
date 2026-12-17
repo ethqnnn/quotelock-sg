@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { useT } from "@/components/i18n/provider";
 import { centsToInputString } from "@/lib/money";
 import { MAX_PRESETS, type ServicePreset } from "@/lib/presets";
 import type { FieldErrors } from "@/lib/validation";
@@ -21,6 +22,7 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
     initial.map((p, i) => ({ key: i, name: p.name, price: p.price_cents > 0 ? centsToInputString(p.price_cents) : "" })),
   );
   const [nextKey, setNextKey] = useState(initial.length);
+  const t = useT().settings;
 
   function update(key: number, patch: Partial<Row>) {
     setRows((r) => r.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -28,8 +30,8 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
 
   return (
     <fieldset className="space-y-2">
-      <legend className="label">Services and default prices</legend>
-      <p className="text-secondary text-sub">Tap one on the quote form and its price fills in. Leave the price empty for &ldquo;price on quote&rdquo;.</p>
+      <legend className="label">{t.servicesLegend}</legend>
+      <p className="text-secondary text-sub">{t.servicesNote}</p>
       {rows.map((row, i) => (
         <div key={row.key}>
           <div className="flex items-center gap-2">
@@ -38,9 +40,9 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
               className="input min-w-0 flex-1"
               value={row.name}
               onChange={(e) => update(row.key, { name: e.target.value })}
-              aria-label={`Service ${i + 1} name`}
+              aria-label={t.serviceName(i + 1)}
               maxLength={40}
-              placeholder="e.g. Chemical wash"
+              placeholder={t.servicePh}
             />
             <div className="flex w-28 shrink-0 items-center gap-1">
               <span className="text-sub">S$</span>
@@ -50,14 +52,14 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
                 inputMode="decimal"
                 value={row.price}
                 onChange={(e) => update(row.key, { price: e.target.value })}
-                aria-label={`Service ${i + 1} price per unit`}
+                aria-label={t.servicePrice(i + 1)}
                 placeholder="—"
               />
             </div>
             <button
               type="button"
               className="btn btn-ghost shrink-0 px-2"
-              aria-label={`Remove ${row.name || `service ${i + 1}`}`}
+              aria-label={t.serviceRemove(row.name || t.serviceFallback(i + 1))}
               onClick={() => setRows((r) => r.filter((x) => x.key !== row.key))}
               disabled={rows.length <= 1}
             >
@@ -77,7 +79,7 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
             setNextKey((k) => k + 1);
           }}
         >
-          <Plus size={18} aria-hidden /> Add a service
+          <Plus size={18} aria-hidden /> {t.addService}
         </button>
       )}
     </fieldset>

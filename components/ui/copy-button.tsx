@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/components/i18n/provider";
+
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
@@ -17,7 +19,8 @@ export async function copyText(text: string): Promise<void> {
   }
 }
 
-export function CopyButton({ text, label = "Copy", className = "btn btn-tonal" }: { text: string; label?: string; className?: string }) {
+export function CopyButton({ text, label, className = "btn btn-tonal" }: { text: string; label?: string; className?: string }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -30,7 +33,7 @@ export function CopyButton({ text, label = "Copy", className = "btn btn-tonal" }
       }}
     >
       {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+      <span aria-live="polite">{copied ? t.common.copied : (label ?? t.common.copy)}</span>
     </button>
   );
 }

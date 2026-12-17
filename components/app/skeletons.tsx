@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/i18n/provider";
 import { AppPage } from "./app-shell";
 
 const block = "animate-pulse rounded-btn bg-mist";
@@ -25,9 +28,10 @@ function Rows({ n = 3 }: { n?: number }) {
 
 /** Home: greeting, figure, Needs you rows and the board. */
 export function HomeSkeleton() {
+  const loading = useT().common.loading;
   return (
     <AppPage wide>
-      <div aria-busy="true" aria-label="Loading">
+      <div aria-busy="true" aria-label={loading}>
         <Title />
         <div className={`${block} mb-8 h-14 w-44`} aria-hidden />
         <Rows n={2} />
@@ -42,9 +46,10 @@ export function HomeSkeleton() {
 }
 
 export function QuotesSkeleton() {
+  const loading = useT().common.loading;
   return (
     <AppPage>
-      <div aria-busy="true" aria-label="Loading your quotes">
+      <div aria-busy="true" aria-label={loading}>
         <Title w="w-32" />
         <div className="flex gap-2" aria-hidden>
           {[16, 28, 20, 20, 16].map((w, i) => (
@@ -60,9 +65,10 @@ export function QuotesSkeleton() {
 }
 
 export function ComposerSkeleton() {
+  const loading = useT().common.loading;
   return (
     <main className="mx-auto w-full max-w-xl px-5 pt-4 lg:pt-10">
-      <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-6">
+      <div aria-busy="true" aria-label={loading} className="flex flex-col gap-6">
         <div className="flex items-center gap-4" aria-hidden>
           <div className="size-11 animate-pulse rounded-full bg-mist" />
           <div className={`${block} h-1 flex-1`} />
@@ -76,9 +82,10 @@ export function ComposerSkeleton() {
 }
 
 export function MoneySkeleton() {
+  const loading = useT().common.loading;
   return (
     <AppPage>
-      <div aria-busy="true" aria-label="Loading">
+      <div aria-busy="true" aria-label={loading}>
         <Title w="w-28" />
         <div className="grid grid-cols-2 gap-4" aria-hidden>
           <div className={`${block} h-16`} />
@@ -93,9 +100,10 @@ export function MoneySkeleton() {
 }
 
 export function PageSkeleton() {
+  const loading = useT().common.loading;
   return (
     <AppPage>
-      <div aria-busy="true" aria-label="Loading">
+      <div aria-busy="true" aria-label={loading}>
         <Title />
         <div className="flex flex-col gap-4" aria-hidden>
           {[0, 1, 2, 3].map((i) => (

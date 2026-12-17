@@ -8,6 +8,8 @@ import { MoneyView } from "@/components/app/money-view";
 import { NewQuoteFlow } from "@/components/app/new-quote-flow";
 import { QuotesView } from "@/components/app/quotes-view";
 import { RoutesProvider, type AppRoutes, type AppView } from "@/components/app/routes";
+import { DemoI18n } from "@/components/i18n/demo-i18n";
+import { useT } from "@/components/i18n/provider";
 import { SiteFooter } from "@/components/ui/site-footer";
 import type { DashboardActions } from "@/lib/dashboard-types";
 import { browserStorage, createDemoStore, DEMO_STORAGE_KEY, demoSignature, type DemoStore } from "@/lib/demo-storage";
@@ -49,6 +51,15 @@ function trackOpen(prospectId: string | null) {
  * localStorage. Tabs switch views in place (RoutesProvider), so nothing loads from the server.
  */
 export function DemoDashboard({ params }: { params: DemoParams }) {
+  return (
+    <DemoI18n>
+      <Demo params={params} />
+    </DemoI18n>
+  );
+}
+
+function Demo({ params }: { params: DemoParams }) {
+  const t = useT();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [view, setView] = useState<AppView>("home");
   const [newSlot, setNewSlot] = useState<Slot | null>(null);
@@ -104,7 +115,7 @@ export function DemoDashboard({ params }: { params: DemoParams }) {
   );
 
   function reset() {
-    if (!loaded || !window.confirm("Start the demo again with fresh sample jobs?")) return;
+    if (!loaded || !window.confirm(t.demo.confirmReset)) return;
     const state = loaded.store.reset(params);
     setLoaded({ ...loaded, quotes: state.quotes, nowMs: Date.now(), generation: loaded.generation + 1 });
   }
@@ -137,18 +148,17 @@ export function DemoDashboard({ params }: { params: DemoParams }) {
     : null;
 
   const intro = (
-    <section className="panel flex flex-col gap-3" aria-label="Try the demo">
+    <section className="panel flex flex-col gap-3" aria-label={t.demo.tryAria}>
       <p className="text-base">
-        <strong>Try it:</strong> lock Mr Rajan&apos;s slot, send Mrs Tan a reminder, or tap an open slot on the board to write a quote. WhatsApp
-        buttons open a chat with your own number.
+        <strong>{t.demo.tryIt}</strong> {t.demo.tryBody}
       </p>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-secondary font-medium">
           <input type="checkbox" className="size-5 accent-pine" checked={simulateOld} onChange={(e) => setSimulateOld(e.target.checked)} />
-          Pretend a day has passed
+          {t.demo.pretend}
         </label>
         <button type="button" className="btn btn-ghost -mr-2 px-3 text-secondary" onClick={reset}>
-          <RotateCcw size={16} aria-hidden /> Start again
+          <RotateCcw size={16} aria-hidden /> {t.demo.startAgain}
         </button>
       </div>
     </section>

@@ -2,7 +2,9 @@
 
 import { Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
+import { useT } from "@/components/i18n/provider";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { serverText } from "@/lib/i18n";
 import { deleteAccountAction, type DeleteAccountState } from "./actions";
 
 const CONFIRM_WORD = "DELETE";
@@ -12,27 +14,29 @@ export function DeleteAccountForm({ hasSubscription }: { hasSubscription: boolea
   const [state, action] = useActionState<DeleteAccountState, FormData>(deleteAccountAction, {});
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
+  const all = useT();
+  const t = all.settings;
 
   if (!open) {
     return (
       <button type="button" className="btn btn-danger w-full" onClick={() => setOpen(true)}>
-        <Trash2 size={18} aria-hidden /> Delete my account
+        <Trash2 size={18} aria-hidden /> {t.deleteAccount}
       </button>
     );
   }
 
   return (
     <form action={action} className="flex flex-col gap-3 rounded-panel bg-red-tint p-4" noValidate>
-      <p className="text-base font-bold text-red">This cannot be undone.</p>
+      <p className="text-base font-bold text-red">{t.cannotUndo}</p>
       <ul className="ml-5 list-disc space-y-1 text-secondary text-ink">
-        <li>Your account, company details and every job are deleted straight away.</li>
-        <li>Quote, invoice and warranty links you sent to customers stop working.</li>
-        {hasSubscription && <li>Your subscription is cancelled now. Fees already paid are not refunded.</li>}
-        <li>Export your data first if you want to keep a copy.</li>
+        <li>{t.deleteBullet1}</li>
+        <li>{t.deleteBullet2}</li>
+        {hasSubscription && <li>{t.deleteBullet3}</li>}
+        <li>{t.deleteBullet4}</li>
       </ul>
       <div>
         <label htmlFor="confirm-delete" className="label">
-          Type {CONFIRM_WORD} to confirm
+          {t.typeToConfirm(CONFIRM_WORD)}
         </label>
         <input
           id="confirm-delete"
@@ -46,20 +50,20 @@ export function DeleteAccountForm({ hasSubscription }: { hasSubscription: boolea
       </div>
       {state.error && (
         <p className="field-error" role="alert">
-          {state.error}
+          {serverText(all, state.error)}
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="btn btn-tonal" onClick={() => setOpen(false)}>
-          Keep my account
+          {t.keepAccount}
         </button>
         {typed.trim().toUpperCase() === CONFIRM_WORD ? (
-          <SubmitButton className="btn min-h-12 w-full rounded-btn bg-red text-white hover:bg-[#9E3124]" pendingText="Deleting…">
-            Delete forever
+          <SubmitButton className="btn min-h-12 w-full rounded-btn bg-red text-white hover:bg-[#9E3124]" pendingText={t.deleting}>
+            {t.deleteForever}
           </SubmitButton>
         ) : (
           <button type="button" className="btn min-h-12 w-full rounded-btn bg-red text-white opacity-50" disabled>
-            Delete forever
+            {t.deleteForever}
           </button>
         )}
       </div>

@@ -20,6 +20,7 @@ export type EditableProfileFields = Partial<
     | "digest_enabled"
     | "deposit_percent"
     | "service_presets"
+    | "ui_language"
   >
 >;
 

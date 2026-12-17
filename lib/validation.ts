@@ -4,6 +4,7 @@
 
 import { parseDollarsToCents } from "./money";
 import { normalizeSgPhone } from "./phone";
+import { isLang } from "./i18n/langs";
 import { isIsoDate, isSlotWindow, slotLabel } from "./slots";
 import type { NewQuoteInput } from "./types";
 
@@ -49,6 +50,7 @@ export function validateNewQuote(input: Record<string, unknown>): Validated<NewQ
       proposed_slot,
       slot_date: structured?.date ?? null,
       slot_window: structured?.window ?? null,
+      customer_language: isLang(input.customer_language) ? input.customer_language : null,
       total_cents: total_cents!,
       deposit_cents: deposit_cents!,
     },

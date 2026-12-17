@@ -1,15 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { useI18n } from "@/components/i18n/provider";
 import { hasBusinessBasics, type BusinessBasics } from "@/lib/business";
 import type { DashboardActions } from "@/lib/dashboard-types";
 import { centsToInputString, parseDollarsToCents } from "@/lib/money";
 import { isValidSgPhone } from "@/lib/phone";
 import { depositForPercent, jobText, totalForUnits, type ServicePreset } from "@/lib/presets";
-import { slotLabel, type Slot } from "@/lib/slots";
+import { serverErrors, serverText, serviceName, type Lang } from "@/lib/i18n";
+import { quoteSlotText, slotLabel, type Slot } from "@/lib/slots";
 import type { Quote } from "@/lib/types";
 import type { FieldErrors } from "@/lib/validation";
 import { quoteMessage, waLink } from "@/lib/whatsapp";
+import { dict } from "@/lib/i18n";
+
+const dictFor = (l: Lang) => dict(l).wa;
 
 export interface DraftService {
   name: string;
@@ -52,6 +57,7 @@ export interface QuoteDraftOptions {
  * desktop Quick quote panel: fields, the totals and deposit, the message preview, and sending.
  */
 export function useQuoteDraft(o: QuoteDraftOptions) {
+  const { lang, t } = useI18n();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [oneOff, setOneOff] = useState<DraftService | null>(null);
@@ -68,6 +74,8 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
   const [needsBusiness, setNeedsBusiness] = useState(o.needsBusiness);
   const [businessSheet, setBusinessSheet] = useState(false);
   const [bizName, setBizName] = useState(o.companyName);
+  /** The WhatsApp message and the customer page's language. Starts as the app's. */
+  const [customerLang, setCustomerLang] = useState<Lang>(lang);
 
   const services: DraftService[] = [...o.presets.map((p) => ({ name: p.name, priceCents: p.price_cents })), ...(oneOff ? [oneOff] : [])];
   const service = serviceIndex !== null ? (services[serviceIndex] ?? null) : null;
@@ -77,19 +85,26 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
   const unitCents = service ? (ownPriced ? parseDollarsToCents(ownPrice) : service.priceCents) : null;
   const totalCents = totalForUnits(unitCents, unitCount);
   const depositCents = totalCents ? depositForPercent(totalCents, percent) : 0;
-  const job = service ? jobText(service.name, unitCount) : "";
-  const slotText = slot ? slotLabel(slot) : "";
+  /** For the contractor's screens, in the app's language. */
+  const job = service ? jobText(serviceName(service.name, lang), unitCount, lang) : "";
+  const slotText = slot ? slotLabel(slot, lang) : "";
+  /** What the customer reads (and what is saved as the job): in the customer's language. */
+  const customerJob = service ? jobText(serviceName(service.name, customerLang), unitCount, customerLang) : "";
 
   function preview(link: string): string {
-    return quoteMessage({
-      customerName: name.trim() || "there",
-      companyName: bizName || "your business",
-      job: job || "Your job",
-      slot: slotText || "to be agreed",
-      totalCents: totalCents ?? 0,
-      depositCents,
-      link,
-    });
+    const w = dictFor(customerLang);
+    return quoteMessage(
+      {
+        customerName: name.trim() || w.there,
+        companyName: bizName || w.yourBusiness,
+        job: customerJob || w.yourJob,
+        slot: slot ? slotLabel(slot, customerLang) : w.toBeAgreed,
+        totalCents: totalCents ?? 0,
+        depositCents,
+        link,
+      },
+      customerLang,
+    );
   }
 
   /** A past customer: their details are already valid, so no check is needed. */
@@ -115,14 +130,14 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
   function check(step: 1 | 2 | 3 | "all"): boolean {
     const e: FieldErrors = {};
     if (step === 1 || step === "all") {
-      if (!name.trim()) e.customer_name = "Enter the customer's name.";
-      if (!isValidSgPhone(phone.replace(/\D/g, ""))) e.customer_phone = "Enter an 8-digit SG number starting with 3, 6, 8 or 9.";
+      if (!name.trim()) e.customer_name = t.newq.errName;
+      if (!isValidSgPhone(phone.replace(/\D/g, ""))) e.customer_phone = t.newq.errPhone;
     }
     if (step === 2 || step === "all") {
-      if (!service) e.service_scope = "Pick a job.";
-      else if (!totalCents) e.total = ownPriced ? "Enter your price, e.g. 120 or 120.50." : "This service has no price. Pick another or set a price.";
+      if (!service) e.service_scope = t.newq.errJob;
+      else if (!totalCents) e.total = ownPriced ? t.newq.errOwnPrice : t.newq.errNoPrice;
     }
-    if ((step === 3 || step === "all") && !slot) e.proposed_slot = "Pick a day and a time.";
+    if ((step === 3 || step === "all") && !slot) e.proposed_slot = t.newq.errSlot;
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -157,10 +172,11 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
       const res = await o.actions.createQuote({
         customer_name: name,
         customer_phone: phone,
-        service_scope: job,
-        proposed_slot: slotText,
+        service_scope: customerJob,
+        proposed_slot: slot ? slotLabel(slot) : "",
         slot_date: slot?.date,
         slot_window: slot?.window,
+        customer_language: customerLang,
         // A missing price goes through as typed, so the server's own error shows on the field.
         total: totalCents ? centsToInputString(totalCents) : ownPrice,
         deposit: centsToInputString(depositCents),
@@ -171,23 +187,27 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
           setBusinessSheet(true);
         } else if (res.limitReached) setLimitReached(true);
         else {
-          setErrors(res.errors ?? {});
-          setMessage(res.message ?? (res.errors ? "Please fix the highlighted fields." : null));
+          setErrors(serverErrors(t, res.errors ?? {}));
+          setMessage(res.message ? serverText(t, res.message) : res.errors ? t.common.fixFields : null);
         }
         return { ok: false, errors: res.errors };
       }
       const q = res.quote;
+      const cl = q.customer_language ?? customerLang;
       const url = waLink(
         q.customer_phone,
-        quoteMessage({
-          customerName: q.customer_name,
-          companyName: company,
-          job: q.service_scope,
-          slot: q.proposed_slot,
-          totalCents: q.total_cents,
-          depositCents: q.deposit_cents,
-          link: `${o.linkBase}${q.id}`,
-        }),
+        quoteMessage(
+          {
+            customerName: q.customer_name,
+            companyName: company,
+            job: q.service_scope,
+            slot: quoteSlotText(q, cl),
+            totalCents: q.total_cents,
+            depositCents: q.deposit_cents,
+            link: `${o.linkBase}${q.id}`,
+          },
+          cl,
+        ),
       );
       o.onCreated?.(q);
       setSent({ url, name: q.customer_name, depositCents: q.deposit_cents });
@@ -196,7 +216,7 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
       if (w) w.opener = null;
       return { ok: true };
     } catch {
-      setMessage("Could not reach the server. Check your connection and try again.");
+      setMessage(t.common.offline);
       return { ok: false };
     } finally {
       setPending(false);
@@ -236,6 +256,8 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
     depositCents,
     job,
     slotText,
+    customerLang,
+    setCustomerLang,
     preview,
     check,
     errors,

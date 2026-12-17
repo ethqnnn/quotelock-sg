@@ -1,14 +1,15 @@
 import "server-only";
 
+import { toLang } from "@/lib/i18n/langs";
 import { generatePublicId } from "@/lib/ids";
 import type { QuotePatch } from "@/lib/status";
 import type { NewQuoteInput, Quote, QuoteStatus } from "@/lib/types";
 import { requireUser } from "./auth";
 import { createUserClient } from "./client";
 
-/** Rows read before migration 0005 have no slot columns at all; treat them as "no structured slot". */
+/** Fills columns a database without migrations 0005/0006 does not return. */
 function withSlot(q: Quote): Quote {
-  return { ...q, slot_date: q.slot_date ?? null, slot_window: q.slot_window ?? null };
+  return { ...q, slot_date: q.slot_date ?? null, slot_window: q.slot_window ?? null, customer_language: toLang(q.customer_language) };
 }
 
 /** All of the signed-in contractor's quotes, newest first. RLS limits rows to the owner. */
@@ -45,8 +46,13 @@ export async function createQuote(input: NewQuoteInput): Promise<Quote> {
   // Retry on the (astronomically unlikely) id collision.
   // Slot columns are only sent when set, so a quote without a structured slot still saves on a
   // database where migration 0005 has not been run yet.
-  const { slot_date, slot_window, ...rest } = input;
-  const row = slot_date && slot_window ? { ...rest, slot_date, slot_window } : rest;
+  // The same for the language (migration 0006): without it, the database picks the contractor's.
+  const { slot_date, slot_window, customer_language, ...rest } = input;
+  const row = {
+    ...rest,
+    ...(slot_date && slot_window ? { slot_date, slot_window } : {}),
+    ...(customer_language ? { customer_language } : {}),
+  };
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await supabase
       .from("quotes")

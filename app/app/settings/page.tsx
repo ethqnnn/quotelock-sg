@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AppPage, PageHeader } from "@/components/app/app-shell";
 import { CopyButton } from "@/components/ui/copy-button";
+import { SettingsLanguage } from "./settings-language";
 import { graceDaysLeft } from "@/lib/billing";
 import { publicEnv } from "@/lib/env";
+import { dict, toLang, type Dict } from "@/lib/i18n";
 import { referralLink, referralShareMessage } from "@/lib/referral";
 import { requireProfile } from "@/lib/db/auth";
 import { FREE_JOB_LIMIT } from "@/lib/pipeline";
@@ -16,21 +18,22 @@ import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
-function planText(p: Profile, nowMs: number): string {
-  const plan = p.subscription_plan === "annual" ? "Annual (S$390/year)" : p.subscription_plan === "monthly" ? "Monthly" : "Paid";
+function planText(p: Profile, nowMs: number, t: Dict["settings"]): string {
+  const plan = p.subscription_plan === "annual" ? t.planAnnual : p.subscription_plan === "monthly" ? t.planMonthly : t.planPaid;
+  const used = Math.min(p.free_jobs_used, FREE_JOB_LIMIT);
   switch (p.subscription_status) {
     case "active":
-      return `${plan} plan, active.`;
+      return t.planActive(plan);
     case "trialing":
-      return `${plan} plan, trial.`;
+      return t.planTrial(plan);
     case "past_due": {
       const days = graceDaysLeft(p.past_due_since, new Date(nowMs));
-      return days > 0 ? `${plan} plan. Payment failed: ${days} day(s) left to update your card.` : `${plan} plan. Payment overdue: new quotes paused.`;
+      return days > 0 ? t.planFailed(plan, days) : t.planOverdue(plan);
     }
     case "canceled":
-      return `Subscription cancelled. Free plan: ${Math.min(p.free_jobs_used, FREE_JOB_LIMIT)} of ${FREE_JOB_LIMIT} free jobs used.`;
+      return t.planCancelled(used, FREE_JOB_LIMIT);
     default:
-      return `Free plan: ${Math.min(p.free_jobs_used, FREE_JOB_LIMIT)} of ${FREE_JOB_LIMIT} free jobs used.`;
+      return t.planFree(used, FREE_JOB_LIMIT);
   }
 }
 
@@ -39,36 +42,39 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
   const profile = await requireProfile();
   const sp = await searchParams;
   const paidish = ["active", "trialing", "past_due"].includes(profile.subscription_status);
+  const lang = toLang(profile.ui_language);
+  const all = dict(lang);
+  const t = all.settings;
 
   return (
     <AppPage>
-      <PageHeader title="Settings" subtitle={profile.email ?? undefined} back="home" />
+      <PageHeader title={t.title} subtitle={profile.email ?? undefined} back="home" />
+
+      <SettingsLanguage />
 
       <SettingsForm profile={profile} />
 
       <section className="mt-8 flex flex-col gap-4 border-t border-line pt-7" aria-labelledby="billing-title">
         <h2 id="billing-title" className="flex items-center gap-2 text-section font-bold">
-          <CreditCard size={18} aria-hidden /> Billing
+          <CreditCard size={18} aria-hidden /> {t.billing}
         </h2>
-        <p className="text-base">{planText(profile, nowMs)}</p>
+        <p className="text-base">{planText(profile, nowMs, t)}</p>
         {sp.billing === "error" && (
           <p className="text-secondary font-medium text-red" role="alert">
-            We could not open the billing page. Please try again in a minute.
+            {t.billingError}
           </p>
         )}
         {profile.stripe_customer_id && (
           <form action="/api/billing/portal" method="post">
             <button type="submit" className="btn btn-tonal w-full">
-              Manage billing, cancel or change plan
+              {t.manageBilling}
             </button>
-            <p className="mt-2 text-secondary text-sub">
-              Opens Stripe&apos;s secure billing page: update your card, download invoices, switch plan or cancel.
-            </p>
+            <p className="mt-2 text-secondary text-sub">{t.manageNote}</p>
           </form>
         )}
         {!paidish && (
           <Link href="/app/upgrade" className="btn btn-tonal w-full">
-            Upgrade from S$39/month
+            {t.upgradeFrom}
           </Link>
         )}
       </section>
@@ -76,27 +82,24 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
       {profile.referral_code && (
         <section className="mt-8 flex flex-col gap-4 border-t border-line pt-7" aria-labelledby="referral-title">
           <h2 id="referral-title" className="flex items-center gap-2 text-section font-bold">
-            <Gift size={18} aria-hidden /> Refer a contractor, get a free month
+            <Gift size={18} aria-hidden /> {t.referTitle}
           </h2>
-          <p className="text-secondary text-sub">
-            Share your link. When a contractor who signs up with it starts a paid plan, we credit you S$39 (one month). It comes
-            off your next bill automatically.
-          </p>
+          <p className="text-secondary text-sub">{t.referBody}</p>
           <input
             className="input text-secondary"
             value={referralLink(publicEnv.siteUrl(), profile.referral_code)}
             readOnly
-            aria-label="Your referral link"
+            aria-label={t.referAria}
           />
           <div className="grid grid-cols-2 gap-2">
-            <CopyButton text={referralLink(publicEnv.siteUrl(), profile.referral_code)} label="Copy link" />
+            <CopyButton text={referralLink(publicEnv.siteUrl(), profile.referral_code)} label={t.copyLink} />
             <a
               href={waLink(null, referralShareMessage(referralLink(publicEnv.siteUrl(), profile.referral_code)))}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-tonal"
             >
-              <MessageCircle size={18} aria-hidden /> Share
+              <MessageCircle size={18} aria-hidden /> {t.share}
             </a>
           </div>
         </section>
@@ -104,22 +107,33 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
 
       <section className="mt-8 flex flex-col gap-4 border-t border-line pt-7" aria-labelledby="data-title">
         <h2 id="data-title" className="font-bold">
-          Your data
+          {t.dataTitle}
         </h2>
-        <p className="text-secondary text-sub">Download every job as a spreadsheet (opens in Excel or Google Sheets).</p>
+        <p className="text-secondary text-sub">{t.exportNote}</p>
         <a href="/api/export" className="btn btn-tonal w-full" download>
-          <Download size={18} aria-hidden /> Export my data (CSV)
+          <Download size={18} aria-hidden /> {t.exportBtn}
         </a>
         <DeleteAccountForm hasSubscription={paidish} />
         <p className="text-secondary text-sub">
-          Read our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>,
-          or get <Link href="/support" className="underline">help</Link>.
+          {t.legalBefore}{" "}
+          <Link href="/terms" className="underline">
+            {t.terms}
+          </Link>{" "}
+          {t.and}{" "}
+          <Link href="/privacy" className="underline">
+            {t.privacy}
+          </Link>
+          {t.legalOr}{" "}
+          <Link href="/support" className="underline">
+            {t.help}
+          </Link>
+          {lang === "zh" ? "。" : "."}
         </p>
       </section>
 
       <form action="/auth/signout" method="post" className="mt-4">
         <button type="submit" className="btn btn-tonal w-full">
-          <LogOut size={18} aria-hidden /> Sign out
+          <LogOut size={18} aria-hidden /> {all.nav.signOut}
         </button>
       </form>
     </AppPage>

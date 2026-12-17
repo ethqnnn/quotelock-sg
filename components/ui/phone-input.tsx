@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "@/components/i18n/provider";
 import { formatSgPhoneInput, isValidSgPhone, localPart } from "@/lib/phone";
 
 /**
@@ -31,8 +32,9 @@ export function PhoneInput({
   const [internal, setInternal] = useState(defaultValue ? formatSgPhoneInput(localPart(defaultValue)) : "");
   const value = controlled ?? internal;
   const [touched, setTouched] = useState(false);
+  const t = useT();
   const digits = value.replace(/\D/g, "");
-  const localError = touched && digits.length > 0 && !isValidSgPhone(digits) ? "8 digits, starting with 3, 6, 8 or 9." : undefined;
+  const localError = touched && digits.length > 0 && !isValidSgPhone(digits) ? t.common.phoneShape : undefined;
   const shown = error ?? localError;
 
   return (

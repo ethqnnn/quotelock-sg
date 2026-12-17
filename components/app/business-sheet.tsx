@@ -2,12 +2,14 @@
 
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { useT } from "@/components/i18n/provider";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { PhoneInput } from "@/components/ui/phone-input";
 import type { BusinessBasics } from "@/lib/business";
 import type { SaveBusinessResult } from "@/lib/dashboard-types";
+import { serverErrors, serverText } from "@/lib/i18n";
 import type { PayNowProxyType } from "@/lib/paynow";
 import { normalizeSgPhone } from "@/lib/phone";
 import type { FieldErrors } from "@/lib/validation";
@@ -35,6 +37,8 @@ export function BusinessSheet({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const t = useT();
+  const b = t.biz;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,33 +51,33 @@ export function BusinessSheet({
     try {
       const res = await save(input);
       if (!res.ok) {
-        setErrors(res.errors ?? {});
-        setMessage(res.message ?? null);
+        setErrors(serverErrors(t, res.errors ?? {}));
+        setMessage(res.message ? serverText(t, res.message) : null);
         return;
       }
       onSaved({ ...input, company_name: company.trim().replace(/\s+/g, " ") });
     } catch {
-      setMessage("Could not reach the server. Check your connection and try again.");
+      setMessage(t.common.offline);
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <Sheet title="One last thing" onClose={onClose} closeOnBackdrop={false}>
+    <Sheet title={b.title} onClose={onClose} closeOnBackdrop={false}>
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-        <p className="-mt-2 text-base text-sub">Your customer needs these to pay the deposit by PayNow. We only ask once.</p>
+        <p className="-mt-2 text-base text-sub">{b.body}</p>
 
         <div>
           <label htmlFor="biz-name" className="label">
-            Business or trading name
+            {b.name}
           </label>
           <input
             id="biz-name"
             className="input"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
-            placeholder="e.g. Apex Aircon Servicing"
+            placeholder={b.namePh}
             autoComplete="organization"
             autoFocus
             aria-invalid={Boolean(errors.company_name)}
@@ -83,15 +87,15 @@ export function BusinessSheet({
 
         <div>
           <p className="label" id="biz-paynow-label">
-            Customers pay you by PayNow to your
+            {b.payTo}
           </p>
           <Segmented
             labelledBy="biz-paynow-label"
             value={type}
             onChange={setType}
             options={[
-              { value: "mobile", label: "Mobile number" },
-              { value: "uen", label: "UEN" },
+              { value: "mobile", label: b.mobile },
+              { value: "uen", label: b.uen },
             ]}
           />
           {errors.paynow_proxy_type && <p className="field-error">{errors.paynow_proxy_type}</p>}
@@ -100,21 +104,21 @@ export function BusinessSheet({
         {type === "mobile" ? (
           <div>
             <label htmlFor="biz-mobile" className="label">
-              PayNow mobile number
+              {b.paynowMobile}
             </label>
             <PhoneInput id="biz-mobile" name="paynow_mobile" value={mobile} onChange={setMobile} error={errors.paynow_proxy_value} />
           </div>
         ) : (
           <div>
             <label htmlFor="biz-uen" className="label">
-              PayNow UEN
+              {b.paynowUen}
             </label>
             <input
               id="biz-uen"
               className="input uppercase"
               value={uen}
               onChange={(e) => setUen(e.target.value)}
-              placeholder="e.g. 202234567K"
+              placeholder={b.uenPh}
               autoCapitalize="characters"
               aria-invalid={Boolean(errors.paynow_proxy_value)}
             />
@@ -130,12 +134,12 @@ export function BusinessSheet({
 
         <div className="flex flex-col gap-1">
           <Button type="submit" variant="primary" icon={Send} busy={pending} className="w-full">
-            {pending ? "Saving…" : "Save and send on WhatsApp"}
+            {pending ? t.common.saving : b.saveSend}
           </Button>
           <button type="button" className="btn btn-ghost w-full" onClick={onClose}>
-            Not now
+            {b.notNow}
           </button>
-          <p className="text-center text-small text-sub">You can change these any time in Settings.</p>
+          <p className="text-center text-small text-sub">{b.later}</p>
         </div>
       </form>
     </Sheet>

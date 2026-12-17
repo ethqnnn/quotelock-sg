@@ -9,6 +9,7 @@ import { logEvent } from "@/lib/db/events";
 import { updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
 import { createQuote, FreeLimitError, getMyQuote, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
+import { isLang } from "@/lib/i18n/langs";
 import { canCreateQuote } from "@/lib/pipeline";
 import { applyQuoteAction, OWNER_ACTIONS, type OwnerAction } from "@/lib/status";
 import { validateNewQuote } from "@/lib/validation";
@@ -81,4 +82,18 @@ export async function chaseQuoteAction(id: string): Promise<void> {
   if (!quote) return;
   await recordChase(id, quote.chase_count);
   revalidatePath("/app");
+}
+
+/** The app language (migration 0006). The switch updates the screen first; this saves it. */
+export async function setUiLanguageAction(lang: string): Promise<{ ok: boolean }> {
+  await requireUser();
+  if (!isLang(lang)) return { ok: false };
+  try {
+    await updateMyProfile({ ui_language: lang });
+  } catch (e) {
+    console.error("setUiLanguage failed", e instanceof Error ? e.message : e);
+    return { ok: false };
+  }
+  revalidatePath("/app", "layout");
+  return { ok: true };
 }

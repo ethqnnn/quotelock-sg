@@ -1,8 +1,10 @@
 "use client";
 
 import { Minus, Plus, Send } from "lucide-react";
+import { useI18n, useT } from "@/components/i18n/provider";
 import { Button, buttonClass } from "@/components/ui/button";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { serviceName } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { clampUnits, MAX_UNITS } from "@/lib/presets";
 import type { QuoteDraft } from "./quote-draft";
@@ -13,13 +15,15 @@ import type { QuoteDraft } from "./quote-draft";
  */
 export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeHref: string }) {
   const e = draft.errors;
+  const { lang, t } = useI18n();
+  const k = t.quick;
 
   if (draft.limitReached) {
     return (
       <Panel>
-        <p className="text-base">You have used your 10 free jobs. Upgrade to keep sending quotes.</p>
+        <p className="text-base">{k.limit}</p>
         <a href={upgradeHref} className={buttonClass("white", "w-full")}>
-          Upgrade from S$39 a month
+          {t.newq.upgradeFrom}
         </a>
       </Panel>
     );
@@ -29,14 +33,14 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
     return (
       <Panel>
         <div className="flex flex-col gap-2" role="status">
-          <p className="text-body font-bold">Quote ready for {draft.sent.name}</p>
-          <p className="text-secondary text-sub">WhatsApp should have opened with the message. Tap send there.</p>
+          <p className="text-body font-bold">{t.newq.readyFor(draft.sent.name)}</p>
+          <p className="text-secondary text-sub">{t.newq.waOpened}</p>
         </div>
         <a href={draft.sent.url} target="_blank" rel="noopener noreferrer" className={buttonClass("white", "w-full")}>
-          <Send size={18} aria-hidden /> Open WhatsApp again
+          <Send size={18} aria-hidden /> {t.newq.openAgain}
         </a>
         <button type="button" className={buttonClass("ghost", "w-full")} onClick={() => draft.setSent(null)}>
-          Write another quote
+          {k.another}
         </button>
       </Panel>
     );
@@ -49,14 +53,14 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
       <div className="grid grid-cols-2 gap-3">
         <div className="min-w-0">
           <label htmlFor="qq-name" className="mb-1.5 block text-small font-medium text-sub">
-            Customer name
+            {t.newq.nameLabel}
           </label>
           <input
             id="qq-name"
             className="input h-12 min-h-12 rounded-[10px] bg-surface px-3 text-base"
             value={draft.name}
             onChange={(ev) => draft.setName(ev.target.value)}
-            placeholder="Mrs Tan"
+            placeholder={t.newq.namePh}
             autoComplete="off"
             aria-invalid={Boolean(e.customer_name)}
           />
@@ -64,7 +68,7 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
         </div>
         <div className="min-w-0">
           <label htmlFor="qq-phone" className="mb-1.5 block text-small font-medium text-sub">
-            WhatsApp number
+            {t.newq.phoneLabel}
           </label>
           <PhoneInput id="qq-phone" name="customer_phone" tone="white" value={draft.phone} onChange={draft.setPhone} error={e.customer_phone || undefined} />
         </div>
@@ -72,7 +76,7 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
 
       <div className="flex flex-col gap-2">
         <span className="text-small font-medium text-sub" id="qq-service">
-          Service
+          {k.service}
         </span>
         <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby="qq-service">
           {draft.services.map((s, i) => {
@@ -86,7 +90,7 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
                 onClick={() => draft.pickService(i)}
                 className={`min-h-10 rounded-[10px] px-3.5 text-secondary font-bold transition-colors ${on ? "bg-pine text-white" : "bg-surface text-ink ring-1 ring-line ring-inset hover:ring-sub"}`}
               >
-                {s.name}
+                {serviceName(s.name, lang)}
               </button>
             );
           })}
@@ -96,27 +100,27 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
           <div className="mt-1 flex items-center justify-between gap-3">
             {draft.ownPriced ? (
               <label className="flex items-center gap-2 text-secondary text-sub">
-                Your price S$
+                {k.yourPriceS}
                 <input
                   className="h-10 w-28 rounded-cell bg-surface px-2.5 text-base text-ink focus:outline-none"
                   inputMode="decimal"
                   value={draft.ownPrice}
                   onChange={(ev) => draft.setOwnPrice(ev.target.value)}
                   placeholder="450"
-                  aria-label="Your price (S$)"
+                  aria-label={k.yourPriceAria}
                 />
               </label>
             ) : (
               <>
-                <span className="text-secondary text-sub">{formatMoney(draft.service.priceCents)} / unit</span>
-                <div className="flex items-center gap-1 rounded-[10px] bg-surface p-[3px]" role="group" aria-label="Units">
-                  <button type="button" className={stepper} aria-label="One fewer unit" disabled={draft.units <= 1} onClick={() => draft.setUnits(clampUnits(draft.units - 1))}>
+                <span className="text-secondary text-sub">{t.newq.perUnit(formatMoney(draft.service.priceCents))}</span>
+                <div className="flex items-center gap-1 rounded-[10px] bg-surface p-[3px]" role="group" aria-label={t.newq.units}>
+                  <button type="button" className={stepper} aria-label={t.newq.fewer} disabled={draft.units <= 1} onClick={() => draft.setUnits(clampUnits(draft.units - 1))}>
                     <Minus size={16} aria-hidden />
                   </button>
                   <span className="min-w-16 text-center text-secondary font-bold" aria-live="polite">
-                    {draft.units} {draft.units === 1 ? "unit" : "units"}
+                    {k.units(draft.units)}
                   </span>
-                  <button type="button" className={stepper} aria-label="One more unit" disabled={draft.units >= MAX_UNITS} onClick={() => draft.setUnits(clampUnits(draft.units + 1))}>
+                  <button type="button" className={stepper} aria-label={t.newq.more} disabled={draft.units >= MAX_UNITS} onClick={() => draft.setUnits(clampUnits(draft.units + 1))}>
                     <Plus size={16} aria-hidden />
                   </button>
                 </div>
@@ -128,22 +132,22 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
 
       <dl className="flex flex-col gap-2.5 border-y border-line py-3.5 text-base">
         <div className="flex justify-between gap-3">
-          <dt className="text-sub">Slot</dt>
-          <dd className={`text-right ${draft.slot ? "font-bold" : "text-sub"}`}>{draft.slotText || "Click an open slot on the board"}</dd>
+          <dt className="text-sub">{k.slot}</dt>
+          <dd className={`text-right ${draft.slot ? "font-bold" : "text-sub"}`}>{draft.slotText || k.clickSlot}</dd>
         </div>
         {e.proposed_slot && <p className="field-error mt-0">{e.proposed_slot}</p>}
         <div className="flex justify-between gap-3">
-          <dt className="text-sub">Total</dt>
+          <dt className="text-sub">{k.total}</dt>
           <dd className="font-bold">{draft.totalCents ? formatMoney(draft.totalCents) : "S$0"}</dd>
         </div>
         <div className="flex justify-between gap-3">
-          <dt className="text-sub">{draft.percent > 0 ? `Deposit (${draft.percent}%)` : "Deposit"}</dt>
-          <dd className="font-bold">{draft.depositCents > 0 ? formatMoney(draft.depositCents) : "None"}</dd>
+          <dt className="text-sub">{draft.percent > 0 ? t.newq.rowDepositPct(draft.percent) : t.newq.rowDeposit}</dt>
+          <dd className="font-bold">{draft.depositCents > 0 ? formatMoney(draft.depositCents) : t.common.none}</dd>
         </div>
       </dl>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-small text-sub">Preview</span>
+        <span className="text-small text-sub">{k.preview}</span>
         {(draft.totalCents ?? 0) > 0 ? (
           <p className="rounded-[12px_12px_4px_12px] bg-bubble px-3 py-2.5 text-small leading-normal whitespace-pre-line text-ink">
             {draft.preview("").trimEnd()}
@@ -151,7 +155,7 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
             <span className="text-[#0B63C4] underline">slotlocksg.com/q/…</span>
           </p>
         ) : (
-          <p className="text-small text-sub">Pick a service to see the WhatsApp message.</p>
+          <p className="text-small text-sub">{k.pickService}</p>
         )}
       </div>
 
@@ -170,17 +174,18 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
           if (draft.check("all")) void draft.send();
         }}
       >
-        {draft.pending ? "Saving quote…" : "Send on WhatsApp"}
+        {draft.pending ? t.newq.savingQuote : t.newq.sendWA}
       </Button>
     </Panel>
   );
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
+  const t = useT();
   return (
     <section aria-labelledby="qq-title" className="flex flex-col gap-[18px] rounded-panel bg-mist p-[22px]">
       <h2 id="qq-title" className="text-[20px] font-bold tracking-[-0.01em]">
-        Quick quote
+        {t.quick.title}
       </h2>
       {children}
     </section>

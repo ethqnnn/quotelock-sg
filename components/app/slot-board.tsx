@@ -1,7 +1,8 @@
 "use client";
 
 import { Check, Plus } from "lucide-react";
-import { dayLabel, dayOfMonth, SLOT_WINDOWS, slotKey, WINDOW_INFO, weekdayShort, type CellState, type Slot } from "@/lib/slots";
+import { useI18n, useT } from "@/components/i18n/provider";
+import { dayOfMonth, SLOT_WINDOWS, slotKey, slotLabel, weekdayShort, windowInfo, type CellState, type Slot } from "@/lib/slots";
 
 export interface BoardCell {
   state: Exclude<CellState, "open">;
@@ -45,12 +46,14 @@ export function SlotBoard({
   pickMode?: boolean;
   label: string;
 }) {
+  const { lang, t } = useI18n();
+  const b = t.board;
   function cell(date: string, w: (typeof SLOT_WINDOWS)[number]) {
     const key = slotKey({ date, window: w });
     const booked = cells.get(key);
     const isPick = picked === key;
     const kind: CellState | "pick" = isPick ? "pick" : booked ? booked.state : "open";
-    const aria = `${dayLabel(date)}, ${WINDOW_INFO[w].range}: ${booked ? `${booked.name}, ${booked.state === "locked" ? "locked" : "held"}` : "Open slot"}${isPick ? ", chosen" : ""}`;
+    const aria = `${slotLabel({ date, window: w }, lang)}: ${booked ? `${booked.name}, ${booked.state === "locked" ? b.lockedWord : b.heldWord}` : b.openSlot}${isPick ? `, ${b.chosen}` : ""}`;
     const size = layout === "rows" ? "h-[46px] justify-center px-1.5 text-caption" : "min-h-[58px] justify-start px-2.5 text-small";
     const content = isPick ? (
       <Check size={20} strokeWidth={3} aria-hidden className="mx-auto" />
@@ -82,14 +85,14 @@ export function SlotBoard({
           <span />
           {SLOT_WINDOWS.map((w) => (
             <span key={w} className="text-center text-caption text-sub">
-              {WINDOW_INFO[w].short}
+              {windowInfo(w, lang).short}
             </span>
           ))}
         </div>
         {days.map((date) => (
           <div key={date} className="grid grid-cols-[58px_repeat(3,minmax(0,1fr))] gap-1.5">
             <span className="flex flex-col justify-center leading-tight" aria-hidden>
-              <span className="text-secondary font-bold">{weekdayShort(date)}</span>
+              <span className="text-secondary font-bold">{weekdayShort(date, lang)}</span>
               <span className="text-caption text-sub">{dayOfMonth(date)}</span>
             </span>
             {SLOT_WINDOWS.map((w) => cell(date, w))}
@@ -107,7 +110,7 @@ export function SlotBoard({
           <span />
           {days.map((date) => (
             <span key={date} className="flex items-baseline gap-1.5 px-0.5">
-              <span className="text-secondary font-bold">{weekdayShort(date)}</span>
+              <span className="text-secondary font-bold">{weekdayShort(date, lang)}</span>
               <span className="text-small text-sub">{dayOfMonth(date)}</span>
             </span>
           ))}
@@ -115,8 +118,8 @@ export function SlotBoard({
         {SLOT_WINDOWS.map((w) => (
           <div key={w} className="grid gap-1.5" style={cols}>
             <span className="flex flex-col justify-center leading-tight" aria-hidden>
-              <span className="text-secondary font-bold">{WINDOW_INFO[w].name}</span>
-              <span className="text-caption text-sub">{WINDOW_INFO[w].range}</span>
+              <span className="text-secondary font-bold">{windowInfo(w, lang).name}</span>
+              <span className="text-caption text-sub">{windowInfo(w, lang).range}</span>
             </span>
             {days.map((date) => cell(date, w))}
           </div>
@@ -128,6 +131,7 @@ export function SlotBoard({
 
 /** The three swatches under the board. */
 export function Legend({ className = "" }: { className?: string }) {
+  const t = useT();
   const item = (swatch: string, text: string) => (
     <span className="flex items-center gap-1.5">
       <span aria-hidden className={`size-3.5 rounded ${swatch}`} />
@@ -136,9 +140,9 @@ export function Legend({ className = "" }: { className?: string }) {
   );
   return (
     <div className={`flex flex-wrap gap-x-4.5 gap-y-2 text-small text-sub ${className}`}>
-      {item("bg-lock", "Locked, deposit paid")}
-      {item("bg-held", "Held, waiting for deposit")}
-      {item("bg-mist ring-1 ring-inset ring-line", "Open")}
+      {item("bg-lock", t.board.locked)}
+      {item("bg-held", t.board.held)}
+      {item("bg-mist ring-1 ring-inset ring-line", t.board.open)}
     </div>
   );
 }

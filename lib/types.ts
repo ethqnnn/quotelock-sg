@@ -1,4 +1,5 @@
 import type { PayNowProxyType } from "./paynow";
+import type { Lang } from "./i18n/langs";
 import type { SlotWindow } from "./slots";
 
 export const QUOTE_STATUSES = [
@@ -41,6 +42,8 @@ export interface Profile {
   /** Service chips with default prices (jsonb, migration 0004). Read it through parsePresets(). */
   service_presets: unknown;
   next_invoice_no: number;
+  /** App language (migration 0006). */
+  ui_language: Lang;
   digest_enabled: boolean;
   referral_code: string | null;
   referred_by: string | null;
@@ -59,6 +62,8 @@ export interface Quote {
   /** Structured slot (migration 0005). Both set, or both null. */
   slot_date: string | null;
   slot_window: SlotWindow | null;
+  /** Language of the WhatsApp message and the customer page (migration 0006). */
+  customer_language: Lang;
   total_cents: number;
   deposit_cents: number;
   status: QuoteStatus;
@@ -100,6 +105,8 @@ export interface PublicQuote {
   proposed_slot: string;
   slot_date: string | null;
   slot_window: SlotWindow | null;
+  /** Language of the WhatsApp message and the customer page (migration 0006). */
+  customer_language: Lang;
   total_cents: number;
   deposit_cents: number;
   status: QuoteStatus;
@@ -126,6 +133,8 @@ export interface NewQuoteInput {
   proposed_slot: string;
   slot_date: string | null;
   slot_window: SlotWindow | null;
+  /** Chosen on the send step. Null lets the database use the contractor's app language. */
+  customer_language: Lang | null;
   total_cents: number;
   deposit_cents: number;
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { toLang } from "@/lib/i18n/langs";
 import { isValidPublicId } from "@/lib/ids";
 import { applyQuoteAction, type CustomerAction } from "@/lib/status";
 import type { PublicMerchant, PublicQuote, PublicQuoteView, Quote } from "@/lib/types";
@@ -13,16 +14,18 @@ import { createAdminClient } from "./client";
 
 const BASE_QUOTE_COLUMNS =
   "id, customer_name, customer_phone, service_scope, proposed_slot, total_cents, deposit_cents, status, created_at, sent_at, deposit_claimed_at, deposit_confirmed_at, balance_claimed_at, job_done_at, fully_paid_at, warranty_expiry, invoice_number";
-const PUBLIC_QUOTE_COLUMNS = `${BASE_QUOTE_COLUMNS}, slot_date, slot_window`;
+const SLOT_QUOTE_COLUMNS = `${BASE_QUOTE_COLUMNS}, slot_date, slot_window`;
+const PUBLIC_QUOTE_COLUMNS = `${SLOT_QUOTE_COLUMNS}, customer_language`;
 
-/** Postgres "undefined column": the database has not had migration 0005 yet. */
+/** Postgres "undefined column": the database has not had migration 0005 or 0006 yet. */
 const UNDEFINED_COLUMN = "42703";
 
-/** Runs a query with the slot columns, falling back to the columns from before migration 0005. */
+/** Runs a query with every column, falling back to the columns from before migration 0006, then 0005. */
 async function withSlotFallback<T>(run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>) {
-  const first = await run(PUBLIC_QUOTE_COLUMNS);
-  if (first.error?.code === UNDEFINED_COLUMN) return run(BASE_QUOTE_COLUMNS);
-  return first;
+  let res = await run(PUBLIC_QUOTE_COLUMNS);
+  if (res.error?.code === UNDEFINED_COLUMN) res = await run(SLOT_QUOTE_COLUMNS);
+  if (res.error?.code === UNDEFINED_COLUMN) res = await run(BASE_QUOTE_COLUMNS);
+  return res;
 }
 
 const PUBLIC_MERCHANT_COLUMNS =
@@ -74,6 +77,7 @@ function toPublic(row: InternalRow): PublicQuote {
     proposed_slot: row.proposed_slot,
     slot_date: row.slot_date ?? null,
     slot_window: row.slot_window ?? null,
+    customer_language: toLang(row.customer_language),
     total_cents: row.total_cents,
     deposit_cents: row.deposit_cents,
     status: row.status,

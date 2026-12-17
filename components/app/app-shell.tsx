@@ -4,6 +4,8 @@ import { Banknote, ChevronLeft, House, LifeBuoy, ListChecks, Settings, UserPlus,
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Mark } from "@/components/brand/mark";
+import { LanguageChip, LanguageSwitch } from "@/components/i18n/language-picker";
+import { useT } from "@/components/i18n/provider";
 import { Logo } from "@/components/ui/logo";
 import { RoundIconButton } from "@/components/ui/round-icon-button";
 import { RouteLink, useRoutes, type AppView } from "./routes";
@@ -25,11 +27,11 @@ export function tabForView(view: AppView): TabId | null {
   return null;
 }
 
-const SIDE_NAV: { id: AppView; label: string; icon: LucideIcon }[] = [
-  { id: "home", label: "Home", icon: House },
-  { id: "quotes", label: "Quotes", icon: ListChecks },
-  { id: "money", label: "Money", icon: Banknote },
-  { id: "settings", label: "Settings", icon: Settings },
+const SIDE_NAV: { id: AppView; icon: LucideIcon }[] = [
+  { id: "home", icon: House },
+  { id: "quotes", icon: ListChecks },
+  { id: "money", icon: Banknote },
+  { id: "settings", icon: Settings },
 ];
 
 /**
@@ -58,6 +60,7 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const routes = useRoutes();
+  const t = useT();
   const active = demo ? demo.view : navForPath(pathname);
   const immersive = active === "new";
   const nav = demo ? SIDE_NAV.filter((n) => n.id !== "settings") : SIDE_NAV;
@@ -70,8 +73,9 @@ export function AppShell({
         <div className="px-1.5">
           <Logo href={routes.go ? null : "/app"} size="sm" />
         </div>
-        <nav className="flex flex-col gap-1" aria-label="Main">
-          {nav.map(({ id, label, icon: Icon }) => {
+        <nav className="flex flex-col gap-1" aria-label={t.nav.main}>
+          {nav.map(({ id, icon: Icon }) => {
+            const label = id === "new" ? t.nav.newQuote : t.nav[id];
             const on = active === id;
             return (
               <RouteLink
@@ -89,14 +93,15 @@ export function AppShell({
           })}
           {demo && (
             <a href={demo.signupHref} className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-base font-medium text-ink hover:bg-surface/70">
-              <UserPlus size={20} aria-hidden /> Sign up free
+              <UserPlus size={20} aria-hidden /> {t.nav.signUpFree}
             </a>
           )}
         </nav>
+        <LanguageSwitch className="mx-1" />
         {sidebarMeter}
         <div className="mt-auto flex flex-col gap-1">
           <Link href="/support" className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-secondary font-medium text-sub hover:bg-surface/70 hover:text-ink">
-            <LifeBuoy size={18} aria-hidden /> Help and support
+            <LifeBuoy size={18} aria-hidden /> {t.nav.help}
           </Link>
           {sidebarFooter}
         </div>
@@ -106,11 +111,12 @@ export function AppShell({
         {banner}
         {!immersive && (
           <header className="no-print flex h-16 items-center gap-3 px-5 lg:hidden">
-            <RouteLink to="home" className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5" aria-label={`${businessName || "SlotLock SG"}, home`}>
+            <RouteLink to="home" className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5" aria-label={t.nav.homeAria(businessName || "SlotLock SG")}>
               <Mark size={30} />
               <span className="truncate text-base font-bold">{businessName || "SlotLock SG"}</span>
             </RouteLink>
-            {!demo && <RoundIconButton label="Settings" icon={Settings} href="/app/settings" size={40} />}
+            <LanguageChip />
+            {!demo && <RoundIconButton label={t.nav.settings} icon={Settings} href="/app/settings" size={40} />}
           </header>
         )}
         <div className={`flex-1 ${immersive ? "" : "pb-[calc(6.5rem+env(safe-area-inset-bottom))]"} lg:pb-0`}>{children}</div>
@@ -139,10 +145,11 @@ export function PageHeader({
   /** Shows a round back button above the title on phones. */
   back?: AppView;
 }) {
+  const t = useT();
   return (
     <div className="mb-6 flex flex-col gap-4">
       {back && (
-        <RouteLink to={back} aria-label="Back" className="flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-tint lg:hidden">
+        <RouteLink to={back} aria-label={t.common.back} className="flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-tint lg:hidden">
           <ChevronLeft size={20} strokeWidth={2.2} aria-hidden />
         </RouteLink>
       )}

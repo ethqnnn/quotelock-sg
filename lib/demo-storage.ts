@@ -75,6 +75,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
     id: generatePublicId(),
     owner_id: "demo",
     customer_phone: p.phone,
+    customer_language: "en",
     created_at: iso(hoursAgo),
     updated_at: iso(hoursAgo),
     sent_at: iso(hoursAgo),
@@ -217,6 +218,7 @@ export function toPublicView(q: Quote, p: DemoParams): PublicQuoteView {
       proposed_slot: q.proposed_slot,
       slot_date: q.slot_date ?? null,
       slot_window: q.slot_window ?? null,
+      customer_language: q.customer_language ?? "en",
       total_cents: q.total_cents,
       deposit_cents: q.deposit_cents,
       status: q.status,
@@ -298,6 +300,7 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
       const at = now.toISOString();
       const quote: Quote = {
         ...v.value,
+        customer_language: v.value.customer_language ?? "en",
         id: generatePublicId(),
         owner_id: "demo",
         status: "pending",

@@ -2,6 +2,7 @@
  * Service presets (the chips on the quote form) and the default deposit. Pure, so the quote form,
  * Settings, the demo and tests all share the same rules. Money is integer cents throughout.
  */
+import type { Lang } from "./i18n/langs";
 import { parseDollarsToCents } from "./money";
 import type { FieldErrors, Validated } from "./validation";
 
@@ -95,11 +96,13 @@ export function clampUnits(v: unknown): number {
  * The job line: "3 × Chemical wash", or just the service for one unit. Saved as the quote's service.
  * (Chinese puts the count after the service; that comes with the translations in Step B.)
  */
-export function jobText(service: string, units: number): string {
+export function jobText(service: string, units: number, lang: Lang = "en"): string {
   const name = service.trim().replace(/\s+/g, " ");
   if (!name) return "";
   const n = clampUnits(units);
-  return n > 1 ? `${n} × ${name}` : name;
+  if (n <= 1) return name;
+  // Chinese puts the count after the service ("化学清洗 × 3"); the others put it first.
+  return lang === "zh" ? `${name} × ${n}` : `${n} × ${name}`;
 }
 
 /** Price for all units, in cents, or null when the unit price is missing or invalid. */
