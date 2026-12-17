@@ -4,7 +4,8 @@
  */
 
 import { balanceCents, sumCents } from "./money";
-import { HOUR_MS, sgDateString } from "./time";
+import { quoteSlot } from "./slots";
+import { addDaysToDateString, HOUR_MS, sgDateString } from "./time";
 import type { Quote } from "./types";
 
 export type Age = "fresh" | "amber" | "red";
@@ -26,9 +27,9 @@ export function isGhosted(q: Pick<Quote, "status" | "sent_at">, now: Date, offse
 export type QuoteGroup = "action" | "waiting" | "locked" | "done";
 
 export const QUOTE_GROUPS: { id: QuoteGroup; label: string; empty: string }[] = [
-  { id: "action", label: "Needs action", empty: "Nothing needs you right now." },
+  { id: "action", label: "Needs you", empty: "Nothing needs you right now." },
   { id: "waiting", label: "Waiting", empty: "No quotes waiting for a reply." },
-  { id: "locked", label: "Locked", empty: "No locked slots yet. A slot locks when the deposit arrives." },
+  { id: "locked", label: "Booked", empty: "No booked jobs yet. A slot locks when the deposit arrives." },
   { id: "done", label: "Done", empty: "Finished jobs show here." },
 ];
 
@@ -78,6 +79,36 @@ export function groupQuotes<T extends Groupable>(quotes: T[], now: Date, offsetM
   return out;
 }
 
+/** True when a booked job's day has passed: time to mark it done. */
+export function jobDayPassed(q: Pick<Quote, "status" | "slot_date" | "slot_window">, now: Date): boolean {
+  const s = quoteSlot(q);
+  return q.status === "slot_locked" && s !== null && s.date < sgDateString(now);
+}
+
+/**
+ * Home's "Needs you": everything in the action group, then booked jobs whose day has passed (so the
+ * contractor remembers to mark them done and collect the balance).
+ */
+export function needsYou<T extends Groupable & Pick<Quote, "slot_date" | "slot_window">>(quotes: T[], now: Date, offsetMs = 0): T[] {
+  const at = new Date(now.getTime() + offsetMs);
+  const g = groupQuotes(quotes, now, offsetMs);
+  const pastJobs = g.locked.filter((q) => jobDayPassed(q, at)).sort((a, b) => (a.slot_date ?? "").localeCompare(b.slot_date ?? ""));
+  return [...g.action, ...pastJobs];
+}
+
+/** Booked (locked) jobs from today through the next 6 days, soonest first. */
+export function bookedThisWeek<T extends Pick<Quote, "status" | "slot_date" | "slot_window">>(quotes: T[], now: Date): T[] {
+  const today = sgDateString(now);
+  const end = addDaysToDateString(today, 6);
+  const order = { am: 0, pm: 1, eve: 2 } as const;
+  return quotes
+    .filter((q) => {
+      const s = quoteSlot(q);
+      return q.status === "slot_locked" && s !== null && s.date >= today && s.date <= end;
+    })
+    .sort((a, b) => (a.slot_date ?? "").localeCompare(b.slot_date ?? "") || order[a.slot_window!] - order[b.slot_window!]);
+}
+
 /** Old ?tab= links (emails sent before the redesign) open the matching group. */
 export function groupFromParam(v: string | string[] | undefined): QuoteGroup | null {
   const s = Array.isArray(v) ? v[0] : v;
@@ -118,6 +149,19 @@ export interface MoneySummary<T> {
   overdue: T[];
   /** Customers say they paid a deposit; not confirmed yet. */
   toConfirmCents: number;
+  /** Every balance owed (overdue first, oldest job first), and its total. */
+  owed: T[];
+  owedCents: number;
+  /** Payments marked received this month, newest first: deposits, balances and jobs paid in one go. */
+  cameIn: CameIn<T>[];
+  cameInCents: number;
+}
+
+export interface CameIn<T> {
+  quote: T;
+  kind: "deposit" | "balance" | "full";
+  cents: number;
+  at: string;
 }
 
 export function moneySummary<T extends MoneyQuote>(quotes: T[], now: Date): MoneySummary<T> {
@@ -136,7 +180,18 @@ export function moneySummary<T extends MoneyQuote>(quotes: T[], now: Date): Mone
   const due = owed.filter((q) => time(q.job_done_at) > overdueBefore);
   const balance = (q: MoneyQuote) => balanceCents(q.total_cents, q.deposit_cents);
 
+  const cameIn: CameIn<T>[] = [
+    ...depositsThisMonth.map((q) => ({ quote: q, kind: "deposit" as const, cents: q.deposit_cents, at: q.deposit_confirmed_at! })),
+    ...balancesPaid
+      .filter((q) => balance(q) > 0)
+      .map((q) => ({ quote: q, kind: q.deposit_cents > 0 ? ("balance" as const) : ("full" as const), cents: balance(q), at: q.fully_paid_at! })),
+  ].sort((a, b) => time(b.at) - time(a.at));
+
   return {
+    owed: [...overdue, ...due],
+    owedCents: sumCents([...overdue, ...due].map(balance)),
+    cameIn,
+    cameInCents: sumCents(cameIn.map((c) => c.cents)),
     depositsThisMonthCents: sumCents(depositsThisMonth.map((q) => q.deposit_cents)),
     depositsThisMonth,
     balancesPaidThisMonthCents: sumCents(balancesPaid.map(balance)),

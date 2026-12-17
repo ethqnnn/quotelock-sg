@@ -44,6 +44,12 @@ export function formatSGD(cents: number): string {
   return `${whole < 0 ? "-" : ""}S$${dollars}.${(abs % 100).toString().padStart(2, "0")}`;
 }
 
+/** "S$240" for whole dollars, "S$240.50" otherwise. What the app and messages show. */
+export function formatMoney(cents: number): string {
+  const full = formatSGD(cents);
+  return full.endsWith(".00") ? full.slice(0, -3) : full;
+}
+
 /** Short form for inputs: 3000 -> "30", 3050 -> "30.50". */
 export function centsToInputString(cents: number): string {
   return cents % 100 === 0 ? String(cents / 100) : centsToDecimalString(cents);

@@ -26,9 +26,9 @@ export function Logo({
   const content = (
     <span className={`inline-flex items-center ${s.gap}`}>
       <Mark size={s.mark} />
-      <span className={`font-display font-extrabold tracking-tight ${s.text} ${tone === "dark" ? "text-paper" : "text-ink"}`}>
+      <span className={`font-display font-bold tracking-tight ${s.text} ${tone === "dark" ? "text-paper" : "text-ink"}`}>
         SlotLock
-        <span className={`ml-1 align-[0.1em] text-[0.62em] font-semibold tracking-wide ${tone === "dark" ? "text-paper/60" : "text-ink-soft"}`}>
+        <span className={`ml-1 align-[0.1em] text-[0.62em] font-semibold tracking-wide ${tone === "dark" ? "text-paper/60" : "text-sub"}`}>
           SG
         </span>
       </span>

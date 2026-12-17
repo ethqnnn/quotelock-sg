@@ -9,17 +9,19 @@ import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput } from "./das
 import { generatePublicId } from "./ids";
 import type { DemoParams } from "./prospects";
 import { applyQuoteAction, type CustomerAction, type OwnerAction, type QuotePatch } from "./status";
+import { boardDays, slotLabel, type Slot } from "./slots";
 import { addDaysToDateString, HOUR_MS, sgDateString } from "./time";
 import type { PublicMerchant, PublicQuoteView, Quote } from "./types";
 import { validateNewQuote } from "./validation";
 
-export const DEMO_STORAGE_KEY = "ql:demo:v1";
+// v2: quotes carry a structured slot (migration 0005), so older saved demos are reseeded.
+export const DEMO_STORAGE_KEY = "ql:demo:v2";
 export const DEMO_WARRANTY_DAYS = 90;
 export const DEMO_MAX_QUOTES = 50;
 
 
 export interface DemoState {
-  version: 1;
+  version: 2;
   /** Which demo link created this state; a different link starts a fresh demo. */
   signature: string;
   params: DemoParams;
@@ -62,7 +64,14 @@ function invoiceNo(n: number): string {
 export function seedQuotes(p: DemoParams, now: Date): Quote[] {
   const t = now.getTime();
   const iso = (hoursAgo: number) => new Date(t - hoursAgo * HOUR_MS).toISOString();
-  const base = (n: number, hoursAgo: number): Omit<Quote, "customer_name" | "service_scope" | "proposed_slot" | "total_cents" | "deposit_cents" | "status"> => ({
+  const days = boardDays(now);
+  const yesterday = addDaysToDateString(sgDateString(now), -1);
+  const lastWeek = addDaysToDateString(sgDateString(now), -6);
+  const slot = (s: Slot) => ({ proposed_slot: slotLabel(s), slot_date: s.date, slot_window: s.window });
+  const base = (
+    n: number,
+    hoursAgo: number,
+  ): Omit<Quote, "customer_name" | "service_scope" | "proposed_slot" | "slot_date" | "slot_window" | "total_cents" | "deposit_cents" | "status"> => ({
     id: generatePublicId(),
     owner_id: "demo",
     customer_phone: p.phone,
@@ -85,47 +94,47 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
     {
       ...base(7, 2),
       customer_name: "Ms Wong",
-      service_scope: "Aircon Gas Top-up",
-      proposed_slot: "Tomorrow, 2:00 PM - 4:00 PM",
+      service_scope: "2 × Gas top-up",
+      ...slot({ date: days[0], window: "pm" }),
       total_cents: 12000,
-      deposit_cents: 3000,
+      deposit_cents: 3600,
       status: "pending",
     },
     {
       ...base(6, 3),
       customer_name: "Mr Rajan",
-      service_scope: "Aircon General Servicing",
-      proposed_slot: "Sat, 10:00 AM - 12:00 PM",
-      total_cents: 9000,
-      deposit_cents: 3000,
+      service_scope: "Gas top-up",
+      ...slot({ date: days[2], window: "pm" }),
+      total_cents: 6000,
+      deposit_cents: 1800,
       status: "deposit_claimed",
       deposit_claimed_at: iso(1),
     },
     {
       ...base(5, 26),
       customer_name: "Mr Lim",
-      service_scope: "Aircon General Servicing (3 units)",
-      proposed_slot: "Fri, 9:00 AM - 11:00 AM",
-      total_cents: 7500,
-      deposit_cents: 3000,
+      service_scope: "3 × General service",
+      ...slot({ date: days[3], window: "am" }),
+      total_cents: 9000,
+      deposit_cents: 2700,
       status: "pending",
     },
     {
       ...base(4, 50),
       customer_name: "Mrs Tan",
-      service_scope: "Aircon Chemical Wash",
-      proposed_slot: "Thu, 2:00 PM - 4:00 PM",
-      total_cents: 18000,
-      deposit_cents: 3000,
+      service_scope: "3 × Chemical wash",
+      ...slot({ date: days[1], window: "am" }),
+      total_cents: 24000,
+      deposit_cents: 7200,
       status: "pending",
     },
     {
       ...base(3, 30),
       customer_name: "Mdm Siti",
-      service_scope: "Aircon Chemical Wash (2 units)",
-      proposed_slot: "Mon, 10:00 AM - 12:00 PM",
-      total_cents: 26000,
-      deposit_cents: 5000,
+      service_scope: "2 × Chemical wash",
+      ...slot({ date: days[0], window: "am" }),
+      total_cents: 16000,
+      deposit_cents: 4800,
       status: "slot_locked",
       deposit_claimed_at: iso(28),
       deposit_confirmed_at: iso(27),
@@ -133,10 +142,10 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
     {
       ...base(2, 4 * 24),
       customer_name: "Mr Chua",
-      service_scope: "Aircon Install (1 system 2 fan coil)",
-      proposed_slot: "Wed, 9:00 AM - 1:00 PM",
-      total_cents: 145000,
-      deposit_cents: 20000,
+      service_scope: "Installation",
+      ...slot({ date: yesterday, window: "am" }),
+      total_cents: 128000,
+      deposit_cents: 30000,
       status: "unpaid_balance",
       deposit_claimed_at: iso(3 * 24 + 20),
       deposit_confirmed_at: iso(3 * 24 + 18),
@@ -145,8 +154,8 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
     {
       ...base(1, 8 * 24),
       customer_name: "Mrs Lee",
-      service_scope: "Aircon General Servicing",
-      proposed_slot: "Tue, 3:00 PM - 5:00 PM",
+      service_scope: "2 × General service",
+      ...slot({ date: lastWeek, window: "eve" }),
       total_cents: 6000,
       deposit_cents: 0,
       status: "completed",
@@ -159,12 +168,12 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
 }
 
 export function freshDemoState(p: DemoParams, now: Date): DemoState {
-  return { version: 1, signature: demoSignature(p), params: p, quotes: seedQuotes(p, now), nextInvoiceNo: 8 };
+  return { version: 2, signature: demoSignature(p), params: p, quotes: seedQuotes(p, now), nextInvoiceNo: 8 };
 }
 
 function isDemoState(v: unknown): v is DemoState {
   const s = v as DemoState | null;
-  return Boolean(s && s.version === 1 && typeof s.signature === "string" && s.params && Array.isArray(s.quotes) && typeof s.nextInvoiceNo === "number");
+  return Boolean(s && s.version === 2 && typeof s.signature === "string" && s.params && Array.isArray(s.quotes) && typeof s.nextInvoiceNo === "number");
 }
 
 /** localStorage when available; otherwise (private mode, storage disabled) an in-memory map. */
@@ -206,6 +215,8 @@ export function toPublicView(q: Quote, p: DemoParams): PublicQuoteView {
       customer_phone: q.customer_phone,
       service_scope: q.service_scope,
       proposed_slot: q.proposed_slot,
+      slot_date: q.slot_date ?? null,
+      slot_window: q.slot_window ?? null,
       total_cents: q.total_cents,
       deposit_cents: q.deposit_cents,
       status: q.status,

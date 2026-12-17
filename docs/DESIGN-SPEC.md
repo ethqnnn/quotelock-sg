@@ -164,3 +164,29 @@ Commit after each step, keep lint, tests and build green, screenshot at 360, 390
 - **Step D:** customer page states: reference code, proof upload, hold, reslot (migrations 2 to 5: ask first).
 - **Step E:** price list editing, quote settings, repeat business (migrations 6, 7, 9: ask first).
 - Then carry on with Phases 4 to 9 of the brief using this design. Landing page and emails use the same tokens and font.
+
+---
+
+## 9. Pages still on the old palette (clear in Phases 5 and 6)
+
+Step A restyled the signed-in app (`/app/*`), the `/try` demo and the `/q` customer page. The old colour names
+(`ink-soft`, `paper`, `accent`, `wait`, `ok`, `overdue`, `brand-*`, `pay-*`) are now aliases in `app/globals.css`
+that point at the new tokens, so the pages below still render, but they keep old classes (Tailwind `slate-*`,
+`amber-*`, `green-*`, `red-*`, `.card`, `.btn-outline`, `.btn-dark`, `.btn-pay`, `.btn-wa`, `font-extrabold`) or
+hard-coded old hex colours. Clear each one, then delete the aliases and legacy button classes from `globals.css`.
+
+| Page or file | What is left |
+|---|---|
+| Landing `app/page.tsx` | about 29 old classes (Phase 5 redesign) |
+| Login `app/login/page.tsx`, `app/login/login-form.tsx` | slate/red classes, `.card` |
+| Support `app/support/page.tsx` | slate classes, `.card` |
+| Terms and Privacy: `components/ui/legal-page.tsx` (used by `app/terms`, `app/privacy`) | amber notice box, slate text |
+| Root error and not-found: `app/error.tsx`, `app/not-found.tsx`, `app/global-error.tsx` | slate/amber classes |
+| Admin: `app/admin/layout.tsx`, `error.tsx`, `loading.tsx`, `prospects/page.tsx`, `prospects/forms.tsx` | about 33 old classes (internal only) |
+| Invoice document `components/invoice/invoice-document.tsx` (`/q/[id]/invoice`, `/try/q/[id]/invoice`) | slate classes, `font-semibold` headings |
+| Emails `lib/email-templates.ts` | hard-coded slate and blue hex colours, old font stack |
+| Share image `app/opengraph-image.png`, `twitter-image.png` (`scripts/generate-brand-assets.ts`) | old navy/cream palette, frozen on purpose until Phase 5 |
+| `components/ui/logo.tsx` | uses the `paper` alias for the dark variant (landing only) |
+
+The stacked-S icon keeps its own fixed colours (`markColor` in `lib/tokens.ts`); that is not a leftover.
+

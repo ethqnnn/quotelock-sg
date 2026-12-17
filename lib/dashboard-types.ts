@@ -9,6 +9,9 @@ export interface QuoteFormInput {
   customer_phone: string;
   service_scope: string;
   proposed_slot: string;
+  /** Structured slot: YYYY-MM-DD and am/pm/eve. When set, proposed_slot is rebuilt from them. */
+  slot_date?: string;
+  slot_window?: string;
   total: string;
   deposit: string;
 }

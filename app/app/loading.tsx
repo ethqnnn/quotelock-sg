@@ -1,5 +1,5 @@
-import { QuotesSkeleton } from "@/components/app/skeletons";
+import { HomeSkeleton } from "@/components/app/skeletons";
 
 export default function Loading() {
-  return <QuotesSkeleton />;
+  return <HomeSkeleton />;
 }

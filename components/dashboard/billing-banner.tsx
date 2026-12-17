@@ -7,9 +7,9 @@ export function BillingBanner({ profile, nowMs }: { profile: Pick<Profile, "subs
   if (profile.subscription_status !== "past_due") return null;
   const days = graceDaysLeft(profile.past_due_since, new Date(nowMs));
   return (
-    <div className="border-b border-red-200 bg-red-50" role="alert">
+    <div className="border-b border-line bg-red-tint" role="alert">
       <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex gap-2 text-sm text-red-900">
+        <p className="flex gap-2 text-secondary text-ink">
           <TriangleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
           {days > 0
             ? `Your last subscription payment failed. Update your card within ${days} day${days === 1 ? "" : "s"} to keep sending quotes.`

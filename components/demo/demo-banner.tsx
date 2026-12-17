@@ -1,17 +1,17 @@
-import { FlaskConical } from "lucide-react";
-
-/** Persistent banner on every demo page. The signup link carries the prospect id, if any. */
-export function DemoBanner({ prospectId, sticky = true }: { prospectId: string | null; sticky?: boolean }) {
+/**
+ * The slim one-line strip on every demo page (replaces the old yellow banner). The signup link
+ * carries the prospect id, if any.
+ */
+export function DemoBanner({ prospectId }: { prospectId: string | null; sticky?: boolean }) {
   const href = prospectId ? `/login?p=${encodeURIComponent(prospectId)}` : "/login";
   return (
-    <div className={`no-print ${sticky ? "sticky top-0 z-20" : ""} border-b border-amber-300 bg-amber-100`}>
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-2">
-        <p className="flex items-center gap-2 text-sm font-semibold text-amber-950">
-          <FlaskConical size={18} aria-hidden className="shrink-0" />
-          Demo mode. Create a free account to send real quotes.
+    <div className="no-print border-b border-line bg-mist">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-5 py-1.5 text-secondary">
+        <p className="min-w-0">
+          <strong className="font-bold">Demo.</strong> <span className="text-sub">Nothing is sent.</span>
         </p>
-        <a href={href} className="btn btn-primary min-h-11 px-3 text-sm">
-          Create free account
+        <a href={href} className="inline-flex min-h-11 shrink-0 items-center font-bold text-pine underline-offset-2 hover:underline">
+          Sign up free
         </a>
       </div>
     </div>
@@ -20,9 +20,9 @@ export function DemoBanner({ prospectId, sticky = true }: { prospectId: string |
 
 export function DemoSkeleton() {
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading demo">
-      <div className="h-24 animate-pulse rounded-card bg-ink/[0.07]" />
-      <div className="h-96 animate-pulse rounded-card bg-ink/[0.07]" />
+    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading demo">
+      <div className="h-14 w-44 animate-pulse rounded-btn bg-mist" />
+      <div className="h-72 animate-pulse rounded-panel bg-mist" />
     </div>
   );
 }

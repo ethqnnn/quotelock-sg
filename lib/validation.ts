@@ -4,6 +4,7 @@
 
 import { parseDollarsToCents } from "./money";
 import { normalizeSgPhone } from "./phone";
+import { isIsoDate, isSlotWindow, slotLabel } from "./slots";
 import type { NewQuoteInput } from "./types";
 
 export type FieldErrors = Record<string, string>;
@@ -18,7 +19,13 @@ export function validateNewQuote(input: Record<string, unknown>): Validated<NewQ
   const customer_name = str(input.customer_name).slice(0, 80);
   const customer_phone = normalizeSgPhone(str(input.customer_phone));
   const service_scope = str(input.service_scope).slice(0, 300);
-  const proposed_slot = str(input.proposed_slot).slice(0, 120);
+  // A structured slot (date + window) wins: its text is built here, so it never depends on what the
+  // browser sent. Without one, the free-text slot is required, as before migration 0005.
+  const slotDate = str(input.slot_date);
+  const slotWindow = str(input.slot_window);
+  const structured = isIsoDate(slotDate) && isSlotWindow(slotWindow) ? { date: slotDate, window: slotWindow } : null;
+  const slotGiven = slotDate !== "" || slotWindow !== "";
+  const proposed_slot = structured ? slotLabel(structured) : str(input.proposed_slot).slice(0, 120);
   const total_cents = parseDollarsToCents(str(input.total));
   const depositRaw = str(input.deposit);
   const deposit_cents = depositRaw === "" ? 0 : parseDollarsToCents(depositRaw);
@@ -26,7 +33,8 @@ export function validateNewQuote(input: Record<string, unknown>): Validated<NewQ
   if (!customer_name) errors.customer_name = "Enter the customer's name.";
   if (!customer_phone) errors.customer_phone = "Enter an 8-digit SG number starting with 3, 6, 8 or 9.";
   if (!service_scope) errors.service_scope = "Pick a service or type one.";
-  if (!proposed_slot) errors.proposed_slot = "Enter the proposed slot.";
+  if (slotGiven && !structured) errors.proposed_slot = "Pick a day and a time.";
+  else if (!proposed_slot) errors.proposed_slot = "Pick a day and a time.";
   if (total_cents === null || total_cents <= 0) errors.total = "Enter the total price, e.g. 120 or 120.50.";
   if (deposit_cents === null) errors.deposit = "Enter a deposit amount, or 0 for none.";
   else if (total_cents !== null && deposit_cents > total_cents) errors.deposit = "Deposit cannot be more than the total.";
@@ -39,6 +47,8 @@ export function validateNewQuote(input: Record<string, unknown>): Validated<NewQ
       customer_phone: customer_phone!,
       service_scope,
       proposed_slot,
+      slot_date: structured?.date ?? null,
+      slot_window: structured?.window ?? null,
       total_cents: total_cents!,
       deposit_cents: deposit_cents!,
     },

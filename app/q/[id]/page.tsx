@@ -29,7 +29,7 @@ export default async function CustomerQuotePage({ params }: PageProps<"/q/[id]">
   if (!view) notFound();
 
   return (
-    <main className="mx-auto w-full max-w-md flex-1 px-4 py-6">
+    <main className="mx-auto w-full max-w-md flex-1 px-5 pt-5 pb-6 lg:pt-10">
       <CustomerQuoteView
         initialView={view}
         onAction={customerQuoteAction}

@@ -39,6 +39,8 @@ describe("validateNewQuote", () => {
         customer_phone: "6591234567",
         service_scope: "Aircon Chemical Wash",
         proposed_slot: "Tomorrow, 2:00 PM - 4:00 PM",
+        slot_date: null,
+        slot_window: null,
         total_cents: 18000,
         deposit_cents: 3000,
       },

@@ -3,7 +3,7 @@
 import { Check, Copy } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useMemo, useState } from "react";
-import { formatSGD } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { buildPayNowPayload, type PayNowProxyType } from "@/lib/paynow";
 import { formatSgPhoneDisplay } from "@/lib/phone";
 
@@ -14,7 +14,7 @@ export function PayNowQr({
   merchantName,
   reference,
   nowMs,
-  size = 220,
+  size = 176,
   showCopy = true,
 }: {
   proxyType: PayNowProxyType;
@@ -26,7 +26,6 @@ export function PayNowQr({
   size?: number;
   showCopy?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
 
   const payload = useMemo(() => {
     try {
@@ -46,13 +45,39 @@ export function PayNowQr({
   const display = proxyType === "mobile" ? formatSgPhoneDisplay(proxyValue) : proxyValue.toUpperCase();
   const copyValue = proxyType === "mobile" ? `+${proxyValue.replace(/\D/g, "")}` : proxyValue.toUpperCase();
 
-  async function copy() {
+  return (
+    <div className="flex w-full flex-col items-center gap-2.5">
+      {payload ? (
+        <div className="rounded-btn bg-surface p-2.5">
+          <QRCodeSVG value={payload} size={size} level="M" marginSize={0} fgColor="#111B17" title={`PayNow QR for ${formatMoney(amountCents)}`} />
+        </div>
+      ) : (
+        <p className="text-center text-secondary font-bold text-amber-ink">
+          QR code unavailable. Please PayNow {formatMoney(amountCents)} to the number below.
+        </p>
+      )}
+      <p className="text-center text-secondary">Scan with any bank app (PayNow)</p>
+      {showCopy && (
+        <>
+          <p className="-mt-1 text-center text-small text-sub">The amount and reference are filled in for you.</p>
+          <CopyRow label="PayNow to" value={display} copy={copyValue} what="PayNow number" />
+          {reference && <CopyRow label="Reference" value={reference} copy={reference} what="reference" />}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** A white row inside the mist panel: label, value, and a Copy button for paying from the same phone. */
+function CopyRow({ label, value, copy, what }: { label: string; value: string; copy: string; what: string }) {
+  const [copied, setCopied] = useState(false);
+  async function onCopy() {
     try {
-      await navigator.clipboard.writeText(copyValue);
+      await navigator.clipboard.writeText(copy);
     } catch {
       // Older Android WebViews: fall back to a hidden textarea.
       const ta = document.createElement("textarea");
-      ta.value = copyValue;
+      ta.value = copy;
       document.body.appendChild(ta);
       ta.select();
       document.execCommand("copy");
@@ -61,27 +86,18 @@ export function PayNowQr({
     setCopied(true);
     window.setTimeout(() => setCopied(false), 2000);
   }
-
   return (
-    <div className="flex flex-col items-center">
-      {payload ? (
-        <div className="rounded-2xl border-4 border-[#7c1a78] bg-white p-3">
-          <QRCodeSVG value={payload} size={size} level="M" marginSize={0} title={`PayNow QR for ${formatSGD(amountCents)}`} />
-        </div>
-      ) : (
-        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          QR code unavailable. Please PayNow {formatSGD(amountCents)} to the ID below.
-        </p>
-      )}
-      <p className="mt-2 text-sm text-slate-600">
-        Scan with your banking app. Amount: <strong className="text-slate-900">{formatSGD(amountCents)}</strong>
-      </p>
-      {showCopy && (
-        <button type="button" onClick={copy} className="btn btn-outline mt-3 w-full">
-          {copied ? <Check size={18} className="text-pay-600" aria-hidden /> : <Copy size={18} aria-hidden />}
-          {copied ? "Copied!" : `Copy PayNow ID (${proxyType === "uen" ? "UEN" : "Mobile"}: ${display})`}
-        </button>
-      )}
+    <div className="flex w-full items-center justify-between gap-2 rounded-btn bg-surface py-1 pr-1 pl-3.5">
+      <span className="min-w-0 text-base">
+        <span className="text-sub">{label}</span> <b className="font-bold tracking-[0.04em] break-all">{value}</b>
+      </span>
+      <button type="button" onClick={onCopy} className="btn btn-tonal min-h-11 shrink-0 px-3.5 text-secondary" aria-label={`Copy ${what}`}>
+        {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}
+        {copied ? "Copied" : "Copy"}
+      </button>
+      <span className="sr-only" aria-live="polite">
+        {copied ? `${what} copied` : ""}
+      </span>
     </div>
   );
 }

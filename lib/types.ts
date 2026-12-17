@@ -1,4 +1,5 @@
 import type { PayNowProxyType } from "./paynow";
+import type { SlotWindow } from "./slots";
 
 export const QUOTE_STATUSES = [
   "pending",
@@ -53,7 +54,11 @@ export interface Quote {
   customer_name: string;
   customer_phone: string;
   service_scope: string;
+  /** Slot as text. For new quotes, built from slot_date + slot_window; older quotes have free text only. */
   proposed_slot: string;
+  /** Structured slot (migration 0005). Both set, or both null. */
+  slot_date: string | null;
+  slot_window: SlotWindow | null;
   total_cents: number;
   deposit_cents: number;
   status: QuoteStatus;
@@ -93,6 +98,8 @@ export interface PublicQuote {
   customer_phone: string;
   service_scope: string;
   proposed_slot: string;
+  slot_date: string | null;
+  slot_window: SlotWindow | null;
   total_cents: number;
   deposit_cents: number;
   status: QuoteStatus;
@@ -117,6 +124,8 @@ export interface NewQuoteInput {
   customer_phone: string;
   service_scope: string;
   proposed_slot: string;
+  slot_date: string | null;
+  slot_window: SlotWindow | null;
   total_cents: number;
   deposit_cents: number;
 }

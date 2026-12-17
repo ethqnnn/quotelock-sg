@@ -2,7 +2,7 @@
  * wa.me deep links and the message text we pre-fill. No paid WhatsApp APIs.
  */
 
-import { formatSGD, balanceCents } from "./money";
+import { balanceCents, formatMoney } from "./money";
 import { normalizeSgPhone } from "./phone";
 
 /** https://wa.me/65XXXXXXXX?text=... ; without a phone, opens the share sheet to pick a chat. */
@@ -15,8 +15,10 @@ export function waLink(phone: string | null | undefined, text: string): string {
 interface QuoteMsg {
   customerName: string;
   companyName: string;
-  serviceScope: string;
-  proposedSlot: string;
+  /** "3 × Chemical wash" */
+  job: string;
+  /** "Thu 17 Dec, 9am – 12pm" */
+  slot: string;
   totalCents: number;
   depositCents: number;
   link: string;
@@ -36,23 +38,28 @@ export function greetingName(name: string): string {
   return parts.join(" ");
 }
 
+/**
+ * The quote message, short enough to read in a WhatsApp preview (wording from the design mockups).
+ * With no deposit, the last line asks the customer to confirm the slot instead.
+ */
 export function quoteMessage(q: QuoteMsg): string {
-  const depositLine =
-    q.depositCents > 0
-      ? `To lock in the slot, please pay a ${formatSGD(q.depositCents)} deposit by PayNow using the link below.`
-      : "Please tap the link below to accept the quote and lock in the slot.";
+  const last = q.depositCents > 0 ? `Pay the ${formatMoney(q.depositCents)} deposit to lock your slot:` : "Confirm your slot here:";
   return [
-    `Hi ${greetingName(q.customerName)}, thank you for contacting ${q.companyName}!`,
-    "",
-    `Here is your quote for ${q.serviceScope}:`,
-    `Total: ${formatSGD(q.totalCents)}`,
-    `Slot: ${q.proposedSlot}`,
-    "",
-    depositLine,
+    `Hi ${greetingName(q.customerName)}, here is your quote from ${q.companyName}.`,
+    `${q.job}: ${formatMoney(q.totalCents)}`,
+    `Slot: ${q.slot}`,
+    last,
     q.link,
-    "",
-    "Any questions, just reply here. Thank you!",
   ].join("\n");
+}
+
+/**
+ * Sent by the contractor after "I got it, lock the slot". SlotLock cannot send WhatsApp messages by
+ * itself, so this opens a prefilled chat and the contractor taps send.
+ */
+export function slotLockedMessage(q: { customerName: string; companyName: string; slot: string; depositCents: number; link: string }): string {
+  const paid = q.depositCents > 0 ? `We have received your ${formatMoney(q.depositCents)} deposit. ` : "";
+  return `Hi ${greetingName(q.customerName)}, ${paid}Your slot is confirmed: ${q.slot}. See you then!\n\n${q.companyName}\n${q.link}`;
 }
 
 interface ChaseMsg {
@@ -82,13 +89,13 @@ export function balanceChaseMessage(q: {
   depositCents: number;
   link: string;
 }): string {
-  return `Hi ${greetingName(q.customerName)}, thank you for choosing ${q.companyName}! The remaining balance of ${formatSGD(
+  return `Hi ${greetingName(q.customerName)}, thank you for choosing ${q.companyName}! The remaining balance of ${formatMoney(
     balanceCents(q.totalCents, q.depositCents),
   )} can be paid by PayNow here (the QR code shows the exact amount): ${q.link}\n\nOnce paid, your warranty card will appear on the same page. Thank you!`;
 }
 
 export function depositNotReceivedMessage(q: { customerName: string; depositCents: number; link: string }): string {
-  return `Hi ${greetingName(q.customerName)}, we have not received the ${formatSGD(
+  return `Hi ${greetingName(q.customerName)}, we have not received the ${formatMoney(
     q.depositCents,
   )} deposit in our account yet. Could you check your banking app, or send a screenshot of the transfer? You can pay again here if needed: ${q.link}\n\nThank you!`;
 }
@@ -97,7 +104,7 @@ export function depositNotReceivedMessage(q: { customerName: string; depositCent
 export function customerPaidMessage(q: { companyName: string; customerName: string; amountCents: number; invoiceNumber: string | null; kind: "deposit" | "balance" }): string {
   const what = q.kind === "deposit" ? "deposit" : "remaining balance";
   const ref = q.invoiceNumber ? ` (${q.invoiceNumber})` : "";
-  return `Hi ${q.companyName}, this is ${q.customerName}. I have paid the ${what} of ${formatSGD(q.amountCents)} by PayNow${ref}. Please confirm, thank you!`;
+  return `Hi ${q.companyName}, this is ${q.customerName}. I have paid the ${what} of ${formatMoney(q.amountCents)} by PayNow${ref}. Please confirm, thank you!`;
 }
 
 export function customerAcceptMessage(q: { companyName: string; customerName: string; proposedSlot: string }): string {

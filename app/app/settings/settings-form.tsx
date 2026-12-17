@@ -16,11 +16,11 @@ export function SettingsForm({ profile }: { profile: Profile }) {
   const e = state.errors ?? {};
 
   return (
-    <form action={action} className="space-y-4" noValidate>
-      <section className="card space-y-4">
+    <form action={action} className="flex flex-col gap-7" noValidate>
+      <section className="flex flex-col gap-5 border-t border-line pt-7 first:border-t-0 first:pt-0">
         <div>
-          <h2 className="font-bold">Your business</h2>
-          <p className="text-sm text-slate-500">Only the name and PayNow ID are needed to send quotes. Everything else is optional.</p>
+          <h2 className="text-section font-bold">Your business</h2>
+          <p className="text-secondary text-sub">Only the name and PayNow ID are needed to send quotes. Everything else is optional.</p>
         </div>
         <div>
           <label htmlFor="company_name" className="label">
@@ -31,11 +31,11 @@ export function SettingsForm({ profile }: { profile: Profile }) {
         </div>
         <div>
           <label htmlFor="uen" className="label">
-            UEN <span className="font-normal text-slate-500">(optional)</span>
+            UEN <span className="font-normal text-sub">(optional)</span>
           </label>
           <input id="uen" name="uen" className="input uppercase" defaultValue={profile.uen ?? ""} autoCapitalize="characters" />
           {e.uen && <p className="field-error">{e.uen}</p>}
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-secondary text-sub">
             {!profile.uen
               ? "Add it to show it on quotes and invoices, and to get the ACRA verified badge."
               : profile.uen_verified
@@ -45,13 +45,13 @@ export function SettingsForm({ profile }: { profile: Profile }) {
         </div>
         <div>
           <label htmlFor="business_whatsapp" className="label">
-            Business WhatsApp <span className="font-normal text-slate-500">(optional)</span>
+            Business WhatsApp <span className="font-normal text-sub">(optional)</span>
           </label>
           <PhoneInput id="business_whatsapp" name="business_whatsapp" defaultValue={profile.business_whatsapp ?? ""} error={e.business_whatsapp} />
         </div>
       </section>
 
-      <section className="card">
+      <section className="border-t border-line pt-7">
         <PayNowFields
           defaultType={profile.paynow_proxy_type ?? "mobile"}
           defaultValue={profile.paynow_proxy_value ?? ""}
@@ -59,8 +59,8 @@ export function SettingsForm({ profile }: { profile: Profile }) {
         />
       </section>
 
-      <section className="card space-y-4">
-        <h2 className="font-bold">Quotes and warranty</h2>
+      <section className="flex flex-col gap-5 border-t border-line pt-7 first:border-t-0 first:pt-0">
+        <h2 className="text-section font-bold">Quotes and warranty</h2>
         <PresetsEditor initial={parsePresets(profile.service_presets)} errors={e} />
         <div>
           <label htmlFor="deposit_percent" className="label">
@@ -75,10 +75,10 @@ export function SettingsForm({ profile }: { profile: Profile }) {
               defaultValue={clampPercent(profile.deposit_percent)}
               aria-describedby="deposit_percent_help"
             />
-            <span className="text-slate-500">%</span>
+            <span className="text-sub">%</span>
           </div>
           {e.deposit_percent && <p className="field-error">{e.deposit_percent}</p>}
-          <p id="deposit_percent_help" className="mt-1 text-sm text-slate-500">
+          <p id="deposit_percent_help" className="mt-1 text-secondary text-sub">
             Filled in on every new quote, rounded to the dollar. You can change it per quote. 0 means no deposit.
           </p>
         </div>
@@ -108,17 +108,17 @@ export function SettingsForm({ profile }: { profile: Profile }) {
             defaultValue={profile.google_review_url ?? ""}
           />
           {e.google_review_url && <p className="field-error">{e.google_review_url}</p>}
-          <p className="mt-1 text-sm text-slate-500">Shown on the warranty card. Leave blank to hide the review button.</p>
+          <p className="mt-1 text-secondary text-sub">Shown on the warranty card. Leave blank to hide the review button.</p>
         </div>
       </section>
 
-      <section className="card space-y-3">
-        <h2 className="font-bold">GST</h2>
+      <section className="flex flex-col gap-4 border-t border-line pt-7">
+        <h2 className="text-section font-bold">GST</h2>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input
             type="checkbox"
             name="gst_registered"
-            className="h-5 w-5 accent-brand-600"
+            className="size-6 shrink-0 accent-pine"
             checked={gst}
             onChange={(ev) => setGst(ev.target.checked)}
           />
@@ -135,34 +135,34 @@ export function SettingsForm({ profile }: { profile: Profile }) {
         )}
       </section>
 
-      <section className="card space-y-3">
-        <h2 className="font-bold">Emails</h2>
+      <section className="flex flex-col gap-4 border-t border-line pt-7">
+        <h2 className="text-section font-bold">Emails</h2>
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
-          <input type="checkbox" name="digest_enabled" className="h-5 w-5 accent-brand-600" defaultChecked={profile.digest_enabled} />
+          <input type="checkbox" name="digest_enabled" className="size-6 shrink-0 accent-pine" defaultChecked={profile.digest_enabled} />
           <span>Morning digest at 9am (only on days with quotes or balances to chase)</span>
         </label>
-        <p className="text-sm text-slate-500">
+        <p className="text-secondary text-sub">
           You will always get an instant email when a customer says they have paid. Emails go to {profile.email}.
         </p>
       </section>
 
       {state.message && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
+        <p className="text-secondary font-medium text-red" role="alert">
           {state.message}
         </p>
       )}
       {state.errors && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
+        <p className="text-secondary font-medium text-red" role="alert">
           Please fix the highlighted fields.
         </p>
       )}
       {state.saved && (
-        <p className="flex items-center gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800" role="status">
+        <p className="flex items-center gap-2 text-secondary font-bold text-pine" role="status">
           <CircleCheck size={18} aria-hidden /> Settings saved.
         </p>
       )}
       {state.uenNote && (
-        <p className="rounded-xl bg-slate-100 p-3 text-sm text-slate-700" role="status">
+        <p className="text-secondary text-sub" role="status">
           {state.uenNote}
         </p>
       )}

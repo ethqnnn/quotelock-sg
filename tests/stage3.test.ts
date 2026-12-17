@@ -216,7 +216,9 @@ describe("demo sandbox store", () => {
     expect(ghosted()).toHaveLength(2);
     expect(ghosted(30 * HOUR_MS)).toHaveLength(3);
     const owed = moneySummary(s.quotes, NOW);
-    expect(owed.dueCents + owed.overdueCents).toBe(125000);
+    // Mr Chua's installation: S$1,280 total, S$300 deposit paid.
+    expect(owed.dueCents + owed.overdueCents).toBe(98000);
+    expect(owed.owedCents).toBe(98000);
   });
 
   it("keeps state between visits, and starts fresh for a different demo link", () => {

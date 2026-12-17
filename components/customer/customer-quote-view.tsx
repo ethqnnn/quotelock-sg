@@ -1,24 +1,41 @@
 "use client";
 
-import { BadgeCheck, CalendarCheck, CircleCheck, Download, Info, LoaderCircle, MessageCircle, ShieldCheck, Star } from "lucide-react";
+import { CircleCheck, Download, Hourglass, MessageCircle, ShieldCheck, Star } from "lucide-react";
 import { useState } from "react";
+import { BottomBar } from "@/components/ui/bottom-bar";
+import { Button, buttonClass } from "@/components/ui/button";
 import type { CustomerActionFn } from "@/lib/customer-types";
-import { balanceCents, formatSGD } from "@/lib/money";
+import { balanceCents, formatMoney } from "@/lib/money";
+import { quoteSlotText } from "@/lib/slots";
 import type { CustomerAction } from "@/lib/status";
 import { formatSgDate } from "@/lib/time";
 import type { PublicQuoteView } from "@/lib/types";
 import { customerAcceptMessage, customerPaidMessage, waLink } from "@/lib/whatsapp";
 import { PayNowQr } from "./paynow-qr";
+import { SlotTicket } from "./slot-ticket";
 
-function Row({ label, value, strong }: { label: string; value: React.ReactNode; strong?: boolean }) {
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();
+}
+
+function Rows({ rows }: { rows: { label: string; value: string; strong?: boolean; muted?: boolean }[] }) {
   return (
-    <div className="flex justify-between gap-4 py-2">
-      <dt className="text-slate-600">{label}</dt>
-      <dd className={`text-right ${strong ? "font-bold text-slate-900" : "text-slate-900"}`}>{value}</dd>
-    </div>
+    <dl className="flex flex-col gap-1.5 text-base">
+      {rows.map((r) => (
+        <div key={r.label} className={`flex justify-between gap-4 ${r.muted ? "text-sub" : ""}`}>
+          <dt>{r.label}</dt>
+          <dd className={`text-right ${r.strong ? "font-bold" : ""}`}>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
+/**
+ * The customer's page (DESIGN-SPEC section 5, "Customer page"). One state per quote status. The
+ * "I've paid" tap never locks the slot: only the contractor does that, after checking their bank.
+ */
 export function CustomerQuoteView({
   initialView,
   onAction,
@@ -38,8 +55,11 @@ export function CustomerQuoteView({
   const [justActed, setJustActed] = useState<CustomerAction | null>(null);
 
   const { quote: q, merchant: m } = view;
+  const company = m.company_name;
   const balance = balanceCents(q.total_cents, q.deposit_cents);
   const hasPayNow = Boolean(m.paynow_proxy_type && m.paynow_proxy_value);
+  const slot = quoteSlotText(q);
+  const job = `${q.service_scope}: ${formatMoney(q.total_cents)}`;
 
   async function act(action: CustomerAction) {
     if (busy) return;
@@ -62,212 +82,231 @@ export function CustomerQuoteView({
   }
 
   const contractorWa = (text: string) => (m.business_whatsapp ? waLink(m.business_whatsapp, text) : null);
-  const depositWa = contractorWa(
-    customerPaidMessage({ companyName: m.company_name, customerName: q.customer_name, amountCents: q.deposit_cents, invoiceNumber: q.invoice_number, kind: "deposit" }),
-  );
-  const balanceWa = contractorWa(
-    customerPaidMessage({ companyName: m.company_name, customerName: q.customer_name, amountCents: balance, invoiceNumber: q.invoice_number, kind: "balance" }),
-  );
-  const acceptWa = contractorWa(customerAcceptMessage({ companyName: m.company_name, customerName: q.customer_name, proposedSlot: q.proposed_slot }));
-  const generalWa = contractorWa(`Hi ${m.company_name}, this is ${q.customer_name} about quote ${q.invoice_number ?? ""}.`);
+  const paidWa = (kind: "deposit" | "balance") =>
+    contractorWa(
+      customerPaidMessage({
+        companyName: company,
+        customerName: q.customer_name,
+        amountCents: kind === "deposit" ? q.deposit_cents : balance,
+        invoiceNumber: q.invoice_number,
+        kind,
+      }),
+    );
+  const acceptWa = contractorWa(customerAcceptMessage({ companyName: company, customerName: q.customer_name, proposedSlot: slot }));
+  const generalWa = contractorWa(`Hi ${company}, this is ${q.customer_name} about quote ${q.invoice_number ?? ""}.`.replace(" .", "."));
 
-  const waButton = (href: string | null, label: string) =>
+  const questions = generalWa ? (
+    <a href={generalWa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 self-start text-base font-bold text-pine underline-offset-2 hover:underline">
+      <MessageCircle size={20} aria-hidden /> Questions? WhatsApp {company}
+    </a>
+  ) : null;
+  const waButton = (href: string | null, label: string, variant: "primary" | "tonal" = "tonal") =>
     href ? (
-      <a href={href} target="_blank" rel="noopener noreferrer" className="btn btn-wa w-full">
-        <MessageCircle size={18} aria-hidden /> {label}
+      <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClass(variant, "w-full")}>
+        <MessageCircle size={20} aria-hidden /> {label}
       </a>
     ) : null;
-
-  const merchantHeader = (
-    <header className="text-center">
-      <h1 className="text-xl font-bold">{m.company_name}</h1>
-      {m.uen && (
-        <p className="mt-1 inline-flex items-center gap-1 text-sm">
-          {m.uen_verified ? (
-            <>
-              <BadgeCheck size={16} className="text-pay-600" aria-hidden />
-              <span className="text-slate-700">
-                UEN {m.uen} · <span className="font-semibold text-pay-600">Verified with ACRA</span>
-              </span>
-            </>
-          ) : (
-            <span className="text-slate-500">UEN {m.uen} (UEN provided by merchant)</span>
-          )}
-        </p>
-      )}
-    </header>
+  const invoiceButton = (
+    <a href={invoiceHref} target="_blank" rel="noopener noreferrer" className={buttonClass("tonal", "w-full")}>
+      <Download size={20} aria-hidden /> Download invoice
+    </a>
   );
+  const warrantyLine =
+    m.warranty_days > 0 ? (
+      <p className="flex items-center gap-2 text-base">
+        <ShieldCheck size={20} className="shrink-0 text-pine" aria-hidden /> {m.warranty_days}-day warranty after the job
+      </p>
+    ) : null;
+  const payPanel = (title: string, amount: number) =>
+    hasPayNow ? (
+      <section className="flex flex-col items-center gap-2.5 rounded-panel bg-mist px-4 py-[18px]" aria-label="Pay by PayNow">
+        <h2 className="text-center text-[18px] font-bold">{title}</h2>
+        <PayNowQr
+          proxyType={m.paynow_proxy_type!}
+          proxyValue={m.paynow_proxy_value!}
+          amountCents={amount}
+          merchantName={company}
+          reference={q.invoice_number}
+          nowMs={nowMs}
+        />
+      </section>
+    ) : null;
 
-  const details = (
-    <dl className="divide-y divide-slate-100 text-[15px]">
-      <Row label="For" value={q.customer_name} />
-      <Row label="Service" value={q.service_scope} />
-      <Row label="Slot" value={q.proposed_slot} />
-      <Row label="Total" value={formatSGD(q.total_cents)} strong />
-      {q.deposit_cents > 0 && <Row label="Deposit to lock slot" value={formatSGD(q.deposit_cents)} />}
-      {q.invoice_number && <Row label="Ref" value={q.invoice_number} />}
-    </dl>
+  const title = (text: string) => <h1 className="text-[26px] leading-tight font-bold tracking-[-0.02em]">{text}</h1>;
+  const waiting = (sub: string) => (
+    <div className="flex flex-col gap-2" role="status">
+      <span className="flex size-12 items-center justify-center rounded-full bg-held-light text-amber-ink" aria-hidden>
+        <Hourglass size={24} />
+      </span>
+      {title(`Thanks! ${company} is checking your payment`)}
+      <p className="text-base text-sub">{sub}</p>
+    </div>
   );
 
   let body: React.ReactNode;
+  let bar: React.ReactNode = null;
 
-  if (q.status === "pending") {
+  if (q.status === "pending" && q.deposit_cents > 0) {
     body = (
       <>
-        <section className="card">{details}</section>
-        {q.deposit_cents > 0 ? (
-          <section className="card space-y-4" aria-labelledby="pay-title">
-            <h2 id="pay-title" className="text-center text-lg font-bold">
-              Pay {formatSGD(q.deposit_cents)} deposit to lock your slot
-            </h2>
-            {hasPayNow && (
-              <PayNowQr
-                proxyType={m.paynow_proxy_type!}
-                proxyValue={m.paynow_proxy_value!}
-                amountCents={q.deposit_cents}
-                merchantName={m.company_name}
-                reference={q.invoice_number}
-                nowMs={nowMs}
-              />
-            )}
-            <p className="flex gap-2 text-sm text-slate-600">
-              <Info size={18} className="shrink-0" aria-hidden />
-              Your deposit goes straight to {m.company_name}&apos;s bank account by PayNow. The balance of {formatSGD(balance)} is paid after
-              the job.
-            </p>
-            <button type="button" className="btn btn-pay min-h-14 w-full text-lg" disabled={busy !== null} onClick={() => act("customer_claim_deposit")}>
-              {busy ? <LoaderCircle className="animate-spin" size={22} aria-hidden /> : <CircleCheck size={22} aria-hidden />}
-              I Have PayNow&apos;d
-            </button>
-          </section>
-        ) : (
-          <section className="card space-y-3">
-            <p className="text-center text-slate-700">No deposit needed. Tap below to confirm your slot.</p>
-            <button type="button" className="btn btn-pay min-h-14 w-full text-lg" disabled={busy !== null} onClick={() => act("customer_accept")}>
-              {busy ? <LoaderCircle className="animate-spin" size={22} aria-hidden /> : <CircleCheck size={22} aria-hidden />}
-              Accept Quote
-            </button>
-          </section>
-        )}
+        {title(`Hi ${q.customer_name}, here is your quote`)}
+        <SlotTicket stripe="held" slot={slot} job={job} status="Pay the deposit to lock this slot" />
+        <Rows
+          rows={[
+            { label: "Deposit now", value: formatMoney(q.deposit_cents), strong: true },
+            { label: "Balance after the job", value: formatMoney(balance), muted: true },
+          ]}
+        />
+        {payPanel(`Pay ${formatMoney(q.deposit_cents)} to lock your slot`, q.deposit_cents)}
+        {warrantyLine}
+        {questions}
       </>
+    );
+    bar = (
+      <Button variant="primary" className="w-full" busy={busy === "customer_claim_deposit"} disabled={busy !== null} onClick={() => act("customer_claim_deposit")}>
+        I&apos;ve paid {formatMoney(q.deposit_cents)}
+      </Button>
+    );
+  } else if (q.status === "pending") {
+    body = (
+      <>
+        {title(`Hi ${q.customer_name}, here is your quote`)}
+        <SlotTicket stripe="held" slot={slot} job={job} status="No deposit needed. Confirm to book this slot." />
+        <Rows rows={[{ label: "Pay after the job", value: formatMoney(q.total_cents), strong: true }]} />
+        {warrantyLine}
+        {questions}
+      </>
+    );
+    bar = (
+      <Button variant="primary" className="w-full" busy={busy === "customer_accept"} disabled={busy !== null} onClick={() => act("customer_accept")}>
+        Confirm this slot
+      </Button>
     );
   } else if (q.status === "deposit_claimed") {
     body = (
       <>
-        <section className="card space-y-3 text-center" role="status">
-          <CircleCheck className="mx-auto text-pay-600" size={40} aria-hidden />
-          <h2 className="text-lg font-bold">Thanks. {m.company_name} will confirm your slot shortly.</h2>
-          <p className="text-sm text-slate-600">They will check that your {formatSGD(q.deposit_cents)} PayNow transfer has arrived.</p>
-          {waButton(depositWa, `Message ${m.company_name} on WhatsApp`)}
-        </section>
-        <section className="card">{details}</section>
+        {waiting(`Your slot stays held while they check. ${company} will message you on WhatsApp once it is confirmed.`)}
+        <SlotTicket stripe="held" slot={slot} job={job} status={`You said you paid the ${formatMoney(q.deposit_cents)} deposit`} />
+        {waButton(paidWa("deposit"), `Message ${company} on WhatsApp`)}
       </>
     );
   } else if (q.status === "slot_locked") {
+    const accepted = justActed === "customer_accept";
     body = (
       <>
-        <section className="card space-y-3 text-center" role="status">
-          <CalendarCheck className="mx-auto text-brand-600" size={40} aria-hidden />
-          <h2 className="text-lg font-bold">Your slot is locked</h2>
-          <p className="text-slate-700">{q.proposed_slot}</p>
-          {justActed === "customer_accept" && waButton(acceptWa, `Let ${m.company_name} know on WhatsApp`)}
-          {balance > 0 && <p className="text-sm text-slate-600">Balance of {formatSGD(balance)} is payable after the job.</p>}
-        </section>
-        <section className="card">{details}</section>
-        {waButton(generalWa, `Message ${m.company_name}`)}
+        <div className="flex flex-col gap-2" role="status">
+          <span className="flex size-12 items-center justify-center rounded-full bg-tint text-pine" aria-hidden>
+            <CircleCheck size={26} />
+          </span>
+          {title(accepted ? "You're booked. See you then!" : "Your slot is locked")}
+          {accepted && <p className="text-base text-sub">Let {company} know you confirmed, so they can plan the day.</p>}
+        </div>
+        <SlotTicket stripe="lock" slot={slot} job={job} status={q.deposit_cents > 0 ? "Deposit received, slot locked" : "Booked"} statusTone="pine" />
+        {balance > 0 && <Rows rows={[{ label: "Balance after the job", value: formatMoney(balance), strong: true }]} />}
+        {warrantyLine}
+        {accepted ? waButton(acceptWa, `Let ${company} know on WhatsApp`, "primary") : questions}
+      </>
+    );
+  } else if (q.status === "unpaid_balance" && q.balance_claimed_at) {
+    body = (
+      <>
+        {waiting(`Your warranty card appears on this page once they confirm it. ${company} will message you on WhatsApp if anything is missing.`)}
+        <SlotTicket stripe="lock" slot={slot} job={job} status={`You said you paid the ${formatMoney(balance)} balance`} statusTone="pine" />
+        {waButton(paidWa("balance"), `Message ${company} on WhatsApp`)}
+        {invoiceButton}
       </>
     );
   } else if (q.status === "unpaid_balance") {
-    const claimed = Boolean(q.balance_claimed_at);
     body = (
       <>
-        {claimed ? (
-          <section className="card space-y-3 text-center" role="status">
-            <CircleCheck className="mx-auto text-pay-600" size={40} aria-hidden />
-            <h2 className="text-lg font-bold">Thanks. {m.company_name} will confirm your payment shortly.</h2>
-            <p className="text-sm text-slate-600">Your warranty card will appear on this page once confirmed.</p>
-            {waButton(balanceWa, `Message ${m.company_name} on WhatsApp`)}
-          </section>
-        ) : (
-          <section className="card space-y-4" aria-labelledby="balance-title">
-            <h2 id="balance-title" className="text-center text-lg font-bold">
-              Job done. Remaining balance: {formatSGD(balance)}
-            </h2>
-            {hasPayNow && (
-              <PayNowQr
-                proxyType={m.paynow_proxy_type!}
-                proxyValue={m.paynow_proxy_value!}
-                amountCents={balance}
-                merchantName={m.company_name}
-                reference={q.invoice_number}
-                nowMs={nowMs}
-              />
-            )}
-            <button type="button" className="btn btn-pay min-h-14 w-full text-lg" disabled={busy !== null} onClick={() => act("customer_claim_balance")}>
-              {busy ? <LoaderCircle className="animate-spin" size={22} aria-hidden /> : <CircleCheck size={22} aria-hidden />}
-              I Have Paid Remaining Balance
-            </button>
-          </section>
-        )}
-        <a href={invoiceHref} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
-          <Download size={18} aria-hidden /> Download Invoice
-        </a>
-        <section className="card">{details}</section>
+        {title(`Job done. ${formatMoney(balance)} left to pay`)}
+        <SlotTicket stripe="lock" slot={slot} job={job} status={q.job_done_at ? `Done on ${formatSgDate(q.job_done_at)}` : "Job done"} statusTone="pine" />
+        <Rows
+          rows={[
+            ...(q.deposit_cents > 0 ? [{ label: "Deposit paid", value: formatMoney(q.deposit_cents), muted: true }] : []),
+            { label: "Balance now", value: formatMoney(balance), strong: true },
+          ]}
+        />
+        {payPanel(`Pay the ${formatMoney(balance)} balance`, balance)}
+        {invoiceButton}
+        {questions}
       </>
     );
+    bar = (
+      <Button variant="primary" className="w-full" busy={busy === "customer_claim_balance"} disabled={busy !== null} onClick={() => act("customer_claim_balance")}>
+        I&apos;ve paid {formatMoney(balance)}
+      </Button>
+    );
   } else if (q.status === "completed") {
+    const hasWarranty = m.warranty_days > 0 && q.warranty_expiry;
     body = (
       <>
-        <section className="overflow-hidden rounded-2xl border-2 border-pay-500 bg-white shadow-sm" aria-labelledby="warranty-title">
-          <div className="bg-pay-500 px-4 py-3 text-center text-white">
-            <ShieldCheck className="mx-auto" size={32} aria-hidden />
-            <h2 id="warranty-title" className="mt-1 text-lg font-bold">
-              {m.warranty_days}-Day Digital Warranty Certificate
+        {title("Paid in full. Thank you!")}
+        <section className="flex overflow-hidden rounded-panel ring-1 ring-line ring-inset" aria-labelledby="cert-title">
+          <span aria-hidden className="w-3 shrink-0 bg-lock" />
+          <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4">
+            <h2 id="cert-title" className="flex items-center gap-2 text-section font-bold">
+              <ShieldCheck size={22} className="shrink-0 text-pine" aria-hidden />
+              {hasWarranty ? `${m.warranty_days}-day warranty` : "Receipt"}
             </h2>
+            <Rows
+              rows={[
+                { label: "For", value: q.customer_name },
+                { label: "Job", value: q.service_scope },
+                { label: "Done on", value: formatSgDate(q.job_done_at) },
+                ...(hasWarranty ? [{ label: "Warranty until", value: formatSgDate(q.warranty_expiry), strong: true }] : []),
+                { label: "By", value: company },
+                ...(m.uen ? [{ label: "UEN", value: m.uen }] : []),
+                ...(q.invoice_number ? [{ label: "Invoice", value: q.invoice_number }] : []),
+              ]}
+            />
+            {hasWarranty && <p className="text-secondary text-sub">Keep this page. If anything goes wrong before then, message {company}.</p>}
           </div>
-          <dl className="divide-y divide-slate-100 px-4 py-2 text-[15px]">
-            <Row label="Issued to" value={q.customer_name} />
-            <Row label="Service" value={q.service_scope} />
-            <Row label="Service date" value={formatSgDate(q.job_done_at)} />
-            <Row label="Warranty valid until" value={formatSgDate(q.warranty_expiry)} strong />
-            <Row label="Provided by" value={m.company_name} />
-            {m.uen && <Row label="UEN" value={m.uen} />}
-            {q.invoice_number && <Row label="Invoice" value={q.invoice_number} />}
-            <Row label="Status" value={<span className="font-semibold text-pay-600">Paid in full</span>} />
-          </dl>
-          <p className="px-4 pb-4 text-sm text-slate-600">Keep this page. If anything goes wrong within the warranty period, message {m.company_name}.</p>
         </section>
         {m.google_review_url && (
-          <a href={m.google_review_url} target="_blank" rel="noopener noreferrer" className="btn min-h-14 w-full bg-amber-400 text-lg text-amber-950 hover:bg-amber-300">
-            <Star size={22} aria-hidden /> Rate Our Service on Google (10 Seconds)
+          <a href={m.google_review_url} target="_blank" rel="noopener noreferrer" className={buttonClass("tonal", "w-full")}>
+            <Star size={20} aria-hidden /> Rate {company} on Google
           </a>
         )}
-        <a href={invoiceHref} target="_blank" rel="noopener noreferrer" className="btn btn-outline w-full">
-          <Download size={18} aria-hidden /> Download Invoice
-        </a>
-        {waButton(generalWa, `Message ${m.company_name}`)}
+        {invoiceButton}
+        {questions}
       </>
     );
   } else {
     body = (
-      <section className="card space-y-3 text-center">
-        <h2 className="text-lg font-bold">This quote has been cancelled</h2>
-        <p className="text-sm text-slate-600">Please contact {m.company_name} if you still need the service.</p>
-        {waButton(generalWa, `Message ${m.company_name}`)}
-      </section>
+      <>
+        {title("This quote was cancelled")}
+        <p className="text-base text-sub">Please contact {company} if you still need the service.</p>
+        {waButton(generalWa, `Message ${company} on WhatsApp`)}
+      </>
     );
   }
 
   return (
-    <div className="space-y-4">
-      {merchantHeader}
+    <div className={`flex flex-col gap-5 ${bar ? "pb-36 lg:pb-0" : ""}`}>
+      <header className="flex items-center gap-3">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-btn bg-tint text-base font-bold text-pine" aria-hidden>
+          {initials(company)}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-body font-bold">{company}</span>
+          {m.uen_verified ? (
+            <span className="flex items-center gap-1.5 text-small font-medium text-pine">
+              <ShieldCheck size={15} className="shrink-0" aria-hidden /> Registered business in Singapore
+            </span>
+          ) : m.uen ? (
+            <span className="block text-small text-sub">UEN {m.uen}</span>
+          ) : null}
+        </span>
+      </header>
       {error && (
-        <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
+        <p className="text-secondary font-bold text-red" role="alert">
           {error}
         </p>
       )}
       {body}
-      <footer className="pt-4 pb-2 text-center text-xs text-slate-500">
+      {bar && <BottomBar>{bar}</BottomBar>}
+      <footer className="pt-2 text-center text-small text-sub">
         <a href={landingHref} className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
           Powered by SlotLock SG
         </a>

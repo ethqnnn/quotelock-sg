@@ -1,7 +1,10 @@
 "use client";
 
-import { LoaderCircle, Send } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
+import { Sheet } from "@/components/ui/sheet";
 import { PhoneInput } from "@/components/ui/phone-input";
 import type { BusinessBasics } from "@/lib/business";
 import type { SaveBusinessResult } from "@/lib/dashboard-types";
@@ -12,7 +15,7 @@ import { normalizeUen } from "@/lib/validation";
 
 /**
  * The one short sheet shown the first time Send is pressed: the two details a PayNow QR cannot be
- * made without. A native <dialog> (modal) gives focus trapping, Escape to close and a backdrop.
+ * made without. Built on Sheet (native modal dialog: focus trap, Escape, backdrop).
  */
 export function BusinessSheet({
   save,
@@ -25,7 +28,6 @@ export function BusinessSheet({
   onSaved: (saved: BusinessBasics) => void;
   onClose: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const [company, setCompany] = useState(initialName);
   const [type, setType] = useState<PayNowProxyType>("mobile");
   const [mobile, setMobile] = useState("");
@@ -33,12 +35,6 @@ export function BusinessSheet({
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-    return () => d?.close();
-  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -63,32 +59,10 @@ export function BusinessSheet({
     }
   }
 
-  const segment = (t: PayNowProxyType, label: string) => (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={type === t}
-      onClick={() => setType(t)}
-      className={`min-h-12 flex-1 rounded-md text-body font-semibold transition-colors ${type === t ? "bg-surface text-ink shadow-card" : "text-ink-soft"}`}
-    >
-      {label}
-    </button>
-  );
-
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="biz-title"
-      onClose={onClose}
-      className="m-0 mt-auto w-full max-w-none rounded-t-card bg-paper p-0 text-ink shadow-raised backdrop:bg-ink/50 sm:m-auto sm:max-w-md sm:rounded-card"
-    >
-      <form onSubmit={submit} className="space-y-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]" noValidate>
-        <div>
-          <h2 id="biz-title" className="font-display text-title font-extrabold">
-            One last thing
-          </h2>
-          <p className="mt-1 text-ink-soft">Your customer needs these to pay the deposit by PayNow. We only ask once.</p>
-        </div>
+    <Sheet title="One last thing" onClose={onClose} closeOnBackdrop={false}>
+      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <p className="-mt-2 text-base text-sub">Your customer needs these to pay the deposit by PayNow. We only ask once.</p>
 
         <div>
           <label htmlFor="biz-name" className="label">
@@ -111,10 +85,15 @@ export function BusinessSheet({
           <p className="label" id="biz-paynow-label">
             Customers pay you by PayNow to your
           </p>
-          <div className="flex gap-1 rounded-md bg-line/60 p-1" role="radiogroup" aria-labelledby="biz-paynow-label">
-            {segment("mobile", "Mobile number")}
-            {segment("uen", "UEN")}
-          </div>
+          <Segmented
+            labelledBy="biz-paynow-label"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: "mobile", label: "Mobile number" },
+              { value: "uen", label: "UEN" },
+            ]}
+          />
           {errors.paynow_proxy_type && <p className="field-error">{errors.paynow_proxy_type}</p>}
         </div>
 
@@ -144,22 +123,21 @@ export function BusinessSheet({
         )}
 
         {message && (
-          <p className="rounded-md bg-overdue-soft p-3 text-overdue" role="alert">
+          <p className="text-secondary font-medium text-red" role="alert">
             {message}
           </p>
         )}
 
-        <div className="space-y-2">
-          <button type="submit" className="btn btn-wa min-h-12 w-full text-base" disabled={pending} aria-busy={pending}>
-            {pending ? <LoaderCircle size={20} className="animate-spin" aria-hidden /> : <Send size={20} aria-hidden />}
+        <div className="flex flex-col gap-1">
+          <Button type="submit" variant="primary" icon={Send} busy={pending} className="w-full">
             {pending ? "Saving…" : "Save and send on WhatsApp"}
-          </button>
-          <button type="button" className="btn btn-ghost min-h-12 w-full" onClick={() => ref.current?.close()}>
+          </Button>
+          <button type="button" className="btn btn-ghost w-full" onClick={onClose}>
             Not now
           </button>
-          <p className="text-center text-caption text-ink-soft">You can change these any time in Settings.</p>
+          <p className="text-center text-small text-sub">You can change these any time in Settings.</p>
         </div>
       </form>
-    </dialog>
+    </Sheet>
   );
 }

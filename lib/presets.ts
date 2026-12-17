@@ -92,14 +92,14 @@ export function clampUnits(v: unknown): number {
 }
 
 /**
- * The service line saved on the quote: "Chemical wash (3 units)". One unit adds nothing, and a scope
- * that already ends with a unit count is left alone, so the text never doubles up.
+ * The job line: "3 × Chemical wash", or just the service for one unit. Saved as the quote's service.
+ * (Chinese puts the count after the service; that comes with the translations in Step B.)
  */
-export function scopeWithUnits(scope: string, units: number): string {
-  const s = scope.trim().replace(/\s+/g, " ");
+export function jobText(service: string, units: number): string {
+  const name = service.trim().replace(/\s+/g, " ");
+  if (!name) return "";
   const n = clampUnits(units);
-  if (!s || n === 1 || /\(\d+ units?\)$/i.test(s)) return s;
-  return `${s} (${n} units)`;
+  return n > 1 ? `${n} × ${name}` : name;
 }
 
 /** Price for all units, in cents, or null when the unit price is missing or invalid. */

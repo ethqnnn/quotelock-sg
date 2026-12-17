@@ -29,7 +29,7 @@ export default async function InvoicePage({ params }: PageProps<"/q/[id]/invoice
   if (!view) notFound();
 
   return (
-    <main className="flex-1 bg-slate-100 py-4 print:bg-white print:py-0">
+    <main className="flex-1 bg-mist py-4 print:bg-white print:py-0">
       <div className="no-print mx-auto mb-4 flex max-w-[210mm] flex-wrap items-center justify-between gap-2 px-4">
         <Link href={`/q/${id}`} className="btn btn-ghost">
           Back to quote

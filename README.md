@@ -107,8 +107,10 @@ and in a local `npm start` only with `ENABLE_DEV_PAGES=1`. They 404 in productio
 1. Create a project at <https://supabase.com> (region: Singapore, `ap-southeast-1`).
 2. **SQL:** open *SQL Editor*, paste the whole of `supabase/migrations/0001_init.sql`, run it once. Then do the
    same with `supabase/migrations/0002_stage3.sql` (growth features), `supabase/migrations/0003_digest_once_per_day.sql`
-   (one morning digest per contractor per day) and `supabase/migrations/0004_quote_defaults.sql` (default deposit
-   percent and service presets with prices). All are safe to re-run. Always run them in order.
+   (one morning digest per contractor per day), `supabase/migrations/0004_quote_defaults.sql` (default deposit
+   percent and service presets with prices) and `supabase/migrations/0005_structured_slot.sql` (each quote's slot
+   as a date plus a morning/afternoon/late-afternoon window, for the slot board). All are safe to re-run. Always run
+   them in order.
 3. **Auth > Providers:** keep *Email* enabled with its default settings (magic link works out of the
    box). Disable every other provider.
 4. **Auth > URL Configuration:**
@@ -354,7 +356,7 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Launch checklist
 
-1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, `0003_digest_once_per_day.sql`, then `0004_quote_defaults.sql`; email-only auth;
+1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, `0003_digest_once_per_day.sql`, `0004_quote_defaults.sql`, then `0005_structured_slot.sql`; email-only auth;
    Site URL and Redirect URLs set to the production domain; magic-link email template updated (Setup > Supabase, step 5);
    optionally Resend SMTP for sign-in emails.
 2. **Stripe live mode:** recreate the product, both SGD prices, the founder coupon and `FOUNDER29` promotion
@@ -377,9 +379,10 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Needs the founder's manual action
 
-- Run `supabase/migrations/0002_stage3.sql`, `0003_digest_once_per_day.sql`, then `0004_quote_defaults.sql`, in the
-  Supabase SQL editor (production and any other project). Until 0003 is applied the digest cron fails; until 0004
-  is applied the dashboard and Settings fail (they read `deposit_percent` and `service_presets`).
+- Run `supabase/migrations/0002_stage3.sql`, `0003_digest_once_per_day.sql`, `0004_quote_defaults.sql`, then
+  `0005_structured_slot.sql`, in the Supabase SQL editor (production and any other project). Until 0003 is applied
+  the digest cron fails; until 0004 is applied the dashboard and Settings fail (they read `deposit_percent` and
+  `service_presets`); until 0005 is applied, new quotes save without a slot date, so they never appear on the board.
 - API keys and secrets: Supabase URL/anon/service role, Stripe secret + webhook secret + price ids, Resend API
   key, `CRON_SECRET`, `ADMIN_EMAIL`, optional `DATA_GOV_SG_API_KEY`.
 - Stripe dashboard setup (products, prices, founder coupon + promotion code, webhook, Customer Portal).

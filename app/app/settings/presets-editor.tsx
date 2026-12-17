@@ -29,7 +29,7 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
   return (
     <fieldset className="space-y-2">
       <legend className="label">Services and default prices</legend>
-      <p className="text-sm text-slate-500">Tap one on the quote form and its price fills in. Leave the price empty for &ldquo;price on quote&rdquo;.</p>
+      <p className="text-secondary text-sub">Tap one on the quote form and its price fills in. Leave the price empty for &ldquo;price on quote&rdquo;.</p>
       {rows.map((row, i) => (
         <div key={row.key}>
           <div className="flex items-center gap-2">
@@ -43,7 +43,7 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
               placeholder="e.g. Chemical wash"
             />
             <div className="flex w-28 shrink-0 items-center gap-1">
-              <span className="text-slate-500">S$</span>
+              <span className="text-sub">S$</span>
               <input
                 name="preset_price"
                 className="input tabular-nums"
@@ -71,7 +71,7 @@ export function PresetsEditor({ initial, errors }: { initial: ServicePreset[]; e
       {rows.length < MAX_PRESETS && (
         <button
           type="button"
-          className="btn btn-outline w-full"
+          className="btn btn-tonal w-full"
           onClick={() => {
             setRows((r) => [...r, { key: nextKey, name: "", price: "" }]);
             setNextKey((k) => k + 1);

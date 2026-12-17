@@ -6,7 +6,7 @@ const linkClass = "inline-flex min-h-11 items-center px-2 hover:underline";
 /** Footer for the landing page, legal pages, /support and the contractor app. */
 export function SiteFooter({ showEmail = false }: { showEmail?: boolean }) {
   return (
-    <footer className="mx-auto w-full max-w-3xl px-4 pb-6 text-center text-sm text-slate-500 print:hidden">
+    <footer className="mx-auto w-full max-w-3xl px-4 pb-6 text-center text-small text-sub print:hidden">
       <nav className="flex flex-wrap justify-center gap-x-2" aria-label="Footer">
         <Link href="/support" className={linkClass}>
           Support

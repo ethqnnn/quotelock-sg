@@ -17,7 +17,7 @@ export async function copyText(text: string): Promise<void> {
   }
 }
 
-export function CopyButton({ text, label = "Copy", className = "btn btn-outline" }: { text: string; label?: string; className?: string }) {
+export function CopyButton({ text, label = "Copy", className = "btn btn-tonal" }: { text: string; label?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button

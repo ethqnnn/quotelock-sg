@@ -1,6 +1,6 @@
-import { LogOut, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { AppShell } from "@/components/app/app-shell";
+import { FreeJobsMeter } from "@/components/app/free-jobs-meter";
 import { BillingBanner } from "@/components/dashboard/billing-banner";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { requireProfile } from "@/lib/db/auth";
@@ -17,27 +17,21 @@ export default async function ContractorLayout({ children }: LayoutProps<"/app">
 
   return (
     <AppShell
+      businessName={profile.company_name ?? ""}
       banner={<BillingBanner profile={profile} nowMs={nowMs} />}
+      sidebarMeter={paid ? undefined : <FreeJobsMeter left={freeLeft} />}
       sidebarFooter={
-        <>
-          {!paid && (
-            <Link href="/app/upgrade" className="mx-1 mb-2 rounded-md border border-line bg-paper p-3 text-sm hover:border-ink/30">
-              <span className="flex items-center gap-1.5 font-semibold text-ink">
-                <Sparkles size={16} aria-hidden className="text-accent-strong" /> {freeLeft} of {FREE_JOB_LIMIT} free jobs left
-              </span>
-              <span className="mt-0.5 block text-ink-soft">Upgrade for unlimited quotes</span>
-            </Link>
-          )}
-          <form action="/auth/signout" method="post">
-            <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-ink/5 hover:text-ink">
-              <LogOut size={18} aria-hidden /> Sign out
-            </button>
-          </form>
-        </>
+        <form action="/auth/signout" method="post">
+          <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-secondary font-medium text-sub hover:bg-surface/70 hover:text-ink">
+            <LogOut size={18} aria-hidden /> Sign out
+          </button>
+        </form>
       }
     >
       {children}
-      <SiteFooter showEmail />
+      <div className="hidden lg:block">
+        <SiteFooter showEmail />
+      </div>
     </AppShell>
   );
 }

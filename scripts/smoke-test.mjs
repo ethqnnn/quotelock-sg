@@ -273,7 +273,7 @@ try {
   const before = await quoteCount();
   const tryPage = await get("/try?company=Smoke%20Demo%20Aircon&phone=81234567");
   const tryHtml = await tryPage.text();
-  check(tryPage.status === 200 && tryHtml.includes("Demo mode") && tryHtml.includes("Smoke Demo Aircon"), "/try renders signed out with the company name");
+  check(tryPage.status === 200 && tryHtml.includes("Nothing is sent") && tryHtml.includes("Smoke Demo Aircon"), "/try renders signed out with the company name");
   check((await get("/try/q/ThisIdDoesNotExist1")).status === 200, "/try/q/<id> renders signed out (demo quotes load in the browser)");
   check((await quoteCount()) === before, "opening the demo writes no quotes to the database");
   const landing = await (await get("/")).text();

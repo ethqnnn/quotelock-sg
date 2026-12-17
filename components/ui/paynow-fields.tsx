@@ -26,7 +26,7 @@ export function PayNowFields({
           <label
             key={t}
             className={`chip cursor-pointer justify-center ${
-              type === t ? "border-brand-600 bg-brand-50 text-brand-700" : "border-slate-300 bg-white text-slate-700"
+              type === t ? "border-pine bg-pine text-white" : "border-line bg-surface text-ink"
             }`}
           >
             <input
@@ -50,7 +50,7 @@ export function PayNowFields({
           {type === "uen" ? "UEN registered with PayNow" : "Mobile registered with PayNow"}
         </label>
         <div className="flex items-center gap-2">
-          {type === "mobile" && <span className="text-slate-500">+65</span>}
+          {type === "mobile" && <span className="text-sub">+65</span>}
           <input
             id="paynow_proxy_value"
             name="paynow_proxy_value"

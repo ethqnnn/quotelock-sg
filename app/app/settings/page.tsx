@@ -42,48 +42,48 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
 
   return (
     <AppPage>
-      <PageHeader title="Settings" subtitle={profile.email ?? undefined} />
+      <PageHeader title="Settings" subtitle={profile.email ?? undefined} back="home" />
 
       <SettingsForm profile={profile} />
 
-      <section className="card mt-4 space-y-3" aria-labelledby="billing-title">
-        <h2 id="billing-title" className="flex items-center gap-2 font-bold">
+      <section className="mt-8 flex flex-col gap-4 border-t border-line pt-7" aria-labelledby="billing-title">
+        <h2 id="billing-title" className="flex items-center gap-2 text-section font-bold">
           <CreditCard size={18} aria-hidden /> Billing
         </h2>
-        <p className="text-sm text-slate-700">{planText(profile, nowMs)}</p>
+        <p className="text-base">{planText(profile, nowMs)}</p>
         {sp.billing === "error" && (
-          <p className="rounded-xl bg-red-50 p-3 text-sm text-red-800" role="alert">
+          <p className="text-secondary font-medium text-red" role="alert">
             We could not open the billing page. Please try again in a minute.
           </p>
         )}
         {profile.stripe_customer_id && (
           <form action="/api/billing/portal" method="post">
-            <button type="submit" className="btn btn-outline w-full">
+            <button type="submit" className="btn btn-tonal w-full">
               Manage billing, cancel or change plan
             </button>
-            <p className="mt-2 text-sm text-slate-500">
+            <p className="mt-2 text-secondary text-sub">
               Opens Stripe&apos;s secure billing page: update your card, download invoices, switch plan or cancel.
             </p>
           </form>
         )}
         {!paidish && (
-          <Link href="/app/upgrade" className="btn btn-primary w-full">
+          <Link href="/app/upgrade" className="btn btn-tonal w-full">
             Upgrade from S$39/month
           </Link>
         )}
       </section>
 
       {profile.referral_code && (
-        <section className="card mt-4 space-y-3" aria-labelledby="referral-title">
-          <h2 id="referral-title" className="flex items-center gap-2 font-bold">
+        <section className="mt-8 flex flex-col gap-4 border-t border-line pt-7" aria-labelledby="referral-title">
+          <h2 id="referral-title" className="flex items-center gap-2 text-section font-bold">
             <Gift size={18} aria-hidden /> Refer a contractor, get a free month
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-secondary text-sub">
             Share your link. When a contractor who signs up with it starts a paid plan, we credit you S$39 (one month). It comes
             off your next bill automatically.
           </p>
           <input
-            className="input text-sm"
+            className="input text-secondary"
             value={referralLink(publicEnv.siteUrl(), profile.referral_code)}
             readOnly
             aria-label="Your referral link"
@@ -94,7 +94,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
               href={waLink(null, referralShareMessage(referralLink(publicEnv.siteUrl(), profile.referral_code)))}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-wa"
+              className="btn btn-tonal"
             >
               <MessageCircle size={18} aria-hidden /> Share
             </a>
@@ -102,23 +102,23 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
         </section>
       )}
 
-      <section className="card mt-4 space-y-3" aria-labelledby="data-title">
+      <section className="mt-8 flex flex-col gap-4 border-t border-line pt-7" aria-labelledby="data-title">
         <h2 id="data-title" className="font-bold">
           Your data
         </h2>
-        <p className="text-sm text-slate-600">Download every job as a spreadsheet (opens in Excel or Google Sheets).</p>
-        <a href="/api/export" className="btn btn-outline w-full" download>
+        <p className="text-secondary text-sub">Download every job as a spreadsheet (opens in Excel or Google Sheets).</p>
+        <a href="/api/export" className="btn btn-tonal w-full" download>
           <Download size={18} aria-hidden /> Export my data (CSV)
         </a>
         <DeleteAccountForm hasSubscription={paidish} />
-        <p className="text-sm text-slate-500">
+        <p className="text-secondary text-sub">
           Read our <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>,
           or get <Link href="/support" className="underline">help</Link>.
         </p>
       </section>
 
       <form action="/auth/signout" method="post" className="mt-4">
-        <button type="submit" className="btn btn-outline w-full">
+        <button type="submit" className="btn btn-tonal w-full">
           <LogOut size={18} aria-hidden /> Sign out
         </button>
       </form>

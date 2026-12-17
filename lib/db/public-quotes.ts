@@ -11,8 +11,19 @@ import { createAdminClient } from "./client";
  * homeowner needs and never returns owner_id, emails, billing data or any other quote.
  */
 
-const PUBLIC_QUOTE_COLUMNS =
+const BASE_QUOTE_COLUMNS =
   "id, customer_name, customer_phone, service_scope, proposed_slot, total_cents, deposit_cents, status, created_at, sent_at, deposit_claimed_at, deposit_confirmed_at, balance_claimed_at, job_done_at, fully_paid_at, warranty_expiry, invoice_number";
+const PUBLIC_QUOTE_COLUMNS = `${BASE_QUOTE_COLUMNS}, slot_date, slot_window`;
+
+/** Postgres "undefined column": the database has not had migration 0005 yet. */
+const UNDEFINED_COLUMN = "42703";
+
+/** Runs a query with the slot columns, falling back to the columns from before migration 0005. */
+async function withSlotFallback<T>(run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>) {
+  const first = await run(PUBLIC_QUOTE_COLUMNS);
+  if (first.error?.code === UNDEFINED_COLUMN) return run(BASE_QUOTE_COLUMNS);
+  return first;
+}
 
 const PUBLIC_MERCHANT_COLUMNS =
   "company_name, uen, uen_verified, uen_verified_name, paynow_proxy_type, paynow_proxy_value, business_whatsapp, google_review_url, gst_registered, gst_reg_no, default_warranty_days";
@@ -24,11 +35,9 @@ interface InternalRow extends PublicQuote {
 async function loadInternal(id: string): Promise<{ row: InternalRow; merchant: PublicMerchant } | null> {
   if (!isValidPublicId(id)) return null;
   const admin = createAdminClient();
-  const { data: row, error } = await admin
-    .from("quotes")
-    .select(`${PUBLIC_QUOTE_COLUMNS}, owner_id`)
-    .eq("id", id)
-    .maybeSingle<InternalRow>();
+  const { data: row, error } = await withSlotFallback((cols) =>
+    admin.from("quotes").select(`${cols}, owner_id`).eq("id", id).maybeSingle<InternalRow>(),
+  );
   if (error) throw new Error("Could not load this quote.");
   if (!row) return null;
 
@@ -63,6 +72,8 @@ function toPublic(row: InternalRow): PublicQuote {
     customer_phone: row.customer_phone,
     service_scope: row.service_scope,
     proposed_slot: row.proposed_slot,
+    slot_date: row.slot_date ?? null,
+    slot_window: row.slot_window ?? null,
     total_cents: row.total_cents,
     deposit_cents: row.deposit_cents,
     status: row.status,
@@ -100,13 +111,9 @@ export async function applyCustomerAction(id: string, action: CustomerAction): P
   if (!result.ok) return result;
 
   const admin = createAdminClient();
-  const { data, error } = await admin
-    .from("quotes")
-    .update(result.patch)
-    .eq("id", id)
-    .eq("status", result.from)
-    .select(`${PUBLIC_QUOTE_COLUMNS}, owner_id`)
-    .maybeSingle<InternalRow>();
+  const { data, error } = await withSlotFallback((cols) =>
+    admin.from("quotes").update(result.patch).eq("id", id).eq("status", result.from).select(`${cols}, owner_id`).maybeSingle<InternalRow>(),
+  );
   if (error) return { ok: false, error: "Something went wrong. Please try again." };
   if (!data) return { ok: false, error: "This quote has just been updated. Please refresh the page." };
 

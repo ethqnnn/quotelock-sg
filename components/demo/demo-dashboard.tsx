@@ -1,16 +1,20 @@
 "use client";
 
-import { Lightbulb, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { AppPage, AppShell, PageHeader, type NavId } from "@/components/app/app-shell";
-import { MoneyView } from "@/components/dashboard/money-view";
-import { QuoteBoard } from "@/components/dashboard/quote-board";
-import { QuoteComposer } from "@/components/dashboard/quote-composer";
+import { AppPage, AppShell } from "@/components/app/app-shell";
+import { HomeView } from "@/components/app/home-view";
+import { MoneyView } from "@/components/app/money-view";
+import { NewQuoteFlow } from "@/components/app/new-quote-flow";
+import { QuotesView } from "@/components/app/quotes-view";
+import { RoutesProvider, type AppRoutes, type AppView } from "@/components/app/routes";
 import { SiteFooter } from "@/components/ui/site-footer";
 import type { DashboardActions } from "@/lib/dashboard-types";
 import { browserStorage, createDemoStore, DEMO_STORAGE_KEY, demoSignature, type DemoStore } from "@/lib/demo-storage";
 import { DEFAULT_DEPOSIT_PERCENT, DEFAULT_PRESETS } from "@/lib/presets";
 import type { DemoParams } from "@/lib/prospects";
+import type { Slot } from "@/lib/slots";
+import { HOUR_MS } from "@/lib/time";
 import type { Quote } from "@/lib/types";
 import { DemoBanner, DemoSkeleton } from "./demo-banner";
 
@@ -40,9 +44,16 @@ function trackOpen(prospectId: string | null) {
   }).catch(() => undefined);
 }
 
+/**
+ * The no-signup demo: the real Home, Quotes, New quote and Money screens on sample jobs kept in
+ * localStorage. Tabs switch views in place (RoutesProvider), so nothing loads from the server.
+ */
 export function DemoDashboard({ params }: { params: DemoParams }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [view, setView] = useState<"quotes" | "new" | "money">("quotes");
+  const [view, setView] = useState<AppView>("home");
+  const [newSlot, setNewSlot] = useState<Slot | null>(null);
+  const [newKey, setNewKey] = useState(0);
+  const [simulateOld, setSimulateOld] = useState(false);
   const signature = demoSignature(params);
 
   useEffect(() => {
@@ -76,6 +87,22 @@ export function DemoDashboard({ params }: { params: DemoParams }) {
     };
   }, [loaded]);
 
+  const routes = useMemo<AppRoutes>(
+    () => ({
+      href: (v) => `/try#${v}`,
+      go: (v, opts) => {
+        if (v === "settings") return;
+        if (v === "new") {
+          setNewSlot(opts?.slot ?? null);
+          setNewKey((k) => k + 1);
+        }
+        setView(v);
+        window.scrollTo({ top: 0 });
+      },
+    }),
+    [],
+  );
+
   function reset() {
     if (!loaded || !window.confirm("Start the demo again with fresh sample jobs?")) return;
     const state = loaded.store.reset(params);
@@ -92,88 +119,68 @@ export function DemoDashboard({ params }: { params: DemoParams }) {
   }
 
   const signupHref = params.prospectId ? `/login?p=${params.prospectId}` : "/login";
-  const select = (id: NavId) => {
-    if (id === "quotes" || id === "new" || id === "money") {
-      setView(id);
-      window.scrollTo({ top: 0 });
-    }
-  };
+  const linkBase = loaded ? `${loaded.origin}/try/q/` : "/try/q/";
+  const ctx =
+    loaded && actions
+      ? { actions, companyName: params.company, linkBase, previewBase: "/try/q/", nowMs: loaded.nowMs, offsetMs: simulateOld ? 30 * HOUR_MS : 0 }
+      : null;
+  const draftOptions = actions
+    ? {
+        actions,
+        companyName: params.company,
+        presets: [...DEFAULT_PRESETS],
+        depositPercent: DEFAULT_DEPOSIT_PERCENT,
+        needsBusiness: false,
+        linkBase,
+        onCreated: upsert,
+      }
+    : null;
+
+  const intro = (
+    <section className="panel flex flex-col gap-3" aria-label="Try the demo">
+      <p className="text-base">
+        <strong>Try it:</strong> lock Mr Rajan&apos;s slot, send Mrs Tan a reminder, or tap an open slot on the board to write a quote. WhatsApp
+        buttons open a chat with your own number.
+      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-secondary font-medium">
+          <input type="checkbox" className="size-5 accent-pine" checked={simulateOld} onChange={(e) => setSimulateOld(e.target.checked)} />
+          Pretend a day has passed
+        </label>
+        <button type="button" className="btn btn-ghost -mr-2 px-3 text-secondary" onClick={reset}>
+          <RotateCcw size={16} aria-hidden /> Start again
+        </button>
+      </div>
+    </section>
+  );
 
   return (
-    <AppShell banner={<DemoBanner prospectId={params.prospectId} sticky={false} />} demo={{ active: view, onSelect: select, signupHref }}>
-      {!loaded || !actions ? (
-        <AppPage>
-          <PageHeader title="Quotes" subtitle={params.company} />
-          <DemoSkeleton />
-        </AppPage>
-      ) : view === "new" ? (
-        <AppPage wide>
-          <PageHeader title="New quote" subtitle="Try it: tap a service and a slot, then Send. WhatsApp opens a chat with your own number." />
-          <QuoteComposer
-            key={loaded.generation}
-            actions={actions}
-            companyName={params.company}
-            presets={[...DEFAULT_PRESETS]}
-            depositPercent={DEFAULT_DEPOSIT_PERCENT}
-            needsBusiness={false}
-            linkBase={`${loaded.origin}/try/q/`}
-            nowMs={loaded.nowMs}
-            onCreated={upsert}
-            upgradeHref={signupHref}
-            onViewQuotes={() => select("quotes")}
-          />
-        </AppPage>
-      ) : view === "money" ? (
-        <AppPage>
-          <PageHeader title="Money" subtitle="Deposits in, balances to collect." />
-          <MoneyView quotes={loaded.quotes} nowMs={loaded.nowMs} companyName={params.company} linkBase={`${loaded.origin}/try/q/`} />
-        </AppPage>
-      ) : (
-        <AppPage wide>
-          <PageHeader
-            title="Quotes"
-            subtitle={params.company}
-            action={
-              <button type="button" className="btn btn-ghost -mr-2 shrink-0 px-3 text-sm" onClick={reset}>
-                <RotateCcw size={16} aria-hidden /> Reset
-              </button>
-            }
-          />
-          <details className="card mb-5" open>
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-ink">
-              <Lightbulb size={18} className="text-wait" aria-hidden /> Try it in 60 seconds
-            </summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-ink">
-              <li>
-                Tap <strong>Preview</strong> on any job to see what your customer gets: the PayNow QR and the &ldquo;I have paid&rdquo;
-                button.
-              </li>
-              <li>
-                Tick <strong>Pretend a day has passed</strong> to see quotes with no reply move to Needs action, with a one-tap WhatsApp
-                chase.
-              </li>
-              <li>
-                Confirm Mr Rajan&apos;s deposit, mark jobs done, then open <strong>Money</strong> to see who still owes you.
-              </li>
-            </ol>
-            <p className="mt-2 text-xs text-ink-soft">
-              Everything stays on this phone. Nothing is sent to customers, and WhatsApp buttons open a chat with your own number.
-            </p>
-          </details>
-          <QuoteBoard
-            key={loaded.generation}
+    <RoutesProvider routes={routes}>
+      <AppShell businessName={params.company} banner={<DemoBanner prospectId={params.prospectId} />} demo={{ view, signupHref }}>
+        {!loaded || !ctx || !draftOptions ? (
+          <AppPage wide>
+            <DemoSkeleton />
+          </AppPage>
+        ) : view === "new" ? (
+          <NewQuoteFlow
+            key={`${loaded.generation}-${newKey}`}
             quotes={loaded.quotes}
             nowMs={loaded.nowMs}
-            onUpdated={upsert}
-            actions={actions}
-            companyName={params.company}
-            linkBase={`${loaded.origin}/try/q/`}
-            previewBase="/try/q/"
-            demo
+            upgradeHref={signupHref}
+            canEditPrices={false}
+            draftOptions={{ ...draftOptions, initialSlot: newSlot }}
           />
-        </AppPage>
-      )}
-      <SiteFooter />
-    </AppShell>
+        ) : view === "money" ? (
+          <MoneyView quotes={loaded.quotes} nowMs={loaded.nowMs} companyName={params.company} linkBase={linkBase} />
+        ) : view === "quotes" ? (
+          <QuotesView key={loaded.generation} quotes={loaded.quotes} ctx={ctx} onUpdated={upsert} />
+        ) : (
+          <HomeView key={loaded.generation} quotes={loaded.quotes} ctx={ctx} onUpdated={upsert} draftOptions={draftOptions} upgradeHref={signupHref} intro={intro} />
+        )}
+        <div className="hidden lg:block">
+          <SiteFooter />
+        </div>
+      </AppShell>
+    </RoutesProvider>
   );
 }

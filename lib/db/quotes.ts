@@ -6,6 +6,11 @@ import type { NewQuoteInput, Quote, QuoteStatus } from "@/lib/types";
 import { requireUser } from "./auth";
 import { createUserClient } from "./client";
 
+/** Rows read before migration 0005 have no slot columns at all; treat them as "no structured slot". */
+function withSlot(q: Quote): Quote {
+  return { ...q, slot_date: q.slot_date ?? null, slot_window: q.slot_window ?? null };
+}
+
 /** All of the signed-in contractor's quotes, newest first. RLS limits rows to the owner. */
 export async function listMyQuotes(limit = 500): Promise<Quote[]> {
   const user = await requireUser();
@@ -17,7 +22,7 @@ export async function listMyQuotes(limit = 500): Promise<Quote[]> {
     .order("sent_at", { ascending: false })
     .limit(limit);
   if (error) throw new Error(`Could not load your jobs: ${error.message}`);
-  return (data ?? []) as Quote[];
+  return ((data ?? []) as Quote[]).map(withSlot);
 }
 
 export async function getMyQuote(id: string): Promise<Quote | null> {
@@ -25,7 +30,7 @@ export async function getMyQuote(id: string): Promise<Quote | null> {
   const supabase = await createUserClient();
   const { data, error } = await supabase.from("quotes").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle();
   if (error) throw new Error(`Could not load the job: ${error.message}`);
-  return (data as Quote | null) ?? null;
+  return data ? withSlot(data as Quote) : null;
 }
 
 export class FreeLimitError extends Error {
@@ -38,13 +43,17 @@ export async function createQuote(input: NewQuoteInput): Promise<Quote> {
   const user = await requireUser();
   const supabase = await createUserClient();
   // Retry on the (astronomically unlikely) id collision.
+  // Slot columns are only sent when set, so a quote without a structured slot still saves on a
+  // database where migration 0005 has not been run yet.
+  const { slot_date, slot_window, ...rest } = input;
+  const row = slot_date && slot_window ? { ...rest, slot_date, slot_window } : rest;
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data, error } = await supabase
       .from("quotes")
-      .insert({ ...input, id: generatePublicId(), owner_id: user.id })
+      .insert({ ...row, id: generatePublicId(), owner_id: user.id })
       .select("*")
       .single();
-    if (!error) return data as Quote;
+    if (!error) return withSlot(data as Quote);
     if (error.message.includes("FREE_LIMIT_REACHED")) throw new FreeLimitError();
     if (error.code !== "23505") throw new Error(`Could not save the quote: ${error.message}`);
   }
@@ -67,7 +76,7 @@ export async function updateMyQuoteStatus(id: string, expectedStatus: QuoteStatu
     .select("*")
     .maybeSingle();
   if (error) throw new Error(`Could not update the job: ${error.message}`);
-  return (data as Quote | null) ?? null;
+  return data ? withSlot(data as Quote) : null;
 }
 
 export async function recordChase(id: string, currentCount: number): Promise<void> {

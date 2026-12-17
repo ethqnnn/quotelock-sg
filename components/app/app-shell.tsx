@@ -1,161 +1,158 @@
 "use client";
 
-import { Banknote, LifeBuoy, ListChecks, Plus, Settings, UserPlus, type LucideIcon } from "lucide-react";
+import { Banknote, ChevronLeft, House, LifeBuoy, ListChecks, Settings, UserPlus, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Mark } from "@/components/brand/mark";
 import { Logo } from "@/components/ui/logo";
+import { RoundIconButton } from "@/components/ui/round-icon-button";
+import { RouteLink, useRoutes, type AppView } from "./routes";
+import { TabBar, type TabId } from "./tab-bar";
 
-export type NavId = "quotes" | "new" | "money" | "settings" | "signup";
-
-interface NavItem {
-  id: NavId;
-  label: string;
-  href: string;
-  icon: LucideIcon;
-}
-
-const APP_ITEMS: NavItem[] = [
-  { id: "quotes", label: "Quotes", href: "/app", icon: ListChecks },
-  { id: "new", label: "New", href: "/app/new", icon: Plus },
-  { id: "money", label: "Money", href: "/app/money", icon: Banknote },
-  { id: "settings", label: "Settings", href: "/app/settings", icon: Settings },
-];
-
-/** Which tab a path belongs to. Upgrade lives under Settings. */
-export function navForPath(pathname: string): NavId {
+/** Which screen a path belongs to. Upgrade lives under Settings. */
+export function navForPath(pathname: string): AppView {
   if (pathname.startsWith("/app/new")) return "new";
+  if (pathname.startsWith("/app/quotes")) return "quotes";
   if (pathname.startsWith("/app/money")) return "money";
   if (pathname.startsWith("/app/settings") || pathname.startsWith("/app/upgrade")) return "settings";
-  return "quotes";
+  return "home";
 }
 
+/** The phone tab for a screen: Quotes is reached from Home, Settings from the round button. */
+export function tabForView(view: AppView): TabId | null {
+  if (view === "home" || view === "quotes") return "home";
+  if (view === "new" || view === "money") return view;
+  return null;
+}
+
+const SIDE_NAV: { id: AppView; label: string; icon: LucideIcon }[] = [
+  { id: "home", label: "Home", icon: House },
+  { id: "quotes", label: "Quotes", icon: ListChecks },
+  { id: "money", label: "Money", icon: Banknote },
+  { id: "settings", label: "Settings", icon: Settings },
+];
+
 /**
- * The contractor app frame: sidebar on desktop (lg and up), top bar plus a bottom tab bar on phones.
- * The demo uses the same frame with in-page tabs (`onSelect`) and a Sign up tab instead of Settings.
+ * The contractor app frame. Desktop (lg): mist sidebar with nav and the free-jobs meter. Phones: a slim
+ * header (logo, business name, settings) and the Home / New / Money tab bar. The new-quote flow is
+ * full screen on phones: no header, no tab bar (it has its own bottom bar).
+ * The /try demo passes `demo` and wraps the shell in a RoutesProvider so tabs switch views in place.
  */
 export function AppShell({
   children,
   banner,
+  businessName,
+  sidebarMeter,
   sidebarFooter,
   demo,
 }: {
   children: React.ReactNode;
-  /** Full-width notice above the content (billing problems, demo mode). */
+  /** Full-width notice above the content (billing problems, the demo strip). */
   banner?: React.ReactNode;
-  /** Extra items at the bottom of the desktop sidebar (plan, sign out). */
+  businessName: string;
+  /** Free-jobs meter in the sidebar. */
+  sidebarMeter?: React.ReactNode;
+  /** Bottom of the sidebar (sign out). */
   sidebarFooter?: React.ReactNode;
-  demo?: { active: NavId; onSelect: (id: NavId) => void; signupHref: string };
+  demo?: { view: AppView; signupHref: string };
 }) {
   const pathname = usePathname();
-  const items: NavItem[] = demo
-    ? [...APP_ITEMS.slice(0, 3), { id: "signup", label: "Sign up", href: demo.signupHref, icon: UserPlus }]
-    : APP_ITEMS;
-  const active = demo ? demo.active : navForPath(pathname);
-  const home = demo ? null : "/app";
+  const routes = useRoutes();
+  const active = demo ? demo.view : navForPath(pathname);
+  const immersive = active === "new";
+  const nav = demo ? SIDE_NAV.filter((n) => n.id !== "settings") : SIDE_NAV;
 
-  function item(it: NavItem, variant: "side" | "tab") {
-    const isActive = active === it.id;
-    const Icon = it.icon;
-    const content =
-      variant === "side" ? (
-        <>
-          <Icon size={20} aria-hidden className={isActive ? "text-accent-strong" : ""} />
-          {it.label === "New" ? "New quote" : it.label}
-        </>
-      ) : it.id === "new" ? (
-        <>
-          <span className="flex h-9 w-9 items-center justify-center rounded-pill bg-accent text-ink shadow-card">
-            <Icon size={22} strokeWidth={2.5} aria-hidden />
-          </span>
-          <span className="sr-only">New quote</span>
-        </>
-      ) : (
-        <>
-          <Icon size={22} aria-hidden strokeWidth={isActive ? 2.4 : 2} />
-          <span className="text-[11px] leading-none">{it.label}</span>
-        </>
-      );
-    const className =
-      variant === "side"
-        ? `flex min-h-11 items-center gap-3 rounded-md px-3 text-[15px] font-semibold transition-colors ${
-            isActive ? "bg-accent-soft text-ink" : "text-ink-soft hover:bg-ink/5 hover:text-ink"
-          }`
-        : `flex min-h-14 flex-col items-center justify-center gap-1 font-semibold transition-colors ${
-            isActive ? "text-ink" : "text-ink-soft hover:text-ink"
-          }`;
-    const aria = isActive ? ({ "aria-current": "page" } as const) : {};
-
-    // In the demo, the three app tabs switch views in place; Sign up is a real link.
-    if (demo && it.id !== "signup") {
-      return (
-        <button key={it.id} type="button" className={className} onClick={() => demo.onSelect(it.id)} {...aria}>
-          {content}
-        </button>
-      );
-    }
-    return (
-      <Link key={it.id} href={it.href} className={className} {...aria}>
-        {content}
-      </Link>
-    );
-  }
+  const target = (view: AppView) => ({ href: routes.href(view), onSelect: routes.go ? () => routes.go!(view) : undefined });
 
   return (
     <div className="flex min-h-dvh flex-col lg:flex-row">
-      <aside className="no-print hidden border-r border-line bg-surface lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:px-3 lg:py-5">
-        <div className="px-3">
-          <Logo href={home} />
+      <aside className="no-print hidden bg-mist lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[236px] lg:shrink-0 lg:flex-col lg:gap-[26px] lg:px-4 lg:py-[22px]">
+        <div className="px-1.5">
+          <Logo href={routes.go ? null : "/app"} size="sm" />
         </div>
-        <nav className="mt-6 flex flex-col gap-1" aria-label="Main">
-          {items.map((it) => item(it, "side"))}
+        <nav className="flex flex-col gap-1" aria-label="Main">
+          {nav.map(({ id, label, icon: Icon }) => {
+            const on = active === id;
+            return (
+              <RouteLink
+                key={id}
+                to={id}
+                aria-current={on ? "page" : undefined}
+                className={`flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-base transition-colors ${
+                  on ? "bg-tint font-bold text-pine" : "font-medium text-ink hover:bg-surface/70"
+                }`}
+              >
+                <Icon size={20} aria-hidden />
+                {label}
+              </RouteLink>
+            );
+          })}
+          {demo && (
+            <a href={demo.signupHref} className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-base font-medium text-ink hover:bg-surface/70">
+              <UserPlus size={20} aria-hidden /> Sign up free
+            </a>
+          )}
         </nav>
+        {sidebarMeter}
         <div className="mt-auto flex flex-col gap-1">
-          {sidebarFooter}
-          <Link href="/support" className="flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-ink/5 hover:text-ink">
+          <Link href="/support" className="flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-secondary font-medium text-sub hover:bg-surface/70 hover:text-ink">
             <LifeBuoy size={18} aria-hidden /> Help and support
           </Link>
+          {sidebarFooter}
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         {banner}
-        <header className="no-print sticky top-0 z-20 border-b border-line bg-paper/95 backdrop-blur lg:hidden">
-          <div className="flex h-14 items-center justify-between gap-2 px-4">
-            <Logo href={home} />
-            <Link href="/support" className="btn btn-ghost -mr-2 px-3" aria-label="Help and support">
-              <LifeBuoy size={20} aria-hidden />
-              <span className="text-sm">Help</span>
-            </Link>
-          </div>
-        </header>
-        {/* Bottom padding keeps content clear of the tab bar (64px + the phone's safe area). */}
-        <div className="flex-1 pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</div>
+        {!immersive && (
+          <header className="no-print flex h-16 items-center gap-3 px-5 lg:hidden">
+            <RouteLink to="home" className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5" aria-label={`${businessName || "SlotLock SG"}, home`}>
+              <Mark size={30} />
+              <span className="truncate text-base font-bold">{businessName || "SlotLock SG"}</span>
+            </RouteLink>
+            {!demo && <RoundIconButton label="Settings" icon={Settings} href="/app/settings" size={40} />}
+          </header>
+        )}
+        <div className={`flex-1 ${immersive ? "" : "pb-[calc(6.5rem+env(safe-area-inset-bottom))]"} lg:pb-0`}>{children}</div>
       </div>
 
-      <nav
-        className="no-print fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
-        aria-label="Main"
-      >
-        {items.map((it) => item(it, "tab"))}
-      </nav>
+      {!immersive && <TabBar active={tabForView(active)} targets={{ home: target("home"), new: target("new"), money: target("money") }} />}
     </div>
   );
 }
 
-/** Standard page width and padding inside the shell. */
+/** Standard page width and padding inside the shell: 20px sides on phones. */
 export function AppPage({ children, wide = false, className = "" }: { children: React.ReactNode; wide?: boolean; className?: string }) {
-  return <main className={`mx-auto w-full px-4 py-5 lg:px-8 lg:py-8 ${wide ? "max-w-5xl" : "max-w-3xl"} ${className}`}>{children}</main>;
+  return <main className={`mx-auto w-full px-5 pt-2 pb-8 lg:px-10 lg:pt-8 lg:pb-12 ${wide ? "max-w-[1180px]" : "max-w-3xl"} ${className}`}>{children}</main>;
 }
 
-/** Page title row: title, optional subtitle, optional action on the right. */
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: React.ReactNode; action?: React.ReactNode }) {
+/** Screen title (28/700), optional back button on phones, subtitle and a right-hand action. */
+export function PageHeader({
+  title,
+  subtitle,
+  action,
+  back,
+}: {
+  title: string;
+  subtitle?: React.ReactNode;
+  action?: React.ReactNode;
+  /** Shows a round back button above the title on phones. */
+  back?: AppView;
+}) {
   return (
-    <div className="mb-5 flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h1 className="font-display text-title font-extrabold tracking-tight text-ink">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>}
+    <div className="mb-6 flex flex-col gap-4">
+      {back && (
+        <RouteLink to={back} aria-label="Back" className="flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-tint lg:hidden">
+          <ChevronLeft size={20} strokeWidth={2.2} aria-hidden />
+        </RouteLink>
+      )}
+      <div className="flex items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-title font-bold">{title}</h1>
+          {subtitle && <p className="mt-1 text-secondary text-sub">{subtitle}</p>}
+        </div>
+        {action}
       </div>
-      {action}
     </div>
   );
 }

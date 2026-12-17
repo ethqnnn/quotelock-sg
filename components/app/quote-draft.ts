@@ -1,0 +1,256 @@
+"use client";
+
+import { useState } from "react";
+import { hasBusinessBasics, type BusinessBasics } from "@/lib/business";
+import type { DashboardActions } from "@/lib/dashboard-types";
+import { centsToInputString, parseDollarsToCents } from "@/lib/money";
+import { isValidSgPhone } from "@/lib/phone";
+import { depositForPercent, jobText, totalForUnits, type ServicePreset } from "@/lib/presets";
+import { slotLabel, type Slot } from "@/lib/slots";
+import type { Quote } from "@/lib/types";
+import type { FieldErrors } from "@/lib/validation";
+import { quoteMessage, waLink } from "@/lib/whatsapp";
+
+export interface DraftService {
+  name: string;
+  /** Price per unit in cents; 0 means "your price", typed per quote. */
+  priceCents: number;
+  /** "Something else": a one-off item for this quote only (Step E adds saving it to the list). */
+  oneOff?: boolean;
+}
+
+export interface SentQuote {
+  url: string;
+  name: string;
+  depositCents: number;
+}
+
+/** Which step of the new-quote flow owns each field, so a server error sends the contractor back there. */
+export const FIELD_STEP: Record<string, number> = {
+  customer_name: 1,
+  customer_phone: 1,
+  service_scope: 2,
+  total: 2,
+  proposed_slot: 3,
+  deposit: 4,
+};
+
+export interface QuoteDraftOptions {
+  actions: DashboardActions;
+  companyName: string;
+  presets: ServicePreset[];
+  depositPercent: number;
+  needsBusiness: boolean;
+  linkBase: string;
+  initialSlot?: Slot | null;
+  limitReached?: boolean;
+  onCreated?: (q: Quote) => void;
+}
+
+/**
+ * Everything a quote being written needs, shared by the four-step flow (phones, /app/new) and the
+ * desktop Quick quote panel: fields, the totals and deposit, the message preview, and sending.
+ */
+export function useQuoteDraft(o: QuoteDraftOptions) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [oneOff, setOneOff] = useState<DraftService | null>(null);
+  const [serviceIndex, setServiceIndex] = useState<number | null>(null);
+  const [units, setUnits] = useState(1);
+  const [ownPrice, setOwnPrice] = useState("");
+  const [slot, setSlot] = useState<Slot | null>(o.initialSlot ?? null);
+  const [percent, setPercent] = useState(o.depositPercent);
+  const [pending, setPending] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [sent, setSent] = useState<SentQuote | null>(null);
+  const [limitReached, setLimitReached] = useState(Boolean(o.limitReached));
+  const [needsBusiness, setNeedsBusiness] = useState(o.needsBusiness);
+  const [businessSheet, setBusinessSheet] = useState(false);
+  const [bizName, setBizName] = useState(o.companyName);
+
+  const services: DraftService[] = [...o.presets.map((p) => ({ name: p.name, priceCents: p.price_cents })), ...(oneOff ? [oneOff] : [])];
+  const service = serviceIndex !== null ? (services[serviceIndex] ?? null) : null;
+  /** "Your price" services are priced per quote and always one unit. */
+  const ownPriced = Boolean(service && service.priceCents === 0);
+  const unitCount = ownPriced ? 1 : units;
+  const unitCents = service ? (ownPriced ? parseDollarsToCents(ownPrice) : service.priceCents) : null;
+  const totalCents = totalForUnits(unitCents, unitCount);
+  const depositCents = totalCents ? depositForPercent(totalCents, percent) : 0;
+  const job = service ? jobText(service.name, unitCount) : "";
+  const slotText = slot ? slotLabel(slot) : "";
+
+  function preview(link: string): string {
+    return quoteMessage({
+      customerName: name.trim() || "there",
+      companyName: bizName || "your business",
+      job: job || "Your job",
+      slot: slotText || "to be agreed",
+      totalCents: totalCents ?? 0,
+      depositCents,
+      link,
+    });
+  }
+
+  /** A past customer: their details are already valid, so no check is needed. */
+  function pickCustomer(customerName: string, customerPhone: string) {
+    setName(customerName);
+    setPhone(customerPhone);
+    setErrors({});
+  }
+
+  function pickService(i: number) {
+    if (i !== serviceIndex) setUnits(1);
+    setServiceIndex(i);
+    setErrors((e) => ({ ...e, service_scope: "", total: "" }));
+  }
+
+  function addOneOff(s: DraftService) {
+    setOneOff({ ...s, oneOff: true });
+    setServiceIndex(o.presets.length);
+    setUnits(1);
+  }
+
+  /** Client-side checks for one step (or all three); returns true when it can be left. */
+  function check(step: 1 | 2 | 3 | "all"): boolean {
+    const e: FieldErrors = {};
+    if (step === 1 || step === "all") {
+      if (!name.trim()) e.customer_name = "Enter the customer's name.";
+      if (!isValidSgPhone(phone.replace(/\D/g, ""))) e.customer_phone = "Enter an 8-digit SG number starting with 3, 6, 8 or 9.";
+    }
+    if (step === 2 || step === "all") {
+      if (!service) e.service_scope = "Pick a job.";
+      else if (!totalCents) e.total = ownPriced ? "Enter your price, e.g. 120 or 120.50." : "This service has no price. Pick another or set a price.";
+    }
+    if ((step === 3 || step === "all") && !slot) e.proposed_slot = "Pick a day and a time.";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  }
+
+  function reset() {
+    setName("");
+    setPhone("");
+    setOneOff(null);
+    setServiceIndex(null);
+    setUnits(1);
+    setOwnPrice("");
+    setSlot(null);
+    setPercent(o.depositPercent);
+    setErrors({});
+    setMessage(null);
+  }
+
+  /**
+   * Save the quote, then open WhatsApp with the message. Without business details yet, opens the
+   * one-time business sheet first; `afterSheet` skips that check once the sheet has saved.
+   */
+  async function send(company = bizName, afterSheet = false): Promise<{ ok: boolean; errors?: FieldErrors }> {
+    if (pending) return { ok: false };
+    if (needsBusiness && !afterSheet) {
+      setBusinessSheet(true);
+      return { ok: false };
+    }
+    setPending(true);
+    setErrors({});
+    setMessage(null);
+    try {
+      const res = await o.actions.createQuote({
+        customer_name: name,
+        customer_phone: phone,
+        service_scope: job,
+        proposed_slot: slotText,
+        slot_date: slot?.date,
+        slot_window: slot?.window,
+        // A missing price goes through as typed, so the server's own error shows on the field.
+        total: totalCents ? centsToInputString(totalCents) : ownPrice,
+        deposit: centsToInputString(depositCents),
+      });
+      if (!res.ok) {
+        if (res.needsBusiness) {
+          setNeedsBusiness(true);
+          setBusinessSheet(true);
+        } else if (res.limitReached) setLimitReached(true);
+        else {
+          setErrors(res.errors ?? {});
+          setMessage(res.message ?? (res.errors ? "Please fix the highlighted fields." : null));
+        }
+        return { ok: false, errors: res.errors };
+      }
+      const q = res.quote;
+      const url = waLink(
+        q.customer_phone,
+        quoteMessage({
+          customerName: q.customer_name,
+          companyName: company,
+          job: q.service_scope,
+          slot: q.proposed_slot,
+          totalCents: q.total_cents,
+          depositCents: q.deposit_cents,
+          link: `${o.linkBase}${q.id}`,
+        }),
+      );
+      o.onCreated?.(q);
+      setSent({ url, name: q.customer_name, depositCents: q.deposit_cents });
+      reset();
+      const w = window.open(url, "_blank");
+      if (w) w.opener = null;
+      return { ok: true };
+    } catch {
+      setMessage("Could not reach the server. Check your connection and try again.");
+      return { ok: false };
+    } finally {
+      setPending(false);
+    }
+  }
+
+  /** The one-time business sheet saved: remember the details and send straight away. */
+  function businessSaved(saved: BusinessBasics) {
+    setBizName(saved.company_name);
+    setNeedsBusiness(!hasBusinessBasics(saved));
+    setBusinessSheet(false);
+    void send(saved.company_name, true);
+  }
+
+  return {
+    name,
+    setName,
+    phone,
+    setPhone,
+    services,
+    serviceIndex,
+    service,
+    pickService,
+    pickCustomer,
+    addOneOff,
+    ownPriced,
+    ownPrice,
+    setOwnPrice,
+    units: unitCount,
+    setUnits,
+    slot,
+    setSlot,
+    percent,
+    setPercent,
+    unitCents,
+    totalCents,
+    depositCents,
+    job,
+    slotText,
+    preview,
+    check,
+    errors,
+    setErrors,
+    message,
+    pending,
+    sent,
+    setSent,
+    limitReached,
+    businessSheet,
+    setBusinessSheet,
+    bizName,
+    businessSaved,
+    send,
+  };
+}
+
+export type QuoteDraft = ReturnType<typeof useQuoteDraft>;
