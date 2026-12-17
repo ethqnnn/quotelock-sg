@@ -13,7 +13,7 @@
  *  4. Creates a quote by calling the real createQuoteAction server action over HTTP as A.
  *  5. Opens /q/<id> and the invoice with NO cookies (signed-out visitor, like a homeowner's phone),
  *     checks the content, and checks no private fields (owner id, email) leak into the page.
- *  6. Taps "I Have PayNow'd" via the real customerQuoteAction (signed out) and checks the status,
+ *  6. Taps "I've paid" via the real customerQuoteAction (signed out) and checks the status,
  *     then tries a forbidden customer action and checks it is refused.
  *  7. Checks RLS on the live database: B and anonymous clients cannot read A's quote.
  *  8. Stage 3: the /try demo works signed out without touching the database, demo opens are tracked
@@ -201,10 +201,12 @@ try {
   check(Boolean(forbidden), "A cannot give themselves a paid plan (column grant)", "update unexpectedly succeeded");
 
   step("4. Create a quote with the real createQuoteAction");
+  // A weekday a week from now (Singapore date), as the new-quote screen would send it.
+  const slotDate = new Date(Date.now() + 8 * 3600_000 + 7 * 86_400_000).toISOString().slice(0, 10);
   const created1 = await callAction(
     "/app",
     "createQuoteAction",
-    [{ customer_name: "Mrs Smoke Tan", customer_phone: "9123 4567", service_scope: "Aircon Chemical Wash", proposed_slot: "Sat, 10:00 AM - 12:00 PM", total: "180", deposit: "30" }],
+    [{ customer_name: "Mrs Smoke Tan", customer_phone: "9123 4567", service_scope: "Aircon Chemical Wash", slot_date: slotDate, slot_window: "am", total: "180", deposit: "30" }],
     jarA,
   );
   const quote = created1.value?.quote;
@@ -214,6 +216,9 @@ try {
   check(/^[A-Za-z0-9]{16}$/.test(quote.id), `quote id is 16 random chars (${quote.id})`);
   check(quote.invoice_number === "INV-00001" && quote.status === "pending" && quote.total_cents === 18000 && quote.deposit_cents === 3000, "invoice number, status and cents are right", JSON.stringify(quote));
   check(quote.customer_phone === "6591234567", "phone stored as 65XXXXXXXX");
+  check(quote.slot_date === slotDate && quote.slot_window === "am" && /9am/i.test(quote.proposed_slot ?? ""), "structured slot saved (migration 0005) and its label built on the server", JSON.stringify({ d: quote.slot_date, w: quote.slot_window, p: quote.proposed_slot }));
+  const badSlot = await callAction("/app", "createQuoteAction", [{ customer_name: "X", customer_phone: "91234567", service_scope: "x", slot_date: slotDate, slot_window: "night", total: "10", deposit: "0" }], jarA);
+  check(badSlot.value?.ok === false && badSlot.value?.errors?.proposed_slot, "an unknown time window is rejected", JSON.stringify(badSlot.value));
   const bad = await callAction("/app", "createQuoteAction", [{ customer_name: "", customer_phone: "123", service_scope: "", proposed_slot: "", total: "abc", deposit: "30" }], jarA);
   check(bad.value?.ok === false && bad.value?.errors?.customer_phone, "invalid quote is rejected with field errors", JSON.stringify(bad.value));
   const anonCreate = await callAction("/app", "createQuoteAction", [{ customer_name: "X", customer_phone: "91234567", service_scope: "x", proposed_slot: "x", total: "10", deposit: "0" }]);
@@ -221,15 +226,16 @@ try {
 
   step("5. Open the quote page as a signed-out visitor");
   const page = await get(`/q/${quote.id}`);
-  const html = await page.text();
+  // React separates adjacent text and values with <!-- --> in server HTML; drop those before matching.
+  const html = (await page.text()).replaceAll("<!-- -->", "");
   check(page.status === 200, `/q/${quote.id} returns 200`);
-  for (const s of ["Smoke Test Aircon Pte Ltd", "Mrs Smoke Tan", "Aircon Chemical Wash", "S$180.00", "S$30.00", "I Have PayNow", "UEN provided by merchant", "Copy PayNow ID", "Powered by SlotLock SG"]) {
+  for (const s of ["Smoke Test Aircon Pte Ltd", "Mrs Smoke Tan", "Aircon Chemical Wash", "S$30", "S$150", "Pay the deposit to lock this slot", "I've paid S$30", "UEN 202234567K", "Copy PayNow number", "INV-00001", "Powered by SlotLock SG"]) {
     check(html.includes(s) || html.includes(s.replace("'", "&#x27;")), `page shows "${s}"`);
   }
   check(html.includes("<svg") && html.includes("PayNow QR"), "PayNow QR is rendered");
   check(!html.includes(A.id), "owner id does not appear in the page");
   check(!html.includes(A.email), "owner email does not appear in the page");
-  check(!html.includes("Verified with ACRA"), "no verified badge for an unverified UEN");
+  check(!html.includes("Registered business in Singapore"), "no registered-business badge for an unverified UEN");
   const inv = await get(`/q/${quote.id}/invoice`);
   const invHtml = await inv.text();
   check(inv.status === 200 && invHtml.includes("INV-00001") && invHtml.includes(">Invoice<"), "invoice page renders as plain Invoice (not GST-registered)");
@@ -237,7 +243,7 @@ try {
   const missing = await get("/q/ThisIdDoesNotExist1");
   check((await missing.text()).includes("Quote not found"), "unknown quote id shows Quote not found");
 
-  step("6. Customer taps \"I Have PayNow'd\" (signed out)");
+  step("6. Customer taps \"I've paid\" (signed out)");
   const claim = await callAction(`/q/${quote.id}`, "customerQuoteAction", [quote.id, "customer_claim_deposit"]);
   check(claim.value?.ok === true && claim.value.view?.quote?.status === "deposit_claimed", "status is now deposit_claimed", JSON.stringify(claim.value ?? claim.raw));
   check(claim.value && !JSON.stringify(claim.value).includes(A.id), "action response does not leak owner id");
