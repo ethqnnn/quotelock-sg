@@ -194,7 +194,7 @@ function CopyRow({ label, value, copy, what }: { label: string; value: string; c
   return (
     <div className="flex w-full items-center justify-between gap-2 rounded-btn bg-surface py-1 pr-1 pl-3.5">
       <span className="min-w-0 text-base">
-        <span className="text-sub">{label}</span> <b className="inline-block font-bold tracking-[0.04em] whitespace-nowrap">{value}</b>
+        <span className="text-sub">{label}</span> <b className="inline-block font-bold whitespace-nowrap tabular-nums">{value}</b>
       </span>
       <button type="button" onClick={onCopy} className="btn btn-tonal min-h-11 shrink-0 px-3.5 text-secondary" aria-label={t.customer.copyWhat(what)}>
         {copied ? <Check size={18} aria-hidden /> : <Copy size={18} aria-hidden />}

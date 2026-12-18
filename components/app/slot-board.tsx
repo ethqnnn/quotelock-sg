@@ -78,7 +78,7 @@ export function SlotBoard({
 
   if (layout === "rows") {
     return (
-      <div role="group" aria-label={label} className="flex flex-col gap-1.5">
+      <div role="group" aria-label={label} className="flex flex-col gap-1.5 tabular-nums">
         <div className="grid grid-cols-[58px_repeat(3,minmax(0,1fr))] gap-1.5" aria-hidden>
           <span />
           {SLOT_WINDOWS.map((w) => (
@@ -103,7 +103,7 @@ export function SlotBoard({
   const cols = { gridTemplateColumns: `120px repeat(${days.length}, minmax(0, 1fr))` };
   return (
     <div className="overflow-x-auto">
-      <div role="group" aria-label={label} className="flex min-w-[560px] flex-col gap-1.5">
+      <div role="group" aria-label={label} className="flex min-w-[560px] flex-col gap-1.5 tabular-nums">
         <div className="grid gap-1.5" style={cols} aria-hidden>
           <span />
           {days.map((date) => (

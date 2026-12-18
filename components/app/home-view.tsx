@@ -107,7 +107,7 @@ export function HomeView({
                 <span id="owed-label" className="text-secondary text-sub">
                   {h.owed}
                 </span>
-                <span className="text-money font-bold">{formatMoney(money.owedCents)}</span>
+                <span className="text-money font-bold tabular-nums">{formatMoney(money.owedCents)}</span>
                 <span className="text-secondary text-sub">{owedSub}</span>
               </div>
               <RouteLink to="money" className={buttonClass("tonal", "min-h-11 shrink-0 px-4")}>
@@ -219,7 +219,7 @@ function Figure({ label, value, sub, last = false }: { label: string; value: str
   return (
     <div className={`flex min-w-0 flex-col gap-1 py-[18px] pr-6 ${last ? "" : "mr-6 border-r border-line"}`}>
       <span className="text-secondary text-sub">{label}</span>
-      <span className="text-figure font-bold">{value}</span>
+      <span className="text-figure font-bold tabular-nums">{value}</span>
       <span className="text-small text-sub">{sub}</span>
     </div>
   );

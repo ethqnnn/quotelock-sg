@@ -91,7 +91,7 @@ export function WarrantyCard({ card, pageUrl }: { card: CardContent; pageUrl?: s
             {card.rows.map((r) => (
               <div key={r.label} className="flex justify-between gap-4">
                 <dt>{r.label}</dt>
-                <dd className={`text-right ${r.strong ? "font-bold" : ""}`}>{r.value}</dd>
+                <dd className={`text-right tabular-nums ${r.strong ? "font-bold" : ""}`}>{r.value}</dd>
               </div>
             ))}
           </dl>

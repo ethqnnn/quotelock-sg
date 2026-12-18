@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { DeviceI18n } from "@/components/i18n/demo-i18n";
 import { LanguageSwitch } from "@/components/i18n/language-picker";
-import { useT } from "@/components/i18n/provider";
+import { useI18n } from "@/components/i18n/provider";
 import { Logo } from "@/components/ui/logo";
 import type { LoginState } from "./actions";
 import { LoginForm } from "./login-form";
@@ -28,7 +28,7 @@ export function LoginScreen(props: Props) {
 }
 
 function LoginBody({ next, prospect, referral, expired, deleted, initial }: Props) {
-  const t = useT();
+  const { lang, t } = useI18n();
   const l = t.login;
   const link = "font-bold text-pine underline-offset-2 hover:underline";
   return (
@@ -70,7 +70,7 @@ function LoginBody({ next, prospect, referral, expired, deleted, initial }: Prop
             {l.getHelp}
           </Link>
         </p>
-        <p className="text-small">{l.englishNote}</p>
+        {lang !== "en" && <p className="text-small">{l.englishNote}</p>}
       </div>
     </main>
   );

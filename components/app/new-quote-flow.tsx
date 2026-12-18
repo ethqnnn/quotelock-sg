@@ -172,7 +172,7 @@ export function NewQuoteFlow({
         {step === 2 && (
           <div className="flex items-end justify-between gap-3">
             <span className="min-w-0 truncate text-secondary text-sub">{draft.job || n.pickJob}</span>
-            <span className="text-[26px] leading-none font-bold">{draft.totalCents ? formatMoney(draft.totalCents) : "S$0"}</span>
+            <span className="text-[26px] leading-none font-bold tabular-nums">{draft.totalCents ? formatMoney(draft.totalCents) : "S$0"}</span>
           </div>
         )}
         {step === 3 && <p className={`truncate text-base ${draft.slot ? "font-bold" : "text-sub"}`}>{draft.slotText || n.pickOpenSlot}</p>}

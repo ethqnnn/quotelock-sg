@@ -226,7 +226,7 @@ export function QuoteItem({
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="flex items-baseline justify-between gap-3">
             <span className="truncate text-[18px] font-bold">{q.customer_name}</span>
-            <span className="shrink-0 text-body font-bold">{formatMoney(amount)}</span>
+            <span className="shrink-0 text-body font-bold tabular-nums">{formatMoney(amount)}</span>
           </p>
           {returning && (
             <span className="mt-0.5 mb-1 self-start rounded-full bg-tint px-2.5 py-0.5 text-small font-bold text-pine">{it.returning}</span>

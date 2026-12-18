@@ -78,3 +78,24 @@ describe("Phase 5 part 1: support copy matches the app", () => {
     expect(src).not.toMatch(/\b(DBS|POSB|OCBC|UOB|Citibank|HSBC|Standard Chartered|Maybank|GXS|Trust Bank)\b/);
   });
 });
+
+describe("Type fix: figures and spacing", () => {
+  it("figures are proportional by default; tabular only where numbers line up", () => {
+    const css = readFileSync("app/globals.css", "utf8");
+    expect(css).not.toMatch(/^\s*font-variant-numeric:\s*tabular-nums/m);
+    for (const f of ["components/invoice/invoice-document.tsx", "components/app/slot-board.tsx", "components/app/money-view.tsx", "components/app/home-view.tsx", "components/customer/customer-quote-view.tsx"]) {
+      expect(readFileSync(f, "utf8")).toContain("tabular-nums");
+    }
+  });
+
+  it("no positive letter-spacing on text (the logo's SG aside)", () => {
+    for (const f of ["components/customer/paynow-qr.tsx", "app/login/login-screen.tsx", "app/login/login-form.tsx", "app/support/page.tsx", "components/ui/status-screen.tsx", "components/invoice/invoice-document.tsx"]) {
+      expect(readFileSync(f, "utf8")).not.toMatch(/tracking-(wide|wider|widest|\[0\.\d+em\])/);
+    }
+  });
+
+  it("shows the English-only note only when the page is not in English", () => {
+    const src = readFileSync("app/login/login-screen.tsx", "utf8");
+    expect(src).toMatch(/lang !== "en" && <p[^>]*>\{l\.englishNote\}/);
+  });
+});

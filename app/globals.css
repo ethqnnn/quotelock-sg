@@ -33,8 +33,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  font-variant-numeric: tabular-nums;
 }
+/* Figures are proportional in running text ("10 free jobs"); add the tabular-nums class only where
+   numbers line up in columns (money rows, totals, the board, the invoice). */
 
 /* Fieldsets default to min-width: min-content, so a sideways-scrolling row would stretch the page. */
 fieldset {

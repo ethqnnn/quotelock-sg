@@ -36,12 +36,12 @@ export function MoneyView({ quotes, nowMs, companyName, linkBase }: { quotes: Qu
         <section className="grid grid-cols-2" aria-label={mt.totals}>
           <div className="flex min-w-0 flex-col gap-0.5 border-r border-line pr-4">
             <span className="text-secondary text-sub">{t.home.owed}</span>
-            <span className="text-[32px] leading-tight font-bold tracking-[-0.03em] lg:text-figure">{formatMoney(m.owedCents)}</span>
+            <span className="text-[32px] leading-tight font-bold tracking-[-0.03em] tabular-nums lg:text-figure">{formatMoney(m.owedCents)}</span>
             <span className="text-small text-sub">{t.home.customers(m.owed.length)}</span>
           </div>
           <div className="flex min-w-0 flex-col gap-0.5 pl-4">
             <span className="text-secondary text-sub">{mt.inMonth}</span>
-            <span className="text-[32px] leading-tight font-bold tracking-[-0.03em] lg:text-figure">{formatMoney(m.cameInCents)}</span>
+            <span className="text-[32px] leading-tight font-bold tracking-[-0.03em] tabular-nums lg:text-figure">{formatMoney(m.cameInCents)}</span>
             <span className="text-small text-sub">{month}</span>
           </div>
         </section>
@@ -78,7 +78,7 @@ export function MoneyView({ quotes, nowMs, companyName, linkBase }: { quotes: Qu
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <p className="flex justify-between gap-2 text-body font-bold">
                         <span className="truncate">{q.customer_name}</span>
-                        <span className="shrink-0">{formatMoney(balanceCents(q.total_cents, q.deposit_cents))}</span>
+                        <span className="shrink-0 tabular-nums">{formatMoney(balanceCents(q.total_cents, q.deposit_cents))}</span>
                       </p>
                       <p className="truncate text-secondary text-sub">{q.service_scope}</p>
                       <p className={`text-secondary font-bold ${TONE_CLASS[line.tone]}`}>{line.text}</p>
@@ -111,7 +111,7 @@ export function MoneyView({ quotes, nowMs, companyName, linkBase }: { quotes: Qu
                     </span>
                     <span className="block text-small text-sub">{when(c.at, now, mt, lang)}</span>
                   </span>
-                  <span className="shrink-0 text-body font-bold text-pine">+{formatMoney(c.cents)}</span>
+                  <span className="shrink-0 text-body font-bold text-pine tabular-nums">+{formatMoney(c.cents)}</span>
                 </li>
               ))}
             </ul>

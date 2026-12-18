@@ -46,7 +46,7 @@ function Rows({ rows }: { rows: { label: string; value: string; strong?: boolean
       {rows.map((r) => (
         <div key={r.label} className={`flex justify-between gap-4 ${r.muted ? "text-sub" : ""}`}>
           <dt>{r.label}</dt>
-          <dd className={`text-right ${r.strong ? "font-bold" : ""}`}>{r.value}</dd>
+          <dd className={`text-right tabular-nums ${r.strong ? "font-bold" : ""}`}>{r.value}</dd>
         </div>
       ))}
     </dl>

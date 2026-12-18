@@ -138,11 +138,11 @@ export function QuickQuote({ draft, upgradeHref }: { draft: QuoteDraft; upgradeH
         {e.proposed_slot && <p className="field-error mt-0">{e.proposed_slot}</p>}
         <div className="flex justify-between gap-3">
           <dt className="text-sub">{k.total}</dt>
-          <dd className="font-bold">{draft.totalCents ? formatMoney(draft.totalCents) : "S$0"}</dd>
+          <dd className="font-bold tabular-nums">{draft.totalCents ? formatMoney(draft.totalCents) : "S$0"}</dd>
         </div>
         <div className="flex justify-between gap-3">
           <dt className="text-sub">{draft.percent > 0 ? t.newq.rowDepositPct(draft.percent) : t.newq.rowDeposit}</dt>
-          <dd className="font-bold">{draft.depositCents > 0 ? formatMoney(draft.depositCents) : t.common.none}</dd>
+          <dd className="font-bold tabular-nums">{draft.depositCents > 0 ? formatMoney(draft.depositCents) : t.common.none}</dd>
         </div>
       </dl>
 

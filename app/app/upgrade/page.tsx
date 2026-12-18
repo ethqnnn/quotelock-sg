@@ -38,7 +38,7 @@ export default async function UpgradePage({ searchParams }: PageProps<"/app/upgr
           <form action="/api/billing/checkout" method="post" className="flex flex-col rounded-panel bg-mist p-5">
             <input type="hidden" name="plan" value="monthly" />
             <h2 className="text-section font-bold">{t.monthly}</h2>
-            <p className="mt-1 text-figure font-bold">
+            <p className="mt-1 text-figure font-bold tabular-nums">
               S$39<span className="text-base font-medium text-sub">{t.perMonth}</span>
             </p>
             <ul className="my-4 flex-1 space-y-2 text-secondary">
@@ -57,7 +57,7 @@ export default async function UpgradePage({ searchParams }: PageProps<"/app/upgr
             <h2 className="text-section font-bold">
               {t.annual} <span className="ml-1 rounded-full bg-tint px-2 py-0.5 text-small text-pine">{t.twoFree}</span>
             </h2>
-            <p className="mt-1 text-figure font-bold">
+            <p className="mt-1 text-figure font-bold tabular-nums">
               S$390<span className="text-base font-medium text-sub">{t.perYear}</span>
             </p>
             <ul className="my-4 flex-1 space-y-2 text-secondary">
