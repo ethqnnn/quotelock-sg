@@ -1,7 +1,7 @@
 import "server-only";
 
 import Stripe from "stripe";
-import { serverEnv } from "./env";
+import { serverEnv } from "./server-env";
 
 let stripe: Stripe | null = null;
 

@@ -1,8 +1,12 @@
 import "server-only";
 
 import { lookupUen, type UenLookup } from "@/lib/acra";
-import { serverEnv } from "@/lib/env";
+import { serverEnv } from "@/lib/server-env";
 import { createAdminClient } from "./client";
+import { rateLimitKey } from "./rate-limit";
+
+/** ACRA lookups per account per hour (Phase 7): saving Settings over and over cannot burn the API quota. */
+export const UEN_CHECKS_PER_HOUR = 10;
 
 /**
  * Verify a contractor's UEN with ACRA and store the result. uen_verified is not writable by
@@ -11,6 +15,9 @@ import { createAdminClient } from "./client";
  * Never throws: verification failure must not block saving a profile.
  */
 export async function verifyAndStoreUen(userId: string, uen: string): Promise<UenLookup> {
+  if (!(await rateLimitKey(`uen-check:${userId}`, UEN_CHECKS_PER_HOUR, 3600))) {
+    return { status: "unknown", reason: "rate_limited" };
+  }
   const result = await lookupUen(uen, { apiKey: serverEnv.dataGovApiKey() });
   if (result.status === "unknown") {
     console.warn("UEN lookup unavailable", result.reason);

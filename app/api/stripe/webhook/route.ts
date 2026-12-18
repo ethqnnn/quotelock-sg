@@ -4,7 +4,7 @@ import { sendPaymentFailed } from "@/lib/db/account-emails";
 import { syncCustomerSubscription } from "@/lib/db/billing";
 import { logEvent } from "@/lib/db/events";
 import { creditReferrerIfDue } from "@/lib/db/referrals";
-import { serverEnv } from "@/lib/env";
+import { serverEnv } from "@/lib/server-env";
 import { getStripe } from "@/lib/stripe";
 
 const HANDLED = new Set([

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { serverEnv } from "./env";
+import { serverEnv } from "./server-env";
 import { classifyResendResponse, type SendResult } from "./send-result";
 
 export type { SendResult };

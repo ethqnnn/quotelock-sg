@@ -1,13 +1,18 @@
 /**
- * Row Level Security tests. Runs the real migration in an in-process Postgres (PGlite) with a
- * minimal stand-in for Supabase's auth schema and roles, then acts as different users.
+ * Row Level Security tests. Runs every real migration, in order, in an in-process Postgres (PGlite)
+ * with a minimal stand-in for Supabase's auth and storage schemas and roles, then acts as
+ * different users the way a contractor's own login would against the Supabase API.
  */
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const MIGRATION = readFileSync(join(__dirname, "..", "supabase", "migrations", "0001_init.sql"), "utf8");
+const MIGRATIONS_DIR = join(__dirname, "..", "supabase", "migrations");
+const MIGRATIONS = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith(".sql"))
+  .sort()
+  .map((f) => ({ name: f, sql: readFileSync(join(MIGRATIONS_DIR, f), "utf8") }));
 
 const ALICE = "11111111-1111-1111-1111-111111111111";
 const BOB = "22222222-2222-2222-2222-222222222222";
@@ -18,10 +23,12 @@ const SUPABASE_SHIM = `
   create role authenticated nologin;
   create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key, email text);
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
   $$;
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
   grant usage on schema public, auth to anon, authenticated, service_role;
   grant execute on function auth.uid() to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
@@ -52,7 +59,7 @@ async function insertQuote(id: string, owner?: string) {
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_SHIM);
-  await db.exec(MIGRATION);
+  for (const m of MIGRATIONS) await db.exec(m.sql);
   await db.exec(`
     insert into auth.users (id, email) values ('${ALICE}', 'alice@example.com'), ('${BOB}', 'bob@example.com');
     grant select, insert, update, delete on all tables in schema public to service_role;
@@ -67,7 +74,8 @@ beforeEach(async () => {
   await asSuper();
   await db.exec(`
     delete from public.quotes;
-    update public.profiles set free_jobs_used = 0, next_invoice_no = 1, subscription_status = 'free', past_due_since = null;
+    update public.profiles set free_jobs_used = 0, next_invoice_no = 1, subscription_status = 'free', past_due_since = null,
+      ui_language = 'en', default_warranty_days = 90;
   `);
 });
 
@@ -214,5 +222,178 @@ describe("admin-only tables", () => {
     expect(await hit()).toBe(true);
     expect(await hit()).toBe(true);
     expect(await hit()).toBe(false);
+  });
+});
+
+describe("migrations", () => {
+  it("runs all of them, in order", () => {
+    expect(MIGRATIONS.map((m) => m.name.slice(0, 4))).toEqual(["0001", "0002", "0003", "0004", "0005", "0006", "0007", "0008", "0009"]);
+  });
+
+  it("the screenshot bucket is private", async () => {
+    await asSuper();
+    const r = await db.query<{ public: boolean }>(`select public from storage.buckets where id = 'payment-proofs'`);
+    expect(r.rows).toEqual([{ public: false }]);
+  });
+});
+
+describe("free plan and paid plan, enforced by the database (a contractor's own login, direct API)", () => {
+  const count = async () => {
+    await asSuper();
+    return (await db.query<{ n: number }>(`select free_jobs_used as n from public.profiles where id = $1`, [ALICE])).rows[0].n;
+  };
+
+  it("cannot create an 11th quote on the free plan, even in one statement", async () => {
+    await asUser(ALICE);
+    const values = Array.from({ length: 11 }, (_, i) => `('aliceBatchJob${String(i).padStart(3, "0")}', 'Mrs Tan', '6591234567', 'Wash', 'Sat', 1000, 0)`);
+    await expect(
+      db.query(`insert into public.quotes (id, customer_name, customer_phone, service_scope, proposed_slot, total_cents, deposit_cents) values ${values.join(",")}`),
+    ).rejects.toThrow(/FREE_LIMIT_REACHED/);
+    // The whole statement is rolled back: nothing saved, nothing counted.
+    expect(await count()).toBe(0);
+    await asUser(ALICE);
+    expect((await db.query(`select id from public.quotes`)).rows).toEqual([]);
+  });
+
+  it("cannot reset the free-job count or any billing field", async () => {
+    await asUser(ALICE);
+    for (let i = 0; i < 10; i++) await insertQuote(`aliceResetJob${String(i).padStart(3, "0")}`);
+    const denied = [
+      `free_jobs_used = 0`,
+      `next_invoice_no = 1`,
+      `subscription_status = 'active'`,
+      `subscription_status = 'trialing'`,
+      `past_due_since = now()`,
+      `subscription_plan = 'yearly'`,
+      `stripe_customer_id = 'cus_x'`,
+      `stripe_subscription_id = 'sub_x'`,
+      `referral_credited = true`,
+      `referred_by = '${BOB}'`,
+      `last_digest_on = '2020-01-01'`,
+      `id = '${BOB}'`,
+    ];
+    for (const set of denied) {
+      await expect(db.query(`update public.profiles set ${set} where id = $1`, [ALICE])).rejects.toThrow(/permission denied/);
+    }
+    // No second profile row, no deleting jobs.
+    await expect(db.query(`insert into public.profiles (id) values ('${ALICE}')`)).rejects.toThrow(/permission denied/);
+    await expect(db.query(`delete from public.profiles where id = $1`, [ALICE])).rejects.toThrow(/permission denied/);
+    await expect(db.query(`delete from public.quotes`)).rejects.toThrow(/permission denied/);
+    // The trigger cannot be called by hand.
+    await expect(db.query(`select public.quotes_before_insert()`)).rejects.toThrow();
+    expect(await count()).toBe(10);
+    await asUser(ALICE);
+    await expect(insertQuote("aliceResetJob010")).rejects.toThrow(/FREE_LIMIT_REACHED/);
+  });
+
+  it("a quote cannot claim a status, date or invoice number that skips the count", async () => {
+    await asUser(ALICE);
+    for (const col of ["status", "invoice_number", "created_at", "sent_at", "hold_until", "warranty_days", "proof_count"]) {
+      await expect(
+        db.query(
+          `insert into public.quotes (id, customer_name, customer_phone, service_scope, proposed_slot, total_cents, deposit_cents, ${col})
+           values ('aliceSkipJob0001', 'X', '6591234567', 'Wash', 'Sat', 1000, 0, ${col === "warranty_days" || col === "proof_count" ? "0" : "null"})`,
+        ),
+      ).rejects.toThrow(/permission denied/);
+    }
+    expect(await count()).toBe(0);
+  });
+
+  it("only an active, trialing or recently past-due subscription lifts the limit", async () => {
+    await asUser(ALICE);
+    for (let i = 0; i < 10; i++) await insertQuote(`alicePlanJob0${String(i).padStart(3, "0")}`);
+    const cases: [string, string | null, boolean][] = [
+      ["active", null, true],
+      ["trialing", null, true],
+      ["past_due", "6 days", true],
+      ["past_due", "8 days", false],
+      // past_due with no past_due_since is not tested here: the billing sync never writes it (see
+      // tests/phase-7.test.ts) and contractors cannot. The trigger would let it through; see the
+      // Phase 7 report for the proposed SQL.
+      ["canceled", null, false],
+      ["free", null, false],
+    ];
+    let n = 0;
+    for (const [status, ago, allowed] of cases) {
+      await asSuper();
+      await db.query(
+        `update public.profiles set subscription_status = $2, past_due_since = ${ago ? `now() - interval '${ago}'` : "null"} where id = $1`,
+        [ALICE, status],
+      );
+      await asUser(ALICE);
+      const attempt = insertQuote(`alicePlanCase${String(n++).padStart(3, "0")}`);
+      if (allowed) await expect(attempt).resolves.toBeTruthy();
+      else await expect(attempt).rejects.toThrow(/FREE_LIMIT_REACHED/);
+    }
+  });
+});
+
+describe("columns and functions from migrations 0002 to 0009", () => {
+  it("a contractor can set only their own new settings columns", async () => {
+    await asUser(ALICE);
+    await db.query(`update public.profiles set deposit_percent = 30, ui_language = 'ta' where id = $1`, [ALICE]);
+    await asUser(BOB);
+    const r = await db.query(`update public.profiles set deposit_percent = 0, ui_language = 'zh' where id = $1`, [ALICE]);
+    expect(r.affectedRows).toBe(0);
+    await asSuper();
+    const p = await db.query(`select deposit_percent, ui_language from public.profiles where id = $1`, [ALICE]);
+    expect(p.rows[0]).toEqual({ deposit_percent: 30, ui_language: "ta" });
+  });
+
+  it("the database sets the hold and the warranty, whatever the app sends", async () => {
+    await asSuper();
+    await db.query(`update public.profiles set default_warranty_days = 30 where id = $1`, [ALICE]);
+    await asUser(ALICE);
+    await insertQuote("aliceTriggers001");
+    const q = await db.query<{ warranty_days: number; held_hours: number; customer_language: string }>(
+      `select warranty_days, round(extract(epoch from hold_until - now()) / 3600)::int as held_hours, customer_language
+         from public.quotes where id = 'aliceTriggers001'`,
+    );
+    expect(q.rows[0]).toEqual({ warranty_days: 30, held_hours: 24, customer_language: "en" });
+  });
+
+  it("a contractor cannot write proof, move, warranty or slot history on their own quotes", async () => {
+    await asUser(ALICE);
+    await insertQuote("aliceProtect0001");
+    for (const set of [
+      `proof_path = '${ALICE}/x.jpg'`,
+      `proof_uploaded_at = now()`,
+      `proof_count = 0`,
+      `move_count = 0`,
+      `moved_at = now()`,
+      `prev_slot_date = null`,
+      `prev_proposed_slot = 'x'`,
+      `warranty_days = 3650`,
+      `customer_language = 'zh'`,
+      `slot_date = current_date`,
+    ]) {
+      await expect(db.query(`update public.quotes set ${set} where id = 'aliceProtect0001'`)).rejects.toThrow(/permission denied/);
+    }
+    // What 0007 and 0009 do grant, on their own rows only.
+    await db.query(`update public.quotes set service_reminded_at = now(), hold_until = now() where id = 'aliceProtect0001'`);
+    await asUser(BOB);
+    const r = await db.query(`update public.quotes set service_reminded_at = now(), hold_until = now() where id = 'aliceProtect0001'`);
+    expect(r.affectedRows).toBe(0);
+  });
+
+  it("server-only functions cannot be called by a contractor or a visitor", async () => {
+    const calls = [
+      `select public.reslot_quote('aliceQuote000001', current_date, 'am', 'Sat')`,
+      `select public.claim_digest('${ALICE}', current_date)`,
+      `select public.release_digest('${ALICE}', current_date, null)`,
+      `select public.record_prospect_open('${ALICE}')`,
+      `select public.rate_limit_hit('x', 1, 60)`,
+    ];
+    for (const as of [() => asUser(ALICE), asAnon]) {
+      await as();
+      for (const c of calls) await expect(db.query(c)).rejects.toThrow(/permission denied/);
+    }
+  });
+
+  it("visitors cannot write anything", async () => {
+    await asAnon();
+    await expect(insertQuote("anonQuote0000001", ALICE)).rejects.toThrow(/permission denied/);
+    await expect(db.query(`update public.quotes set status = 'completed'`)).rejects.toThrow(/permission denied/);
+    await expect(db.query(`update public.profiles set company_name = 'x'`)).rejects.toThrow(/permission denied/);
   });
 });

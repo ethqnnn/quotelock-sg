@@ -1,7 +1,7 @@
 import "server-only";
 
 import { notFound } from "next/navigation";
-import { serverEnv } from "@/lib/env";
+import { serverEnv } from "@/lib/server-env";
 import { requireUser, type SessionUser } from "./auth";
 
 export function isAdminEmail(email: string | null | undefined): boolean {
