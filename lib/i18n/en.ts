@@ -459,6 +459,28 @@ export const en = {
 
   /** The customer's page (/q/...): shown in the quote's language, or the one the customer picks. */
   customer: {
+    stepsTitle: "Paying on this phone?",
+    step1: "Tap Save QR code. In your bank app, tap Scan and choose the picture from your photos.",
+    step2: (amount: string, ref: string | null, company: string) =>
+      `Or pay by PayNow yourself. Enter exactly ${amount}${ref ? ` and the reference ${ref}` : ""}, so ${company} can match your payment.`,
+    step3: (amount: string) => `Come back here and tap “I've paid ${amount}”.`,
+    saveQr: "Save QR code",
+    qrSaved: "QR code saved",
+    payToUen: "PayNow to UEN",
+    amountLabel: "Amount",
+    amountWord: "amount",
+    reassure: (company: string) => `Your money goes straight to ${company}'s PayNow. SlotLock never holds it.`,
+    addCalendar: "Add to calendar",
+    googleCalendar: "Google Calendar",
+    calTitle: (job: string, company: string) => `${job} with ${company}`,
+    calDesc: (company: string, ref: string | null) => `Booked with ${company}${ref ? ` (${ref})` : ""}. Your booking page:`,
+    saveCard: "Save as image",
+    shareCard: "Share",
+    cardPreparing: "Preparing…",
+    cardSaved: "Saved to your phone",
+    linkCopied: "Link copied",
+    cardKeep: "Show this card if you need help with the job.",
+    cardFailed: "Could not make the picture. Take a screenshot instead.",
     tellWa: (company: string) => `Tell ${company} on WhatsApp`,
     langSwitch: "Language",
     metaTitle: (company: string) => `Quote from ${company}`,

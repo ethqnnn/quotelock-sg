@@ -16,10 +16,13 @@ import { addDaysToDateString, sgDateString } from "@/lib/time";
 import type { CustomerAction } from "@/lib/status";
 import type { PublicQuoteView } from "@/lib/types";
 import { customerAcceptMessage, customerGeneralMessage, tellMovedMessage, tellPaidMessage, waLink } from "@/lib/whatsapp";
+import { bookingEvent } from "@/lib/calendar";
+import { AddToCalendar, LockedMark } from "./add-to-calendar";
 import { PayNowQr } from "./paynow-qr";
 import { ProofUpload } from "./proof-upload";
 import { SlotPicker } from "./slot-picker";
 import { SlotTicket } from "./slot-ticket";
+import { WarrantyCard } from "./warranty-card";
 
 /** "Held for you until 3:15pm tomorrow", in Singapore time. */
 function heldText(holdUntil: string, now: Date, lang: Lang, c: Dict["customer"]): string {
@@ -55,6 +58,8 @@ interface Props {
   api: CustomerApi;
   invoiceHref: string;
   landingHref: string;
+  /** The .ics route for "Add to calendar"; the demo leaves it out and builds the file in the browser. */
+  calendarHref?: string;
   nowMs: number;
 }
 
@@ -74,7 +79,7 @@ export function CustomerQuoteView(props: Props) {
  * One state per quote status. The "I've paid" tap never locks the slot: only the contractor does that,
  * after checking their bank.
  */
-function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }: Props) {
+function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, calendarHref, nowMs }: Props) {
   const [view, setView] = useState(initialView);
   const [busy, setBusy] = useState<CustomerAction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -335,16 +340,16 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
     );
   } else if (q.status === "slot_locked") {
     const accepted = justActed === "customer_accept";
+    const calEvent = bookingEvent(q, company, "", c, now); // the page's link is filled in on tap
     body = (
       <>
         <div className="flex flex-col gap-2" role="status">
-          <span className="flex size-12 items-center justify-center rounded-full bg-tint text-pine" aria-hidden>
-            <CircleCheck size={26} />
-          </span>
+          <LockedMark />
           {title(accepted ? c.bookedTitle : c.lockedTitle)}
           {accepted && <p className="text-base text-sub">{c.letKnowSub(company)}</p>}
         </div>
         <SlotTicket stripe="lock" slot={slot} job={job} status={q.deposit_cents > 0 ? c.lockedStatus : c.bookedStatus} statusTone="pine" />
+        {calEvent && <AddToCalendar event={calEvent} icsHref={calendarHref} />}
         {balance > 0 && <Rows rows={[{ label: c.balanceAfter, value: formatMoney(balance), strong: true }]} />}
         {warrantyLine}
         {accepted ? waButton(acceptWa, c.letKnowWa(company), "primary") : questions}
@@ -383,31 +388,43 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
       </Button>
     );
   } else if (q.status === "completed") {
-    const hasWarranty = m.warranty_days > 0 && q.warranty_expiry;
+    const hasWarranty = m.warranty_days > 0 && Boolean(q.warranty_expiry);
+    const certRows = [
+      { label: c.rowFor, value: q.customer_name },
+      { label: c.rowJob, value: q.service_scope },
+      { label: c.rowDoneOn, value: fullDate(q.job_done_at, lang) },
+      ...(hasWarranty ? [{ label: c.rowWarrantyUntil, value: fullDate(q.warranty_expiry, lang), strong: true }] : []),
+      { label: c.rowBy, value: company },
+      ...(m.uen ? [{ label: c.rowUen, value: m.uen }] : []),
+      ...(q.invoice_number ? [{ label: c.rowInvoice, value: q.invoice_number }] : []),
+    ];
     body = (
       <>
         {title(c.paidTitle)}
-        <section className="flex overflow-hidden rounded-panel ring-1 ring-line ring-inset" aria-labelledby="cert-title">
-          <span aria-hidden className="w-3 shrink-0 bg-lock" />
-          <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4">
-            <h2 id="cert-title" className="flex items-center gap-2 text-section font-bold">
-              <ShieldCheck size={22} className="shrink-0 text-pine" aria-hidden />
-              {hasWarranty ? c.warrantyTitle(m.warranty_days) : c.receipt}
-            </h2>
-            <Rows
-              rows={[
-                { label: c.rowFor, value: q.customer_name },
-                { label: c.rowJob, value: q.service_scope },
-                { label: c.rowDoneOn, value: fullDate(q.job_done_at, lang) },
-                ...(hasWarranty ? [{ label: c.rowWarrantyUntil, value: fullDate(q.warranty_expiry, lang), strong: true }] : []),
-                { label: c.rowBy, value: company },
-                ...(m.uen ? [{ label: c.rowUen, value: m.uen }] : []),
-                ...(q.invoice_number ? [{ label: c.rowInvoice, value: q.invoice_number }] : []),
-              ]}
-            />
-            {hasWarranty && <p className="text-secondary text-sub">{c.keepPage(company)}</p>}
-          </div>
-        </section>
+        {hasWarranty ? (
+          <WarrantyCard
+            card={{
+              title: c.warrantyTitle(m.warranty_days),
+              company,
+              registered: m.uen_verified ? c.registered : null,
+              rows: certRows,
+              keep: c.keepPage(company),
+              keepImage: c.cardKeep,
+              invoice: q.invoice_number,
+            }}
+          />
+        ) : (
+          <section className="flex overflow-hidden rounded-panel ring-1 ring-line ring-inset" aria-labelledby="cert-title">
+            <span aria-hidden className="w-3 shrink-0 bg-lock" />
+            <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4">
+              <h2 id="cert-title" className="flex items-center gap-2 text-section font-bold">
+                <ShieldCheck size={22} className="shrink-0 text-pine" aria-hidden />
+                {c.receipt}
+              </h2>
+              <Rows rows={certRows} />
+            </div>
+          </section>
+        )}
         {m.google_review_url && (
           <a href={m.google_review_url} target="_blank" rel="noopener noreferrer" className={buttonClass("tonal", "w-full")}>
             <Star size={20} aria-hidden /> {c.rate(company)}

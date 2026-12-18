@@ -33,6 +33,7 @@ export default async function CustomerQuotePage({ params }: PageProps<"/q/[id]">
         initialView={view}
         api={{ act: customerQuoteAction, reslot: customerReslotAction, sendProof: customerProofAction }}
         invoiceHref={`/q/${id}/invoice`}
+        calendarHref={`/q/${id}/calendar`}
         landingHref={POWERED_BY_HREF}
         nowMs={nowMs}
       />

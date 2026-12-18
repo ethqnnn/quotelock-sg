@@ -20,44 +20,64 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
   const showQr = dueNow > 0 && Boolean(m.paynow_proxy_type && m.paynow_proxy_value);
   const invoiceDate = q.job_done_at ?? q.created_at;
 
+  const initials = m.company_name
+    .split(/\s+/)
+    .filter((w) => /^[\p{L}\p{N}]/u.test(w))
+    .slice(0, 2)
+    .map((w) => Array.from(w)[0].toUpperCase())
+    .join("");
+
   return (
-    <article className="mx-auto w-full max-w-[210mm] bg-white p-6 text-[14px] leading-relaxed text-slate-900 shadow-sm print:max-w-none print:p-0 print:shadow-none sm:p-10">
+    <article className="mx-auto w-full max-w-[210mm] bg-surface p-6 text-[14px] leading-relaxed text-ink shadow-[0_1px_2px_rgba(23,35,33,0.06),0_8px_24px_rgba(23,35,33,0.08)] sm:rounded-panel print:max-w-none print:rounded-none print:p-0 print:shadow-none sm:p-10">
       <header className="flex flex-col justify-between gap-6 sm:flex-row print:flex-row">
-        <div>
-          <p className="text-xl font-bold">{m.company_name}</p>
-          {m.uen && <p>UEN: {m.uen}</p>}
-          {isTaxInvoice && <p>GST Reg No: {m.gst_reg_no}</p>}
-          {m.business_whatsapp && <p>Tel: {formatSgPhoneDisplay(m.business_whatsapp)}</p>}
+        <div className="flex items-start gap-3">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-btn bg-tint text-base font-bold text-pine print:border print:border-line" aria-hidden>
+            {initials}
+          </span>
+          <div>
+            <p className="text-[20px] leading-tight font-bold">{m.company_name}</p>
+            <div className="mt-1 text-sub">
+              {m.uen && <p>UEN {m.uen}</p>}
+              {isTaxInvoice && <p>GST Reg No {m.gst_reg_no}</p>}
+              {m.business_whatsapp && <p>Tel {formatSgPhoneDisplay(m.business_whatsapp)}</p>}
+            </div>
+          </div>
         </div>
         <div className="sm:text-right print:text-right">
-          <h1 className="text-3xl font-bold tracking-tight uppercase">{title}</h1>
-          <p>
-            No: <strong>{q.invoice_number}</strong>
-          </p>
-          <p>Date: {formatSgDate(invoiceDate)}</p>
-          {q.status === "completed" && <p className="font-bold text-green-700">PAID</p>}
-          {q.status === "cancelled" && <p className="font-bold text-red-700">CANCELLED</p>}
+          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
+          <dl className="mt-1 grid grid-cols-[auto_auto] justify-start gap-x-3 text-sub sm:justify-end print:justify-end">
+            <dt>No.</dt>
+            <dd className="font-bold text-ink">{q.invoice_number}</dd>
+            <dt>Date</dt>
+            <dd className="text-ink">{formatSgDate(invoiceDate)}</dd>
+          </dl>
+          {q.status === "completed" && (
+            <p className="mt-2 inline-block rounded-full bg-tint px-3 py-0.5 text-small font-bold tracking-[0.06em] text-pine print:border print:border-pine">PAID</p>
+          )}
+          {q.status === "cancelled" && (
+            <p className="mt-2 inline-block rounded-full bg-red-tint px-3 py-0.5 text-small font-bold tracking-[0.06em] text-red print:border print:border-red">CANCELLED</p>
+          )}
         </div>
       </header>
 
       <section className="mt-8">
-        <p className="text-xs font-semibold tracking-wide text-slate-500 uppercase">Bill to</p>
-        <p className="font-semibold">{q.customer_name}</p>
-        <p>{formatSgPhoneDisplay(q.customer_phone)}</p>
+        <p className="text-small font-bold tracking-[0.06em] text-sub uppercase">Bill to</p>
+        <p className="font-bold">{q.customer_name}</p>
+        <p className="text-sub">{formatSgPhoneDisplay(q.customer_phone)}</p>
       </section>
 
       <table className="mt-6 w-full border-collapse">
         <thead>
-          <tr className="border-b-2 border-slate-900 text-left">
-            <th className="py-2 pr-2">Description</th>
-            <th className="py-2 text-right">Amount</th>
+          <tr className="border-b-2 border-ink text-left">
+            <th className="py-2 pr-2 font-bold">Description</th>
+            <th className="py-2 text-right font-bold">Amount</th>
           </tr>
         </thead>
         <tbody>
-          <tr className="border-b border-slate-200 align-top">
+          <tr className="border-b border-line align-top">
             <td className="py-3 pr-2">
-              <p className="font-medium">{q.service_scope}</p>
-              <p className="text-slate-600">Slot: {q.proposed_slot}</p>
+              <p className="font-bold">{q.service_scope}</p>
+              <p className="text-sub">Slot: {q.proposed_slot}</p>
             </td>
             <td className="py-3 text-right tabular-nums">{formatSGD(q.total_cents)}</td>
           </tr>
@@ -67,8 +87,8 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
       <div className="mt-4 flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between print:flex-row print:items-start print:justify-between">
         <div className="break-inside-avoid">
           {showQr && (
-            <div className="w-fit">
-              <p className="mb-2 font-semibold">
+            <div className="w-fit rounded-panel bg-mist p-4 print:border print:border-line print:bg-surface">
+              <p className="mb-2 font-bold">
                 {q.status === "pending" || q.status === "deposit_claimed" ? "Deposit due now" : "Balance due"}: {formatSGD(dueNow)} by PayNow
               </p>
               <PayNowQr
@@ -97,24 +117,27 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
               </div>
             </>
           )}
-          <div className="flex justify-between border-t border-slate-300 pt-1 font-bold">
+          <div className={`flex justify-between font-bold ${isTaxInvoice ? "border-t border-line pt-1" : ""}`}>
             <dt>Total{isTaxInvoice ? " (incl. GST)" : ""}</dt>
             <dd>{formatSGD(q.total_cents)}</dd>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between text-sub">
             <dt>{q.status === "completed" ? "Paid" : "Deposit paid"}</dt>
             <dd>{formatSGD(paidCents)}</dd>
           </div>
-          <div className="flex justify-between border-t-2 border-slate-900 pt-1 text-base font-bold">
+          <div className="flex justify-between border-t-2 border-ink pt-1 text-[16px] font-bold">
             <dt>Balance due</dt>
             <dd>{formatSGD(balanceDue)}</dd>
           </div>
         </dl>
       </div>
 
-      <footer className="mt-10 border-t border-slate-200 pt-3 text-xs text-slate-500">
-        {isTaxInvoice ? `All amounts in SGD and inclusive of ${GST_RATE_PERCENT}% GST.` : "All amounts in SGD."} Payment by PayNow directly to{" "}
-        {m.company_name}. Generated with {BRAND_NAME}.
+      <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-small text-sub">
+        <span>
+          {isTaxInvoice ? `All amounts in SGD and inclusive of ${GST_RATE_PERCENT}% GST.` : "All amounts in SGD."} Payment by PayNow directly to{" "}
+          {m.company_name}.
+        </span>
+        <span>Made with {BRAND_NAME}</span>
       </footer>
     </article>
   );
