@@ -211,10 +211,11 @@ describe("demo sandbox store", () => {
     for (const st of ["pending", "deposit_claimed", "slot_locked", "unpaid_balance", "completed"]) expect(statuses).toContain(st);
     expect(new Set(s.quotes.map((q) => q.customer_phone))).toEqual(new Set(["6581234567"]));
     expect(new Set(s.quotes.map((q) => q.invoice_number)).size).toBe(s.quotes.length);
-    // Amber and red ghosted quotes exist out of the box; "Simulate older than 24h" ghosts the fresh one too.
-    const ghosted = (offset = 0) => s.quotes.filter((q) => q.status === "pending" && quoteGroup(q, NOW, offset) === "action");
-    expect(ghosted()).toHaveLength(2);
-    expect(ghosted(30 * HOUR_MS)).toHaveLength(3);
+    // Amber and red ghosted quotes exist out of the box, plus Ms Wong, who just moved her slot (Step D).
+    // "Simulate older than 24h" ghosts her too.
+    const needsYou = (offset = 0) => s.quotes.filter((q) => q.status === "pending" && quoteGroup(q, NOW, offset) === "action");
+    expect(needsYou().map((q) => q.customer_name).sort()).toEqual(["Mr Lim", "Mrs Tan", "Ms Wong"]);
+    expect(needsYou(30 * HOUR_MS)).toHaveLength(3);
     const owed = moneySummary(s.quotes, NOW);
     // Mr Chua's installation: S$1,280 total, S$300 deposit paid.
     expect(owed.dueCents + owed.overdueCents).toBe(98000);

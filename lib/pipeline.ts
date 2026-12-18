@@ -5,6 +5,7 @@
 
 import { balanceCents, sumCents } from "./money";
 import { quoteSlot } from "./slots";
+import { recentlyMoved } from "./customer-slot";
 import { addDaysToDateString, HOUR_MS, sgDateString } from "./time";
 import type { Quote } from "./types";
 
@@ -35,18 +36,20 @@ export const QUOTE_GROUPS: { id: QuoteGroup; label: string; empty: string }[] = 
 
 /**
  * Which group a quote belongs in:
- * - action: the customer says they paid (check the bank), a balance is owed, or a quote has had no reply for 24h
+ * - action: the customer says they paid (check the bank), a balance is owed, a quote has had no reply for
+ *   24h, or the customer moved the slot in the last 24h
  * - waiting: sent, no reply yet, under 24h
  * - locked: deposit in, job not done
  * - done: paid in full, or cancelled
  */
-export function quoteGroup(q: Pick<Quote, "status" | "sent_at">, now: Date, offsetMs = 0): QuoteGroup {
+export function quoteGroup(q: Pick<Quote, "status" | "sent_at"> & Partial<Pick<Quote, "moved_at">>, now: Date, offsetMs = 0): QuoteGroup {
   switch (q.status) {
     case "deposit_claimed":
     case "unpaid_balance":
       return "action";
     case "pending":
-      return isGhosted(q, now, offsetMs) ? "action" : "waiting";
+      // A customer who just moved their slot shows in Needs you, so the contractor sees the change.
+      return isGhosted(q, now, offsetMs) || recentlyMoved(q, new Date(now.getTime() + offsetMs)) ? "action" : "waiting";
     case "slot_locked":
       return "locked";
     case "completed":
@@ -58,7 +61,7 @@ export function quoteGroup(q: Pick<Quote, "status" | "sent_at">, now: Date, offs
 const ACTION_RANK: Partial<Record<Quote["status"], number>> = { deposit_claimed: 0, unpaid_balance: 1, pending: 2 };
 const time = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
 
-type Groupable = Pick<Quote, "status" | "sent_at" | "job_done_at" | "updated_at">;
+type Groupable = Pick<Quote, "status" | "sent_at" | "job_done_at" | "updated_at"> & Partial<Pick<Quote, "moved_at">>;
 
 /**
  * Quotes sorted into groups. Needs action: payments to confirm first, then balances owed (oldest job

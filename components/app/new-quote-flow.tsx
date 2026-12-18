@@ -429,9 +429,10 @@ function WhenStep({ draft, quotes, nowMs }: { draft: QuoteDraft; quotes: Quote[]
   const days = useMemo(() => boardDays(new Date(nowMs)), [nowMs]);
   const cells = useMemo(() => {
     const m = new Map<string, BoardCell>();
-    for (const [k, b] of boardBookings(quotes, days)) m.set(k, { state: b.state, name: b.quote.customer_name });
+    // Held and locked slots (the same rule as the database's reslot_quote) cannot be picked.
+    for (const [k, b] of boardBookings(quotes, days, new Date(nowMs))) m.set(k, { state: b.state, name: b.quote.customer_name });
     return m;
-  }, [quotes, days]);
+  }, [quotes, days, nowMs]);
   const [sheet, setSheet] = useState(false);
   const today = sgDateString(new Date(nowMs));
   const [otherDate, setOtherDate] = useState(addDaysToDateString(today, 1));
@@ -450,7 +451,6 @@ function WhenStep({ draft, quotes, nowMs }: { draft: QuoteDraft; quotes: Quote[]
         cells={cells}
         picked={draft.slot ? slotKey(draft.slot) : null}
         onPick={draft.setSlot}
-        canPickHeld
         pickMode
         label={t.board.pickSlot}
       />

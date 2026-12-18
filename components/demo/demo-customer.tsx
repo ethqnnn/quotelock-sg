@@ -8,7 +8,7 @@ import { DemoI18n } from "@/components/i18n/demo-i18n";
 import { useT } from "@/components/i18n/provider";
 import { InvoiceDocument } from "@/components/invoice/invoice-document";
 import { PrintButton } from "@/components/invoice/print-button";
-import type { CustomerActionFn } from "@/lib/customer-types";
+import type { CustomerApi } from "@/lib/customer-types";
 import { browserStorage, createDemoStore, type DemoStore } from "@/lib/demo-storage";
 import type { PublicQuoteView } from "@/lib/types";
 import { DemoBanner, DemoSkeleton } from "./demo-banner";
@@ -56,8 +56,16 @@ export function DemoCustomerPage({ id }: { id: string }) {
 function DemoCustomer({ id }: { id: string }) {
   const t = useT();
   const load = useDemoQuote(id);
-  const onAction = useMemo<CustomerActionFn | null>(
-    () => (load.status === "ok" ? async (quoteId, action) => load.store.customerAction(quoteId, action) : null),
+  const api = useMemo<CustomerApi | null>(
+    () =>
+      load.status === "ok"
+        ? {
+            act: async (quoteId, action) => load.store.customerAction(quoteId, action),
+            reslot: async (quoteId, key) => load.store.customerReslot(quoteId, key),
+            // The demo stores no file, only that a screenshot was sent.
+            sendProof: async (quoteId) => load.store.customerProof(quoteId),
+          }
+        : null,
     [load],
   );
 
@@ -72,8 +80,8 @@ function DemoCustomer({ id }: { id: string }) {
             {t.customer.backToDemo}
           </Link>
         </div>
-        {load.status === "ok" && onAction ? (
-          <CustomerQuoteView initialView={load.view} onAction={onAction} invoiceHref={`/try/q/${id}/invoice`} landingHref="/" nowMs={load.nowMs} />
+        {load.status === "ok" && api ? (
+          <CustomerQuoteView initialView={load.view} api={api} invoiceHref={`/try/q/${id}/invoice`} landingHref="/" nowMs={load.nowMs} />
         ) : (
           <DemoSkeleton />
         )}

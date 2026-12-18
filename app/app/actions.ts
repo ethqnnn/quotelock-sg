@@ -8,11 +8,13 @@ import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { logEvent } from "@/lib/db/events";
 import { updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
-import { createQuote, FreeLimitError, getMyQuote, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
+import { createQuote, FreeLimitError, getMyQuote, isMySlotTaken, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
 import { isLang } from "@/lib/i18n/langs";
 import { canCreateQuote } from "@/lib/pipeline";
 import { applyQuoteAction, OWNER_ACTIONS, type OwnerAction } from "@/lib/status";
 import { validateNewQuote } from "@/lib/validation";
+
+const SLOT_TAKEN_MESSAGE = "That slot is already held or booked. Pick an open one.";
 
 export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQuoteResult> {
   await requireUser();
@@ -24,6 +26,10 @@ export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQu
 
   const v = validateNewQuote(input as unknown as Record<string, unknown>);
   if (!v.ok) return { ok: false, errors: v.errors };
+  const { slot_date, slot_window } = v.value;
+  if (slot_date && slot_window && (await isMySlotTaken({ date: slot_date, window: slot_window }))) {
+    return { ok: false, errors: { proposed_slot: SLOT_TAKEN_MESSAGE } };
+  }
 
   try {
     const quote = await createQuote(v.value);

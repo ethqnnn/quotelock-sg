@@ -79,6 +79,7 @@ describe("quotes on the board", () => {
         q("g", "pending", "2026-12-30", "am"),
       ],
       days,
+      new Date("2026-12-15T00:00:00Z"),
     );
     expect(map.get("2026-12-16.am")?.quote.id).toBe("b");
     expect(map.get("2026-12-16.am")?.state).toBe("locked");

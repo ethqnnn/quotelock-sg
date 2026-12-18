@@ -4,12 +4,13 @@
  * shared by Home, Quotes, Money and the demo.
  */
 
+import { recentlyMoved } from "./customer-slot";
 import { dict } from "./i18n";
 import { fullDate } from "./i18n/dates";
 import type { Lang } from "./i18n/langs";
 import { balanceCents, formatMoney } from "./money";
 import { OVERDUE_DAYS } from "./pipeline";
-import { daysBetween, dayLabel, quoteSlot } from "./slots";
+import { daysBetween, dayLabel, holdExpired, quoteSlot, slotLabel } from "./slots";
 import { HOUR_MS, sgDateString } from "./time";
 import type { Quote } from "./types";
 
@@ -23,7 +24,9 @@ export interface StatusLine {
 type StatusQuote = Pick<
   Quote,
   "status" | "sent_at" | "deposit_cents" | "total_cents" | "job_done_at" | "balance_claimed_at" | "warranty_expiry" | "slot_date" | "slot_window"
->;
+> &
+  Partial<Pick<Quote, "hold_until" | "moved_at" | "prev_slot_date" | "prev_slot_window" | "proof_uploaded_at">>;
+
 
 /** "today", "yesterday", "3 days ago": Singapore calendar days. */
 export function daysAgoText(iso: string, now: Date, lang: Lang = "en"): string {
@@ -46,13 +49,19 @@ export function statusLine(q: StatusQuote, now: Date, offsetMs = 0, lang: Lang =
   const at = new Date(now.getTime() + offsetMs);
   switch (q.status) {
     case "pending": {
+      const s = quoteSlot(q);
+      if (recentlyMoved(q, at) && s) {
+        const was = q.prev_slot_date && q.prev_slot_window ? slotLabel({ date: q.prev_slot_date, window: q.prev_slot_window }, lang) : "";
+        return { text: t.moved(slotLabel(s, lang), was), tone: "pine" };
+      }
+      if (holdExpired({ status: q.status, hold_until: q.hold_until }, at)) return { text: t.noReplyOpen(waited(q.sent_at, at, lang)), tone: "amber" };
       const h = (at.getTime() - new Date(q.sent_at).getTime()) / HOUR_MS;
       if (h < 1) return { text: t.sentJustNow, tone: "amber" };
       if (h < 24) return { text: t.sentAgo(waited(q.sent_at, at, lang)), tone: "amber" };
       return { text: t.noReply(waited(q.sent_at, at, lang)), tone: "amber" };
     }
     case "deposit_claimed":
-      return { text: t.saysPaidDeposit(formatMoney(q.deposit_cents)), tone: "pine" };
+      return { text: q.proof_uploaded_at ? t.saysPaidDepositProof(formatMoney(q.deposit_cents)) : t.saysPaidDeposit(formatMoney(q.deposit_cents)), tone: "pine" };
     case "slot_locked": {
       const s = quoteSlot(q);
       if (s && s.date < sgDateString(at)) return { text: t.jobDayWas(dayLabel(s.date, lang)), tone: "amber" };

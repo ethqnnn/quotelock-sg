@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Eye, FileText, Lock, MessageCircle, MoreHorizontal, X } from "lucide-react";
+import { Check, Eye, FileText, Image as ImageIcon, Lock, MessageCircle, MoreHorizontal, X } from "lucide-react";
 import { useState } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -135,6 +135,14 @@ export function QuoteItem({
   const cancellable = q.status === "pending" || q.status === "deposit_claimed" || q.status === "slot_locked";
   const btnRow = "flex flex-col gap-2 sm:flex-row sm:flex-wrap";
 
+  // The payment screenshot, through a short-lived signed link (app/app/proof/[id]). Only real quotes
+  // have a file; it is deleted 90 days after upload.
+  const proofLink = q.proof_path ? (
+    <a href={`/app/proof/${q.id}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-2 self-start text-secondary font-bold text-pine underline-offset-2 hover:underline">
+      <ImageIcon size={18} aria-hidden /> {it.seeProof}
+    </a>
+  ) : null;
+
   let actions: React.ReactNode = null;
   if (q.status === "pending") {
     actions = (
@@ -146,6 +154,7 @@ export function QuoteItem({
     actions = (
       <>
         <p className="text-secondary text-sub">{it.checkBank(formatMoney(q.deposit_cents), q.customer_name)}</p>
+        {proofLink}
         <div className={btnRow}>
           <Button
             variant={prominent ? "primary" : "tonal"}
@@ -183,6 +192,8 @@ export function QuoteItem({
     );
   } else if (q.status === "unpaid_balance") {
     actions = (
+      <>
+      {q.balance_claimed_at && proofLink}
       <div className={btnRow}>
         <a href={balanceUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("tonal", "w-full sm:w-auto")}>
           <MessageCircle size={18} aria-hidden /> {t.common.remind}
@@ -198,6 +209,7 @@ export function QuoteItem({
           {it.paidInFull}
         </Button>
       </div>
+      </>
     );
   }
 

@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   // Cache Components is off on purpose: almost every page is per-user or per-quote and must be
   // fresh on every request. See README "Decisions".
   poweredByHeader: false,
+  experimental: {
+    // Payment screenshots (Step D): the page shrinks them first, so most are well under 1 MB; the
+    // server accepts up to 5 MB plus the form overhead, then re-encodes. Vercel caps bodies at 4.5 MB.
+    serverActions: { bodySizeLimit: "6mb" },
+  },
   turbopack: {
     rules: {
       "*.css": {

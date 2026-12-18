@@ -1,9 +1,12 @@
 import "server-only";
 
+import { availabilityFor, checkReslot, publicQuote, reslotMessage, RESLOT_MESSAGES, SLOT_GIVEN_AWAY } from "@/lib/customer-slot";
 import { toLang } from "@/lib/i18n/langs";
 import { isValidPublicId } from "@/lib/ids";
+import { slotLabel, type HoldFields, type Slot, type SlotFields } from "@/lib/slots";
 import { applyQuoteAction, type CustomerAction } from "@/lib/status";
-import type { PublicMerchant, PublicQuote, PublicQuoteView, Quote } from "@/lib/types";
+import { sgDateString } from "@/lib/time";
+import type { PublicMerchant, PublicQuote, PublicQuoteView, Quote, SlotAvailability } from "@/lib/types";
 import { createAdminClient } from "./client";
 
 /**
@@ -15,14 +18,16 @@ import { createAdminClient } from "./client";
 const BASE_QUOTE_COLUMNS =
   "id, customer_name, customer_phone, service_scope, proposed_slot, total_cents, deposit_cents, status, created_at, sent_at, deposit_claimed_at, deposit_confirmed_at, balance_claimed_at, job_done_at, fully_paid_at, warranty_expiry, invoice_number";
 const SLOT_QUOTE_COLUMNS = `${BASE_QUOTE_COLUMNS}, slot_date, slot_window`;
-const PUBLIC_QUOTE_COLUMNS = `${SLOT_QUOTE_COLUMNS}, customer_language`;
+const LANG_QUOTE_COLUMNS = `${SLOT_QUOTE_COLUMNS}, customer_language`;
+const PUBLIC_QUOTE_COLUMNS = `${LANG_QUOTE_COLUMNS}, hold_until, proof_uploaded_at, proof_count, moved_at, move_count`;
 
-/** Postgres "undefined column": the database has not had migration 0005 or 0006 yet. */
+/** Postgres "undefined column": the database has not had migration 0005, 0006 or 0007 yet. */
 const UNDEFINED_COLUMN = "42703";
 
-/** Runs a query with every column, falling back to the columns from before migration 0006, then 0005. */
+/** Runs a query with every column, falling back to the columns from before migration 0007, 0006, then 0005. */
 async function withSlotFallback<T>(run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>) {
   let res = await run(PUBLIC_QUOTE_COLUMNS);
+  if (res.error?.code === UNDEFINED_COLUMN) res = await run(LANG_QUOTE_COLUMNS);
   if (res.error?.code === UNDEFINED_COLUMN) res = await run(SLOT_QUOTE_COLUMNS);
   if (res.error?.code === UNDEFINED_COLUMN) res = await run(BASE_QUOTE_COLUMNS);
   return res;
@@ -69,34 +74,35 @@ async function loadInternal(id: string): Promise<{ row: InternalRow; merchant: P
 
 function toPublic(row: InternalRow): PublicQuote {
   // Explicit copy so a future column added to the select can never leak by accident.
-  return {
-    id: row.id,
-    customer_name: row.customer_name,
-    customer_phone: row.customer_phone,
-    service_scope: row.service_scope,
-    proposed_slot: row.proposed_slot,
-    slot_date: row.slot_date ?? null,
-    slot_window: row.slot_window ?? null,
-    customer_language: toLang(row.customer_language),
-    total_cents: row.total_cents,
-    deposit_cents: row.deposit_cents,
-    status: row.status,
-    created_at: row.created_at,
-    sent_at: row.sent_at,
-    deposit_claimed_at: row.deposit_claimed_at,
-    deposit_confirmed_at: row.deposit_confirmed_at,
-    balance_claimed_at: row.balance_claimed_at,
-    job_done_at: row.job_done_at,
-    fully_paid_at: row.fully_paid_at,
-    warranty_expiry: row.warranty_expiry,
-    invoice_number: row.invoice_number,
-  };
+  return publicQuote({ ...row, customer_language: toLang(row.customer_language) });
 }
 
-export async function getPublicQuoteView(id: string): Promise<PublicQuoteView | null> {
+type SlotRow = SlotFields & HoldFields & { id: string };
+
+/**
+ * The contractor's quotes from today on, as slots only (id, status, slot, hold). Used to tell the
+ * customer whether their time is still theirs and which times are open; nothing else is read.
+ */
+async function ownerSlots(ownerId: string, now: Date): Promise<SlotRow[]> {
+  const admin = createAdminClient();
+  const today = sgDateString(now);
+  const run = (cols: string) => admin.from("quotes").select(cols).eq("owner_id", ownerId).gte("slot_date", today).returns<SlotRow[]>();
+  let res = await run("id, status, slot_date, slot_window, hold_until");
+  if (res.error?.code === UNDEFINED_COLUMN) res = await run("id, status, slot_date, slot_window");
+  if (res.error) throw new Error("Could not load this quote.");
+  return res.data ?? [];
+}
+
+async function availability(row: InternalRow, now: Date): Promise<SlotAvailability> {
+  if (row.status !== "pending" && row.status !== "deposit_claimed") return { taken: false, openSlots: [] };
+  const q = toPublic(row);
+  return availabilityFor({ ...q, id: row.id }, await ownerSlots(row.owner_id, now), now);
+}
+
+export async function getPublicQuoteView(id: string, now = new Date()): Promise<PublicQuoteView | null> {
   const loaded = await loadInternal(id);
   if (!loaded) return null;
-  return { quote: toPublic(loaded.row), merchant: loaded.merchant };
+  return { quote: toPublic(loaded.row), merchant: loaded.merchant, availability: await availability(loaded.row, now) };
 }
 
 export type CustomerActionResult =
@@ -107,9 +113,13 @@ export type CustomerActionResult =
  * Apply a customer action. The status machine runs with actor "customer", so a homeowner can
  * never confirm their own deposit or complete a job. The update is a compare-and-set on status.
  */
-export async function applyCustomerAction(id: string, action: CustomerAction): Promise<CustomerActionResult> {
+export async function applyCustomerAction(id: string, action: CustomerAction, now = new Date()): Promise<CustomerActionResult> {
   const loaded = await loadInternal(id);
   if (!loaded) return { ok: false, error: "Quote not found." };
+
+  // A pending quote whose hold has passed and whose slot someone else now has cannot be paid for or
+  // confirmed: the customer picks another time first.
+  if (loaded.row.status === "pending" && (await availability(loaded.row, now)).taken) return { ok: false, error: SLOT_GIVEN_AWAY };
 
   const result = applyQuoteAction(loaded.row as unknown as Quote, action, { actor: "customer" });
   if (!result.ok) return result;
@@ -121,5 +131,48 @@ export async function applyCustomerAction(id: string, action: CustomerAction): P
   if (error) return { ok: false, error: "Something went wrong. Please try again." };
   if (!data) return { ok: false, error: "This quote has just been updated. Please refresh the page." };
 
-  return { ok: true, view: { quote: toPublic(data), merchant: loaded.merchant }, ownerId: data.owner_id };
+  return { ok: true, view: await viewOf(data, loaded.merchant, now), ownerId: data.owner_id };
+}
+
+async function viewOf(row: InternalRow, merchant: PublicMerchant, now: Date): Promise<PublicQuoteView> {
+  return { quote: toPublic(row), merchant, availability: await availability(row, now) };
+}
+
+/**
+ * Move the quote to another open slot, from the customer link. The checks run here for a clear answer,
+ * then again, under a row lock, in the database function reslot_quote (service role only).
+ */
+export async function reslotPublicQuote(id: string, slot: Slot, now = new Date()): Promise<CustomerActionResult> {
+  const loaded = await loadInternal(id);
+  if (!loaded) return { ok: false, error: RESLOT_MESSAGES.RESLOT_NOT_FOUND };
+  const check = checkReslot({ ...toPublic(loaded.row), id }, slot, await ownerSlots(loaded.row.owner_id, now), now);
+  if (!check.ok) return { ok: false, error: RESLOT_MESSAGES[check.error] };
+
+  const admin = createAdminClient();
+  const { error } = await admin.rpc("reslot_quote", {
+    p_quote_id: id,
+    p_date: slot.date,
+    p_window: slot.window,
+    // Saved in English, like every proposed_slot: the invoice and the export read it.
+    p_proposed_slot: slotLabel(slot),
+  });
+  if (error) return { ok: false, error: reslotMessage(error.message) ?? "Something went wrong. Please try again." };
+
+  const fresh = await loadInternal(id);
+  if (!fresh) return { ok: false, error: RESLOT_MESSAGES.RESLOT_NOT_FOUND };
+  return { ok: true, view: await viewOf(fresh.row, fresh.merchant, now), ownerId: fresh.row.owner_id };
+}
+
+/** The quote as the customer sees it, plus its owner, for the screenshot upload (lib/db/proofs.ts). */
+export async function loadForProof(id: string): Promise<{ quote: PublicQuote; ownerId: string; proofPath: string | null } | null> {
+  const loaded = await loadInternal(id);
+  if (!loaded) return null;
+  const admin = createAdminClient();
+  const { data } = await admin.from("quotes").select("proof_path").eq("id", id).maybeSingle<{ proof_path: string | null }>();
+  return { quote: toPublic(loaded.row), ownerId: loaded.row.owner_id, proofPath: data?.proof_path ?? null };
+}
+
+export async function publicViewAfterProof(id: string, now = new Date()): Promise<PublicQuoteView | null> {
+  const loaded = await loadInternal(id);
+  return loaded ? viewOf(loaded.row, loaded.merchant, now) : null;
 }

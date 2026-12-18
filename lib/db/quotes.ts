@@ -1,16 +1,15 @@
 import "server-only";
 
-import { toLang } from "@/lib/i18n/langs";
 import { generatePublicId } from "@/lib/ids";
+import { normalizeQuote } from "@/lib/quote-fields";
+import { holdsSlot, type Slot } from "@/lib/slots";
 import type { QuotePatch } from "@/lib/status";
 import type { NewQuoteInput, Quote, QuoteStatus } from "@/lib/types";
 import { requireUser } from "./auth";
 import { createUserClient } from "./client";
 
-/** Fills columns a database without migrations 0005/0006 does not return. */
-function withSlot(q: Quote): Quote {
-  return { ...q, slot_date: q.slot_date ?? null, slot_window: q.slot_window ?? null, customer_language: toLang(q.customer_language) };
-}
+/** Fills columns a database without migrations 0005 to 0007 does not return. */
+const withSlot = normalizeQuote;
 
 /** All of the signed-in contractor's quotes, newest first. RLS limits rows to the owner. */
 export async function listMyQuotes(limit = 500): Promise<Quote[]> {
@@ -32,6 +31,20 @@ export async function getMyQuote(id: string): Promise<Quote | null> {
   const { data, error } = await supabase.from("quotes").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle();
   if (error) throw new Error(`Could not load the job: ${error.message}`);
   return data ? withSlot(data as Quote) : null;
+}
+
+/** Is this slot held or locked by another of the contractor's quotes? Same rule as the board and reslot_quote. */
+export async function isMySlotTaken(slot: Slot, now = new Date()): Promise<boolean> {
+  const user = await requireUser();
+  const supabase = await createUserClient();
+  const { data, error } = await supabase
+    .from("quotes")
+    .select("*")
+    .eq("owner_id", user.id)
+    .eq("slot_date", slot.date)
+    .eq("slot_window", slot.window);
+  if (error) throw new Error(`Could not check the slot: ${error.message}`);
+  return ((data ?? []) as Quote[]).map(normalizeQuote).some((q) => holdsSlot(q, now));
 }
 
 export class FreeLimitError extends Error {

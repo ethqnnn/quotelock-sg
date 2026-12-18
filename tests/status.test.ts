@@ -124,9 +124,10 @@ describe("owner actions", () => {
     }
   });
 
-  it("not received reverts to pending and clears the claim", () => {
-    const r = applyQuoteAction(quote("deposit_claimed"), "owner_reject_deposit", { actor: "owner" });
-    expect(r.ok && r.patch).toEqual({ status: "pending", deposit_claimed_at: null });
+  it("not received reverts to pending, clears the claim and restarts the 24-hour hold", () => {
+    const now = new Date("2026-12-17T02:00:00Z");
+    const r = applyQuoteAction(quote("deposit_claimed"), "owner_reject_deposit", { actor: "owner", now });
+    expect(r.ok && r.patch).toEqual({ status: "pending", deposit_claimed_at: null, hold_until: "2026-12-18T02:00:00.000Z" });
   });
 
   it("mark done with a balance -> unpaid_balance", () => {

@@ -7,7 +7,7 @@ import { getPublicQuoteView } from "@/lib/db/public-quotes";
 import { dict } from "@/lib/i18n";
 import { POWERED_BY_HREF } from "@/lib/links";
 import { requestNowMs } from "@/lib/request-time";
-import { customerQuoteAction } from "./actions";
+import { customerProofAction, customerQuoteAction, customerReslotAction } from "./actions";
 
 const load = cache((id: string) => getPublicQuoteView(id));
 
@@ -31,7 +31,7 @@ export default async function CustomerQuotePage({ params }: PageProps<"/q/[id]">
     <main className="mx-auto w-full max-w-md flex-1 px-5 pt-5 pb-6 lg:pt-10">
       <CustomerQuoteView
         initialView={view}
-        onAction={customerQuoteAction}
+        api={{ act: customerQuoteAction, reslot: customerReslotAction, sendProof: customerProofAction }}
         invoiceHref={`/q/${id}/invoice`}
         landingHref={POWERED_BY_HREF}
         nowMs={nowMs}

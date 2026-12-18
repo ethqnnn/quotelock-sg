@@ -21,7 +21,7 @@ const STATE_CLASS: Record<CellState | "pick", string> = {
 /**
  * The slot board: the week at a glance, and the time picker. Phones (`rows`): one row per day, three
  * window columns. Desktop (`columns`): one column per day, window rows with full names.
- * Open cells (and, when `canPickHeld`, held cells) call `onPick`. Every cell has an aria-label like
+ * Only open cells call `onPick`: held and locked cells are taken (lib/slots.ts holdsSlot). Every cell has an aria-label like
  * "Thu 17 Dec, 9am – 12pm: Mrs Tan".
  */
 export function SlotBoard({
@@ -30,7 +30,6 @@ export function SlotBoard({
   picked = null,
   onPick,
   layout,
-  canPickHeld = false,
   pickMode = false,
   label,
 }: {
@@ -41,7 +40,6 @@ export function SlotBoard({
   picked?: string | null;
   onPick?: (slot: Slot) => void;
   layout: "rows" | "columns";
-  canPickHeld?: boolean;
   /** Time picker: cells report aria-pressed (chosen or not). */
   pickMode?: boolean;
   label: string;
@@ -62,7 +60,7 @@ export function SlotBoard({
     ) : (
       <Plus size={18} strokeWidth={2} aria-hidden className={layout === "rows" ? "" : "mx-auto"} />
     );
-    const clickable = onPick && (!booked || (booked.state === "held" && canPickHeld));
+    const clickable = onPick && !booked;
     const cls = `${CELL_BASE} ${size} ${STATE_CLASS[kind]}`;
     if (!clickable) {
       return (

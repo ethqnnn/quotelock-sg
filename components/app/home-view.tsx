@@ -63,9 +63,11 @@ export function HomeView({
   const days = useMemo(() => boardDays(now), [now]);
   const cells = useMemo(() => {
     const m = new Map<string, BoardCell>();
-    for (const [k, b] of boardBookings(quotes, days)) m.set(k, { state: b.state, name: b.quote.customer_name });
+    // The demo's "Pretend a day has passed" moves the clock, so holds run out there too.
+    const at = new Date(now.getTime() + (ctx.offsetMs ?? 0));
+    for (const [k, b] of boardBookings(quotes, days, at)) m.set(k, { state: b.state, name: b.quote.customer_name });
     return m;
-  }, [quotes, days]);
+  }, [quotes, days, now, ctx.offsetMs]);
 
   const firstRun = quotes.length === 0;
   const prominentId = needs.find((q) => q.status === "deposit_claimed")?.id;
@@ -180,7 +182,6 @@ export function HomeView({
                     draft.setSlot(slot);
                     if (draft.sent) draft.setSent(null);
                   }}
-                  canPickHeld
                   pickMode
                   label={h.boardDesktopLabel}
                 />

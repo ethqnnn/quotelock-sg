@@ -79,6 +79,19 @@ export interface Quote {
   invoice_number: string | null;
   last_chased_at: string | null;
   chase_count: number;
+  /** End of the 24-hour hold (migration 0007). Null on quotes sent before it: held with no end. */
+  hold_until: string | null;
+  /** Latest payment screenshot in the private bucket; cleared 90 days after upload. */
+  proof_path: string | null;
+  /** When the latest screenshot was sent. "Screenshot sent" is derived from this. */
+  proof_uploaded_at: string | null;
+  proof_count: number;
+  /** The slot before the customer last moved it, for "Mrs Tan moved to …". */
+  prev_slot_date: string | null;
+  prev_slot_window: SlotWindow | null;
+  prev_proposed_slot: string | null;
+  moved_at: string | null;
+  move_count: number;
 }
 
 /** Contractor details safe to show a homeowner. Never includes ids, emails or billing data. */
@@ -119,11 +132,28 @@ export interface PublicQuote {
   fully_paid_at: string | null;
   warranty_expiry: string | null;
   invoice_number: string | null;
+  hold_until: string | null;
+  proof_uploaded_at: string | null;
+  proof_count: number;
+  moved_at: string | null;
+  move_count: number;
+}
+
+/**
+ * What the customer may do with the time. Built on the server from the contractor's other quotes
+ * (their slots only: never names or any other detail).
+ */
+export interface SlotAvailability {
+  /** The hold has passed and another quote now holds or has locked this slot. */
+  taken: boolean;
+  /** Open slots to move to, soonest first. Empty when moving is not allowed. */
+  openSlots: { date: string; window: SlotWindow }[];
 }
 
 export interface PublicQuoteView {
   quote: PublicQuote;
   merchant: PublicMerchant;
+  availability: SlotAvailability;
 }
 
 export interface NewQuoteInput {

@@ -47,8 +47,17 @@ function q(status: QuoteStatus, over: Partial<Quote> = {}): Quote {
     invoice_number: `INV-000${n}`,
     last_chased_at: null,
     chase_count: 0,
+    hold_until: null,
+    proof_path: null,
+    proof_uploaded_at: null,
+    proof_count: 0,
+    prev_slot_date: null,
+    prev_slot_window: null,
+    prev_proposed_slot: null,
+    moved_at: null,
+    move_count: 0,
     ...over,
-  };
+  } as Quote;
 }
 
 describe("app navigation", () => {

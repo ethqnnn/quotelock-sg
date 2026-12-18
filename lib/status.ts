@@ -89,6 +89,7 @@ export type QuotePatch = Partial<
     | "job_done_at"
     | "fully_paid_at"
     | "warranty_expiry"
+    | "hold_until"
   >
 >;
 
@@ -138,7 +139,8 @@ export function applyQuoteAction(quote: QuoteLike, action: QuoteAction, ctx: Act
       patch = { status: "slot_locked", deposit_confirmed_at: now };
       break;
     case "owner_reject_deposit":
-      patch = { status: "pending", deposit_claimed_at: null };
+      // "Not received": back to waiting for the deposit, with a fresh 24-hour hold (migration 0007).
+      patch = { status: "pending", deposit_claimed_at: null, hold_until: new Date(Date.parse(now) + 24 * 60 * 60 * 1000).toISOString() };
       break;
     case "owner_mark_done":
       patch =

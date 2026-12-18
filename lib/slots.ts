@@ -136,17 +136,60 @@ export interface Booking<Q> {
   state: Exclude<CellState, "open">;
 }
 
+/** The fields the hold rule reads. `hold_until` is missing on quotes from before migration 0007. */
+export interface HoldFields {
+  status: QuoteStatus;
+  hold_until?: string | null;
+}
+
 /**
- * Quotes placed on board cells, by slotKey. When two quotes share a slot, the locked one wins; between
- * two of the same state, the one sent first.
+ * THE rule for "this quote has the slot": the same test `reslot_quote` runs in the database
+ * (supabase/migrations/0007_proof_hold_reslot.sql), checked against it in tests/step-d.test.ts.
+ * - deposit claimed, locked, job done or paid: always
+ * - pending: while its 24-hour hold lasts; a quote with no hold_until (sent before 0007) keeps it
+ * - cancelled: never
  */
-export function boardBookings<Q extends SlotFields & { status: QuoteStatus; sent_at: string }>(quotes: Q[], days: string[]): Map<string, Booking<Q>> {
+export function holdsSlot(q: HoldFields, now: Date): boolean {
+  switch (q.status) {
+    case "deposit_claimed":
+    case "slot_locked":
+    case "unpaid_balance":
+    case "completed":
+      return true;
+    case "pending":
+      return !q.hold_until || new Date(q.hold_until).getTime() > now.getTime();
+    case "cancelled":
+      return false;
+  }
+}
+
+/** A pending quote whose hold has passed: its slot shows as open again, the quote stays in the list. */
+export function holdExpired(q: HoldFields, now: Date): boolean {
+  return q.status === "pending" && Boolean(q.hold_until) && new Date(q.hold_until!).getTime() <= now.getTime();
+}
+
+/** Slots (by slotKey) that some quote holds or has locked. `exceptId` leaves one quote out. */
+export function takenSlots(quotes: (SlotFields & HoldFields & { id: string })[], now: Date, exceptId?: string): Set<string> {
+  const out = new Set<string>();
+  for (const q of quotes) {
+    const s = quoteSlot(q);
+    if (s && q.id !== exceptId && holdsSlot(q, now)) out.add(slotKey(s));
+  }
+  return out;
+}
+
+/**
+ * Quotes placed on board cells, by slotKey. Only quotes that hold their slot (holdsSlot) take a cell,
+ * so an expired hold shows as open. When two quotes share a slot, the locked one wins; between two of
+ * the same state, the one sent first.
+ */
+export function boardBookings<Q extends SlotFields & HoldFields & { sent_at: string }>(quotes: Q[], days: string[], now: Date): Map<string, Booking<Q>> {
   const wanted = new Set(days);
   const out = new Map<string, Booking<Q>>();
   for (const q of quotes) {
     const s = quoteSlot(q);
     const state = slotStateForStatus(q.status);
-    if (!s || !state || !wanted.has(s.date)) continue;
+    if (!s || !state || !wanted.has(s.date) || !holdsSlot(q, now)) continue;
     const key = slotKey(s);
     const prev = out.get(key);
     const better =
@@ -155,5 +198,12 @@ export function boardBookings<Q extends SlotFields & { status: QuoteStatus; sent
       (state === prev.state && new Date(q.sent_at).getTime() < new Date(prev.quote.sent_at).getTime());
     if (better) out.set(key, { quote: q, state });
   }
+  return out;
+}
+
+/** Open slots on the next `count` board days, for the customer's "Pick another time". */
+export function openSlots(taken: Set<string>, now: Date, count = 10): Slot[] {
+  const out: Slot[] = [];
+  for (const date of boardDays(now, count)) for (const window of SLOT_WINDOWS) if (!taken.has(slotKey({ date, window }))) out.push({ date, window });
   return out;
 }

@@ -1,21 +1,36 @@
 "use client";
 
-import { CircleCheck, Download, Hourglass, MessageCircle, ShieldCheck, Star } from "lucide-react";
+import { CalendarClock, CircleCheck, Download, Hourglass, ImageIcon, MessageCircle, ShieldCheck, Star } from "lucide-react";
 import { useState } from "react";
 import { LanguageSwitch } from "@/components/i18n/language-picker";
 import { I18nProvider, useI18n } from "@/components/i18n/provider";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button, buttonClass } from "@/components/ui/button";
-import type { CustomerActionFn } from "@/lib/customer-types";
-import { serverText } from "@/lib/i18n";
-import { fullDate } from "@/lib/i18n/dates";
+import { canSendProof, MAX_MOVES } from "@/lib/customer-slot";
+import type { CustomerApi } from "@/lib/customer-types";
+import { serverText, type Dict, type Lang } from "@/lib/i18n";
+import { clockTime, fullDate } from "@/lib/i18n/dates";
 import { balanceCents, formatMoney } from "@/lib/money";
-import { quoteSlotText } from "@/lib/slots";
+import { dayLabel, holdExpired, quoteSlotText, slotKey, slotLabel, type Slot } from "@/lib/slots";
+import { addDaysToDateString, sgDateString } from "@/lib/time";
 import type { CustomerAction } from "@/lib/status";
 import type { PublicQuoteView } from "@/lib/types";
 import { customerAcceptMessage, customerGeneralMessage, customerPaidMessage, waLink } from "@/lib/whatsapp";
 import { PayNowQr } from "./paynow-qr";
+import { ProofUpload } from "./proof-upload";
+import { SlotPicker } from "./slot-picker";
 import { SlotTicket } from "./slot-ticket";
+
+/** "Held for you until 3:15pm tomorrow", in Singapore time. */
+function heldText(holdUntil: string, now: Date, lang: Lang, c: Dict["customer"]): string {
+  const until = new Date(holdUntil);
+  const day = sgDateString(until);
+  const time = clockTime(until, lang);
+  const today = sgDateString(now);
+  if (day === today) return c.heldToday(time);
+  if (day === addDaysToDateString(today, 1)) return c.heldTomorrow(time);
+  return c.heldOn(dayLabel(day, lang), time);
+}
 
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
@@ -37,7 +52,7 @@ function Rows({ rows }: { rows: { label: string; value: string; strong?: boolean
 
 interface Props {
   initialView: PublicQuoteView;
-  onAction: CustomerActionFn;
+  api: CustomerApi;
   invoiceHref: string;
   landingHref: string;
   nowMs: number;
@@ -59,15 +74,20 @@ export function CustomerQuoteView(props: Props) {
  * One state per quote status. The "I've paid" tap never locks the slot: only the contractor does that,
  * after checking their bank.
  */
-function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, nowMs }: Props) {
+function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }: Props) {
   const [view, setView] = useState(initialView);
   const [busy, setBusy] = useState<CustomerAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [justActed, setJustActed] = useState<CustomerAction | null>(null);
+  /** main: the quote; pick: "Pick another time"; upload: "Send your payment screenshot". */
+  const [mode, setMode] = useState<"main" | "pick" | "upload">("main");
+  const [notice, setNotice] = useState<string | null>(null);
+  const [movingKey, setMovingKey] = useState<string | null>(null);
   const { lang, t } = useI18n();
   const c = t.customer;
+  const now = new Date(nowMs);
 
-  const { quote: q, merchant: m } = view;
+  const { quote: q, merchant: m, availability } = view;
   const company = m.company_name;
   const balance = balanceCents(q.total_cents, q.deposit_cents);
   const hasPayNow = Boolean(m.paynow_proxy_type && m.paynow_proxy_value);
@@ -79,19 +99,61 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
     setBusy(action);
     setError(null);
     try {
-      const res = await onAction(q.id, action);
+      const res = await api.act(q.id, action);
       if (!res.ok) {
         setError(serverText(t, res.error));
         return;
       }
       setView(res.view);
       setJustActed(action);
+      setNotice(null);
+      // After "I've paid": offer to send the payment screenshot.
+      if ((action === "customer_claim_deposit" || action === "customer_claim_balance") && canSendProof(res.view.quote)) setMode("upload");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setError(c.offline);
     } finally {
       setBusy(null);
     }
+  }
+
+  async function move(slot: Slot) {
+    if (movingKey) return;
+    setMovingKey(slotKey(slot));
+    setError(null);
+    try {
+      const res = await api.reslot(q.id, slotKey(slot));
+      if (!res.ok) {
+        setError(serverText(t, res.error));
+        return;
+      }
+      setView(res.view);
+      setMode("main");
+      setNotice(c.movedTo(slotLabel(slot, lang)));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch {
+      setError(c.offline);
+    } finally {
+      setMovingKey(null);
+    }
+  }
+
+  async function sendProof(form: FormData): Promise<string | null> {
+    const res = await api.sendProof(q.id, form);
+    if (!res.ok) return res.error;
+    setView(res.view);
+    setMode("main");
+    // "Screenshot sent" shows next to the ticket; no second notice at the top.
+    setNotice(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return null;
+  }
+
+  function openPicker() {
+    setError(null);
+    setNotice(null);
+    setMode("pick");
+    window.scrollTo({ top: 0 });
   }
 
   const contractorWa = (text: string) => (m.business_whatsapp ? waLink(m.business_whatsapp, text) : null);
@@ -119,7 +181,7 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
   const waButton = (href: string | null, label: string, variant: "primary" | "tonal" = "tonal") =>
     href ? (
       <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClass(variant, "w-full")}>
-        <MessageCircle size={20} aria-hidden /> {label}
+        <MessageCircle size={20} className="shrink-0" aria-hidden /> {label}
       </a>
     ) : null;
   const invoiceButton = (
@@ -159,14 +221,73 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
     </div>
   );
 
+  const movable = (q.status === "pending" || q.status === "deposit_claimed") && q.move_count < MAX_MOVES;
+  const pickButton = movable ? (
+    <button type="button" className={buttonClass("tonal", "w-full")} onClick={openPicker}>
+      <CalendarClock size={20} aria-hidden /> {c.pickAnother}
+    </button>
+  ) : null;
+  const expired = holdExpired(q, now);
+  const heldStatus = (fallback: string, ended: string) => (expired ? ended : q.hold_until ? heldText(q.hold_until, now, lang, c) : fallback);
+  const proofLine = q.proof_uploaded_at ? (
+    <p className="flex items-center gap-2 text-base font-bold text-pine">
+      <ImageIcon size={20} className="shrink-0" aria-hidden /> {c.proofSent}
+    </p>
+  ) : null;
+  const proofAgain = canSendProof(q) ? (
+    <button type="button" className={buttonClass("tonal", "w-full")} onClick={() => setMode("upload")}>
+      <ImageIcon size={20} aria-hidden /> {q.proof_uploaded_at ? c.proofAnother : c.proofTitle}
+    </button>
+  ) : null;
+  const pickList =
+    availability.openSlots.length > 0 ? (
+      <SlotPicker slots={availability.openSlots} onPick={move} busyKey={movingKey} />
+    ) : (
+      <>
+        <p className="text-base text-sub">{c.noOpen(company)}</p>
+        {waButton(generalWa, c.messageWa(company))}
+      </>
+    );
+
   let body: React.ReactNode;
   let bar: React.ReactNode = null;
 
-  if (q.status === "pending" && q.deposit_cents > 0) {
+  if (mode === "upload" && canSendProof(q)) {
+    body = <ProofUpload company={company} send={sendProof} onSkip={() => setMode("main")} />;
+  } else if (mode === "pick" && movable) {
+    body = (
+      <>
+        <div className="flex flex-col gap-1.5">
+          {title(c.pickTitle)}
+          <p className="text-base text-sub">{c.pickSub(company)}</p>
+          <p className="text-small text-sub">{c.movesLeft(MAX_MOVES - q.move_count)}</p>
+        </div>
+        {pickList}
+        <button type="button" className="btn btn-ghost w-full" onClick={() => setMode("main")}>
+          {c.keepTime}
+        </button>
+      </>
+    );
+  } else if (q.status === "pending" && availability.taken) {
+    // The hold ran out and someone else now has the time: no QR, no "I've paid", pick another time.
+    body = (
+      <>
+        <div className="flex flex-col gap-2" role="status">
+          <span className="flex size-12 items-center justify-center rounded-full bg-held-light text-amber-ink" aria-hidden>
+            <CalendarClock size={24} />
+          </span>
+          {title(c.takenTitle)}
+          <p className="text-base text-sub">{c.takenSub}</p>
+        </div>
+        <p className="text-base text-sub line-through decoration-1">{slot}</p>
+        {pickList}
+      </>
+    );
+  } else if (q.status === "pending" && q.deposit_cents > 0) {
     body = (
       <>
         {title(c.hello(q.customer_name))}
-        <SlotTicket stripe="held" slot={slot} job={job} status={c.payToLockStatus} />
+        <SlotTicket stripe="held" slot={slot} job={job} status={heldStatus(c.payToLockStatus, c.holdEnded)} />
         <Rows
           rows={[
             { label: c.depositNow, value: formatMoney(q.deposit_cents), strong: true },
@@ -174,6 +295,7 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
           ]}
         />
         {payPanel(c.payToLock(formatMoney(q.deposit_cents)), q.deposit_cents)}
+        {pickButton}
         {warrantyLine}
         {questions}
       </>
@@ -187,8 +309,9 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
     body = (
       <>
         {title(c.hello(q.customer_name))}
-        <SlotTicket stripe="held" slot={slot} job={job} status={c.noDepositStatus} />
+        <SlotTicket stripe="held" slot={slot} job={job} status={heldStatus(c.noDepositStatus, c.holdEndedNoDeposit)} />
         <Rows rows={[{ label: c.payAfter, value: formatMoney(q.total_cents), strong: true }]} />
+        {pickButton}
         {warrantyLine}
         {questions}
       </>
@@ -203,7 +326,10 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
       <>
         {waiting(c.checkingSub(company))}
         <SlotTicket stripe="held" slot={slot} job={job} status={c.saidPaidDeposit(formatMoney(q.deposit_cents))} />
+        {proofLine}
+        {proofAgain}
         {waButton(paidWa("deposit"), c.messageWa(company))}
+        {pickButton}
       </>
     );
   } else if (q.status === "slot_locked") {
@@ -228,6 +354,8 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
       <>
         {waiting(c.balanceWaitSub(company))}
         <SlotTicket stripe="lock" slot={slot} job={job} status={c.saidPaidBalance(formatMoney(balance))} statusTone="pine" />
+        {proofLine}
+        {proofAgain}
         {waButton(paidWa("balance"), c.messageWa(company))}
         {invoiceButton}
       </>
@@ -316,6 +444,11 @@ function CustomerQuoteBody({ initialView, onAction, invoiceHref, landingHref, no
           ) : null}
         </span>
       </header>
+      {notice && (
+        <p className="flex items-center gap-2 rounded-btn bg-tint px-3.5 py-3 text-base font-bold text-pine" role="status">
+          <CircleCheck size={20} className="shrink-0" aria-hidden /> {notice}
+        </p>
+      )}
       {error && (
         <p className="text-secondary font-bold text-red" role="alert">
           {error}

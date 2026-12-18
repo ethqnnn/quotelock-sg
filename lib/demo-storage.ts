@@ -4,12 +4,14 @@
  * demo behaves exactly like the product.
  */
 
+import { availabilityFor, canSendProof, checkReslot, HOLD_MS, MAX_PROOFS, publicQuote, RESLOT_MESSAGES, SLOT_GIVEN_AWAY } from "./customer-slot";
 import type { CustomerActionResult } from "./customer-types";
 import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput } from "./dashboard-types";
 import { generatePublicId } from "./ids";
 import type { DemoParams } from "./prospects";
 import { applyQuoteAction, type CustomerAction, type OwnerAction, type QuotePatch } from "./status";
-import { boardDays, slotLabel, type Slot } from "./slots";
+import { normalizeQuote } from "./quote-fields";
+import { boardDays, parseSlotKey, slotKey, slotLabel, takenSlots, type Slot } from "./slots";
 import { addDaysToDateString, HOUR_MS, sgDateString } from "./time";
 import type { PublicMerchant, PublicQuoteView, Quote } from "./types";
 import { validateNewQuote } from "./validation";
@@ -88,6 +90,15 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
     invoice_number: invoiceNo(n),
     last_chased_at: null,
     chase_count: 0,
+    hold_until: new Date(t - hoursAgo * HOUR_MS + HOLD_MS).toISOString(),
+    proof_path: null,
+    proof_uploaded_at: null,
+    proof_count: 0,
+    prev_slot_date: null,
+    prev_slot_window: null,
+    prev_proposed_slot: null,
+    moved_at: null,
+    move_count: 0,
   });
 
   const completedDone = iso(5 * 24);
@@ -100,6 +111,13 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       total_cents: 12000,
       deposit_cents: 3600,
       status: "pending",
+      // Moved from the customer page an hour ago: shows in Needs you, with a fresh 24-hour hold.
+      prev_slot_date: days[1],
+      prev_slot_window: "eve",
+      prev_proposed_slot: slotLabel({ date: days[1], window: "eve" }),
+      moved_at: iso(1),
+      move_count: 1,
+      hold_until: new Date(t - HOUR_MS + HOLD_MS).toISOString(),
     },
     {
       ...base(6, 3),
@@ -110,6 +128,8 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       deposit_cents: 1800,
       status: "deposit_claimed",
       deposit_claimed_at: iso(1),
+      proof_uploaded_at: iso(1),
+      proof_count: 1,
     },
     {
       ...base(5, 26),
@@ -201,38 +221,22 @@ export interface DemoStore {
   /** State for these demo parameters: the saved one if it matches, otherwise freshly seeded. */
   open(p: DemoParams, now?: Date): DemoState;
   reset(p: DemoParams, now?: Date): DemoState;
-  view(id: string): PublicQuoteView | null;
+  view(id: string, now?: Date): PublicQuoteView | null;
   createQuote(input: QuoteFormInput, now?: Date): CreateQuoteResult;
   ownerAction(id: string, action: OwnerAction, now?: Date): OwnerActionResult;
   customerAction(id: string, action: CustomerAction, now?: Date): CustomerActionResult;
+  customerReslot(id: string, slotKey: string, now?: Date): CustomerActionResult;
+  customerProof(id: string, now?: Date): CustomerActionResult;
   recordChase(id: string, now?: Date): void;
 }
 
-export function toPublicView(q: Quote, p: DemoParams): PublicQuoteView {
+export function toPublicView(q: Quote, p: DemoParams, all: Quote[] = [], now = new Date()): PublicQuoteView {
+  const quote = publicQuote(normalizeQuote(q));
+  const movable = q.status === "pending" || q.status === "deposit_claimed";
   return {
-    quote: {
-      id: q.id,
-      customer_name: q.customer_name,
-      customer_phone: q.customer_phone,
-      service_scope: q.service_scope,
-      proposed_slot: q.proposed_slot,
-      slot_date: q.slot_date ?? null,
-      slot_window: q.slot_window ?? null,
-      customer_language: q.customer_language ?? "en",
-      total_cents: q.total_cents,
-      deposit_cents: q.deposit_cents,
-      status: q.status,
-      created_at: q.created_at,
-      sent_at: q.sent_at,
-      deposit_claimed_at: q.deposit_claimed_at,
-      deposit_confirmed_at: q.deposit_confirmed_at,
-      balance_claimed_at: q.balance_claimed_at,
-      job_done_at: q.job_done_at,
-      fully_paid_at: q.fully_paid_at,
-      warranty_expiry: q.warranty_expiry,
-      invoice_number: q.invoice_number,
-    },
+    quote,
     merchant: demoMerchant(p),
+    availability: movable ? availabilityFor(quote, all.map(normalizeQuote), now) : { taken: false, openSlots: [] },
   };
 }
 
@@ -242,7 +246,8 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
       const raw = storage.getItem(DEMO_STORAGE_KEY);
       if (!raw) return null;
       const parsed: unknown = JSON.parse(raw);
-      return isDemoState(parsed) ? parsed : null;
+      // Demo quotes saved before Step D lack the hold, move and screenshot fields.
+      return isDemoState(parsed) ? { ...parsed, quotes: parsed.quotes.map(normalizeQuote) } : null;
     } catch {
       return null;
     }
@@ -268,6 +273,12 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
     return updated;
   }
 
+  function viewAfter(id: string, patch: QuotePatch | Partial<Quote>, now: Date): CustomerActionResult {
+    const updated = patchQuote(id, patch, now);
+    const state = read();
+    return updated && state ? { ok: true, view: toPublicView(updated, state.params, state.quotes, now) } : { ok: false, error: "Quote not found." };
+  }
+
   function find(id: string): { state: DemoState; quote: Quote } | null {
     const state = read();
     const quote = state?.quotes.find((q) => q.id === id);
@@ -287,9 +298,9 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
       return write(freshDemoState(p, now));
     },
 
-    view(id) {
+    view(id, now = new Date()) {
       const f = find(id);
-      return f ? toPublicView(f.quote, f.state.params) : null;
+      return f ? toPublicView(f.quote, f.state.params, f.state.quotes, now) : null;
     },
 
     createQuote(input, now = new Date()) {
@@ -297,6 +308,10 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
       if (!s) return { ok: false, message: "The demo was reset. Reload the page to start again." };
       const v = validateNewQuote(input as unknown as Record<string, unknown>);
       if (!v.ok) return { ok: false, errors: v.errors };
+      const { slot_date, slot_window } = v.value;
+      if (slot_date && slot_window && takenSlots(s.quotes, now).has(slotKey({ date: slot_date, window: slot_window }))) {
+        return { ok: false, errors: { proposed_slot: "That slot is already held or booked. Pick an open one." } };
+      }
       const at = now.toISOString();
       const quote: Quote = {
         ...v.value,
@@ -316,6 +331,15 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
         invoice_number: invoiceNo(s.nextInvoiceNo),
         last_chased_at: null,
         chase_count: 0,
+        hold_until: new Date(now.getTime() + HOLD_MS).toISOString(),
+        proof_path: null,
+        proof_uploaded_at: null,
+        proof_count: 0,
+        prev_slot_date: null,
+        prev_slot_window: null,
+        prev_proposed_slot: null,
+        moved_at: null,
+        move_count: 0,
       };
       s.nextInvoiceNo += 1;
       s.quotes = [quote, ...s.quotes].slice(0, DEMO_MAX_QUOTES);
@@ -335,10 +359,45 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
     customerAction(id, action, now = new Date()) {
       const f = find(id);
       if (!f) return { ok: false, error: "Quote not found." };
+      if (f.quote.status === "pending" && toPublicView(f.quote, f.state.params, f.state.quotes, now).availability.taken) {
+        return { ok: false, error: SLOT_GIVEN_AWAY };
+      }
       const r = applyQuoteAction(f.quote, action, { actor: "customer", now });
       if (!r.ok) return r;
-      const updated = patchQuote(id, r.patch, now);
-      return updated ? { ok: true, view: toPublicView(updated, f.state.params) } : { ok: false, error: "Quote not found." };
+      return viewAfter(id, r.patch, now);
+    },
+
+    customerReslot(id, key, now = new Date()) {
+      const f = find(id);
+      const slot = parseSlotKey(key);
+      if (!f) return { ok: false, error: RESLOT_MESSAGES.RESLOT_NOT_FOUND };
+      if (!slot) return { ok: false, error: RESLOT_MESSAGES.RESLOT_BAD_SLOT };
+      const check = checkReslot(f.quote, slot, f.state.quotes, now);
+      if (!check.ok) return { ok: false, error: RESLOT_MESSAGES[check.error] };
+      return viewAfter(
+        id,
+        {
+          prev_slot_date: f.quote.slot_date,
+          prev_slot_window: f.quote.slot_window,
+          prev_proposed_slot: f.quote.proposed_slot,
+          slot_date: slot.date,
+          slot_window: slot.window,
+          proposed_slot: slotLabel(slot),
+          moved_at: now.toISOString(),
+          move_count: f.quote.move_count + 1,
+          hold_until: new Date(now.getTime() + HOLD_MS).toISOString(),
+        },
+        now,
+      );
+    },
+
+    customerProof(id, now = new Date()) {
+      const f = find(id);
+      if (!f) return { ok: false, error: "Quote not found." };
+      if (f.quote.proof_count >= MAX_PROOFS) return { ok: false, error: `You have sent ${MAX_PROOFS} screenshots already. Please message the contractor on WhatsApp.` };
+      if (!canSendProof(f.quote)) return { ok: false, error: "You can send a screenshot after tapping \u201cI've paid\u201d." };
+      // The demo keeps no file: only the fact that a screenshot was sent.
+      return viewAfter(id, { proof_uploaded_at: now.toISOString(), proof_count: f.quote.proof_count + 1 }, now);
     },
 
     recordChase(id, now = new Date()) {
