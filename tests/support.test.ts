@@ -74,7 +74,7 @@ describe("emails carry the support address", () => {
       siteUrl: "https://slotlocksg.com",
     });
     expect(email.html).toContain(SUPPORT_EMAIL);
-    expect(email.html).toContain("Sent by SlotLock SG for Apex");
+    expect(email.html).toContain("Sent because a customer of Apex tapped");
     expect(email.html).not.toMatch(/quotelock/i);
   });
 });

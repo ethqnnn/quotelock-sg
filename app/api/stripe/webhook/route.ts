@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
+import { sendPaymentFailed } from "@/lib/db/account-emails";
 import { syncCustomerSubscription } from "@/lib/db/billing";
 import { logEvent } from "@/lib/db/events";
 import { creditReferrerIfDue } from "@/lib/db/referrals";
@@ -59,6 +60,11 @@ export async function POST(request: NextRequest) {
     // so a failed credit is retried with Stripe's webhook retry; the credit itself is idempotent.
     if (result.userId && result.status === "active") {
       referral = await creditReferrerIfDue(result.userId);
+    }
+    // First failed attempt only (Stripe can send its own reminders for retries). Never fails the webhook.
+    if (event.type === "invoice.payment_failed" && result.userId) {
+      const invoice = obj as Stripe.Invoice;
+      if (invoice.id && (invoice.attempt_count ?? 1) <= 1) await sendPaymentFailed(result.userId, invoice.id, invoice.amount_due ?? null);
     }
     return NextResponse.json({ received: true, ...result, referral });
   } catch (e) {

@@ -1,7 +1,9 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
+import { sendWelcomeIfNew } from "@/lib/db/account-emails";
 import { createUserClient } from "@/lib/db/client";
 import { langFromPreferences } from "@/lib/i18n/langs";
+import { nextFromEmailLink } from "@/lib/safe-next";
 
 /** A brand-new account starts in the browser's language (DESIGN-SPEC section 6). Never blocks sign-in. */
 async function setFirstLanguage(supabase: Awaited<ReturnType<typeof createUserClient>>, acceptLanguage: string | null) {
@@ -27,8 +29,8 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
-  const nextParam = searchParams.get("next") ?? "/app";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/app";
+  // The email link carries "next" from the sign-in form; only paths on this site are followed.
+  const next = nextFromEmailLink(searchParams);
 
   const supabase = await createUserClient();
   let ok = false;
@@ -43,5 +45,9 @@ export async function GET(request: NextRequest) {
 
   if (!ok) return NextResponse.redirect(new URL("/login?error=link", origin));
   await setFirstLanguage(supabase, request.headers.get("accept-language"));
+  // Welcome email for a brand-new account, after the redirect is sent (never delays sign-in).
+  const { data: auth } = await supabase.auth.getUser();
+  const userId = auth.user?.id;
+  if (userId) after(() => sendWelcomeIfNew(userId));
   return NextResponse.redirect(new URL(next, origin));
 }

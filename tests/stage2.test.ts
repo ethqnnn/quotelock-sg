@@ -110,7 +110,7 @@ describe("emails", () => {
       now: NOW,
     })!;
     // 3 ghosted (120+80+100) + balance (180-30) = 450
-    expect(email.subject).toBe("3 quotes to chase, 1 balance owed, S$450.00 on the table.");
+    expect(email.subject).toBe("3 quotes with no reply, 1 balance due: S$450 to collect");
     expect(email.text).toContain("https://x/app/chase/a1");
     expect(email.text).toContain("https://x/app/chase/b1?kind=balance");
     expect(email.text).not.toContain("/app/chase/c");
@@ -120,7 +120,7 @@ describe("emails", () => {
 
   it("uses singular wording", () => {
     const email = buildDigestEmail({ companyName: "Apex", quotes: [q("a1", "pending", 12000, 30)], siteUrl: "https://x", now: NOW })!;
-    expect(email.subject).toBe("1 quote to chase, S$120.00 on the table.");
+    expect(email.subject).toBe("1 quote with no reply: S$120 to collect");
   });
 
   it("escapes customer-entered text in HTML", () => {
@@ -130,12 +130,15 @@ describe("emails", () => {
     expect(escapeHtml(`"'&`)).toBe("&quot;&#39;&amp;");
   });
 
-  it("builds the instant payment email with a confirm deep link", () => {
+  it("builds the instant payment email with a link to Home", () => {
     const e = buildPaymentClaimEmail({ companyName: "Apex", customerName: "Mrs Tan", amountCents: 3000, invoiceNumber: "INV-00007", kind: "deposit", siteUrl: "https://x" });
-    expect(e.subject).toBe("Mrs Tan says they paid S$30.00 (deposit)");
-    expect(e.html).toContain("Confirm received");
-    expect(e.html).toContain("https://x/app?tab=awaiting");
+    expect(e.subject).toBe("Mrs Tan says they paid the S$30 deposit for INV-00007");
+    expect(e.html).toContain("Open SlotLock");
+    expect(e.html).toContain('href="https://x/app"');
+    expect(e.text).toContain("I got it, lock the slot");
     const b = buildPaymentClaimEmail({ companyName: "Apex", customerName: "Mrs Tan", amountCents: 15000, invoiceNumber: null, kind: "balance", siteUrl: "https://x" });
-    expect(b.text).toContain("https://x/app?tab=unpaid");
+    expect(b.subject).toBe("Mrs Tan says they paid the S$150 balance");
+    expect(b.text).toContain("https://x/app");
+    expect(b.text).toContain("Paid in full");
   });
 });

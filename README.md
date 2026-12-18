@@ -116,13 +116,17 @@ and in a local `npm start` only with `ENABLE_DEV_PAGES=1`. They 404 in productio
 4. **Auth > URL Configuration:**
    - *Site URL*: your production URL, e.g. `https://slotlocksg.com`
    - *Redirect URLs*: add `https://slotlocksg.com/auth/confirm` and `http://localhost:3000/auth/confirm`
-5. **Auth > Email Templates > Magic Link:** replace the link so it works even when the email is
-   opened in a different browser from the one that requested it (common on phones):
-   ```html
-   <h2>Sign in to SlotLock SG</h2>
-   <p><a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/app">Sign in</a></p>
-   ```
-   (Optional) Under *Auth > SMTP Settings* use Resend's SMTP so sign-in emails come from your domain.
+5. **Auth > Email Templates:** paste the branded templates from `supabase/email-templates/` (generated from
+   `lib/email-templates.ts` by `npx tsx scripts/write-auth-templates.ts`):
+   - *Magic Link*: subject `Your SlotLock sign-in link`, body `magic-link.html`
+   - *Confirm signup*: subject `Confirm your email for SlotLock SG`, body `confirm-signup.html`
+
+   Both use a `token_hash` link, so sign-in works even when the email is opened in a different browser
+   from the one that asked (common on phones). The page to return to comes from `redirect_to`, which
+   `/auth/confirm` only follows when it is a path on this site (`lib/safe-next.ts`).
+   **Auth > SMTP Settings is required, not optional:** Supabase's built-in sender only delivers to your
+   project team and is heavily rate-limited. Use Resend's SMTP (host `smtp.resend.com`, port 465, user
+   `resend`, password: a Resend API key) with the same sender as `EMAIL_FROM`.
 6. **Project Settings > API:** copy the URL, `anon` key and `service_role` key into your env vars.
 
 ### 2. Stripe
