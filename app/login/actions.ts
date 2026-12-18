@@ -5,15 +5,12 @@ import { rateLimit } from "@/lib/db/rate-limit";
 import { publicEnv } from "@/lib/env";
 import { isUuid } from "@/lib/prospects";
 import { isReferralCode } from "@/lib/referral";
+import { safeNext } from "@/lib/safe-next";
 
 export interface LoginState {
   status: "idle" | "sent" | "error";
   message?: string;
   email?: string;
-}
-
-function safeNext(next: unknown): string {
-  return typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/app";
 }
 
 export async function sendMagicLink(_prev: LoginState, formData: FormData): Promise<LoginState> {

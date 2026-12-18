@@ -28,7 +28,7 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
     .join("");
 
   return (
-    <article className="mx-auto w-full max-w-[210mm] bg-surface p-6 text-[14px] leading-relaxed text-ink shadow-[0_1px_2px_rgba(23,35,33,0.06),0_8px_24px_rgba(23,35,33,0.08)] sm:rounded-panel print:max-w-none print:rounded-none print:p-0 print:shadow-none sm:p-10">
+    <article className="mx-auto w-full max-w-[210mm] bg-surface p-6 text-[14px] leading-relaxed text-ink sm:rounded-panel print:max-w-none print:rounded-none print:p-0 sm:p-10">
       <header className="flex flex-col justify-between gap-6 sm:flex-row print:flex-row">
         <div className="flex items-start gap-3">
           <span className="flex size-12 shrink-0 items-center justify-center rounded-btn bg-tint text-base font-bold text-pine print:border print:border-line" aria-hidden>
@@ -51,17 +51,13 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
             <dt>Date</dt>
             <dd className="text-ink">{formatSgDate(invoiceDate)}</dd>
           </dl>
-          {q.status === "completed" && (
-            <p className="mt-2 inline-block rounded-full bg-tint px-3 py-0.5 text-small font-bold tracking-[0.06em] text-pine print:border print:border-pine">PAID</p>
-          )}
-          {q.status === "cancelled" && (
-            <p className="mt-2 inline-block rounded-full bg-red-tint px-3 py-0.5 text-small font-bold tracking-[0.06em] text-red print:border print:border-red">CANCELLED</p>
-          )}
+          {q.status === "completed" && <p className="mt-2 font-bold text-pine">Paid in full</p>}
+          {q.status === "cancelled" && <p className="mt-2 font-bold text-red">Cancelled</p>}
         </div>
       </header>
 
       <section className="mt-8">
-        <p className="text-small font-bold tracking-[0.06em] text-sub uppercase">Bill to</p>
+        <p className="text-small text-sub">Bill to</p>
         <p className="font-bold">{q.customer_name}</p>
         <p className="text-sub">{formatSgPhoneDisplay(q.customer_phone)}</p>
       </section>

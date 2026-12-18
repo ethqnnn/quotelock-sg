@@ -1,8 +1,9 @@
-import { Mail, MessageCircle } from "lucide-react";
+import { ChevronDown, Mail, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Logo } from "@/components/ui/logo";
+import { proseClass } from "@/components/ui/legal-page";
 import { SiteFooter } from "@/components/ui/site-footer";
 import { BRAND_NAME, BRAND_SHORT, PRIVACY_EMAIL, SUPPORT_EMAIL, supportWhatsAppNumber } from "@/lib/brand";
 import { formatSgPhoneDisplay } from "@/lib/phone";
@@ -20,16 +21,31 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: (
       <>
         <p>
-          Ask your customer to scan from inside their banking app (for example &quot;Scan &amp; Pay&quot; or &quot;PayNow QR&quot;), not with
-          the phone camera. Turning screen brightness up helps when the QR is shown on another phone.
+          Ask your customer to scan from inside their banking app (its PayNow or &quot;Scan &amp; Pay&quot; screen), not with the
+          phone camera. Turning screen brightness up helps when the QR is shown on another phone.
         </p>
         <p>
           If it still fails, check your PayNow details in <Link href="/app/settings">Settings</Link>: the UEN or mobile number must be
           the one actually registered for PayNow with your bank. A typo means the bank cannot find the payee.
         </p>
         <p>
-          As a fallback, your customer can tap <strong>Copy PayNow ID</strong> on the quote page and pay by entering the ID and
-          amount by hand, using the invoice number shown as &quot;Ref&quot; on the quote page as the payment reference.
+          Your customer can always pay by hand instead: the quote page has a Copy button for your PayNow number or UEN, the exact
+          amount and the reference (the invoice number), so you can match the payment in your bank app.
+        </p>
+      </>
+    ),
+  },
+  {
+    q: "My customer is paying on the same phone and cannot scan the QR from the gallery",
+    a: (
+      <>
+        <p>
+          On the quote page your customer can tap <strong>Save QR code</strong> to put the QR in their photos. Most bank apps have
+          &quot;Scan from gallery&quot; or &quot;Upload QR&quot; on the PayNow scan screen, which reads the saved picture.
+        </p>
+        <p>
+          If their bank app has no such option, they can use the Copy buttons for the number, the amount and the reference, and pay
+          by PayNow by hand. Ask them to enter the reference, so you can match the payment.
         </p>
       </>
     ),
@@ -44,20 +60,31 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
         </p>
         <ul>
           <li>
-            If your customer tapped <strong>I Have PayNow&apos;d</strong>, the job is in <strong>Awaiting Confirmation</strong>.
-            Check your bank app, then tap <strong>Received</strong>.
+            If your customer tapped <strong>I&apos;ve paid</strong>, the job is under <strong>Needs you</strong> on Home, often with
+            their payment screenshot. Check your bank app, then tap <strong>I got it, lock the slot</strong> (or{" "}
+            <strong>Not received</strong>).
           </li>
           <li>
-            If they paid without tapping it, find the job under <strong>Ghosted Quotes</strong> or <strong>All Jobs</strong> and tap{" "}
-            <strong>Deposit received, lock slot</strong>.
+            If they paid without tapping it, open the job, tap the three dots and choose{" "}
+            <strong>Paid another way? Lock the slot</strong>.
           </li>
           <li>
-            For the remaining balance, open <strong>Unpaid Balances</strong> and tap <strong>Mark Fully Paid</strong> once the money
-            is in your account.
+            For the balance after the job, tap <strong>Paid in full</strong> once the money is in your account.
           </li>
         </ul>
-        <p>Always check your own bank app first. A customer&apos;s tap is only a message, not proof of payment.</p>
+        <p>Always check your own bank app first. A customer&apos;s tap or screenshot is only a message, not proof of payment.</p>
       </>
+    ),
+  },
+  {
+    q: "My customer did not pay the deposit in time",
+    a: (
+      <p>
+        A quote holds its slot for 24 hours. After that the slot shows as open again on your board, and the quote shows under{" "}
+        <strong>Needs you</strong> with <strong>Send a reminder</strong>. If nobody else has taken the time, your customer can still pay. If they
+        cannot make the time, they can tap <strong>Can&apos;t make it? Pick another time</strong> on their quote page and choose an
+        open slot from your board.
+      </p>
     ),
   },
   {
@@ -127,54 +154,57 @@ export default function SupportPage() {
   const wa = supportWhatsAppNumber();
   return (
     <>
-      <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 py-2">
+      <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-5 py-2">
         <Logo />
         <Link href="/app" className="btn btn-ghost">
           My jobs
         </Link>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-16">
-        <h1 className="text-2xl font-bold">Help and support</h1>
-        <p className="mt-2 text-slate-600">
-          Most answers are below. If you are stuck, contact us and a real person will reply, usually within one working day.
-        </p>
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 px-5 pt-4 pb-16">
+        <div className="flex flex-col gap-1.5">
+          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em]">Help and support</h1>
+          <p className="text-base text-sub">
+            Most answers are below. If you are stuck, contact us and a real person will reply, usually within one working day.
+          </p>
+        </div>
 
-        <section className="card mt-6 space-y-3" aria-labelledby="contact-title">
-          <h2 id="contact-title" className="font-bold">
+        <section className="flex flex-col gap-3" aria-labelledby="contact-title">
+          <h2 id="contact-title" className="text-section font-bold">
             Contact us
           </h2>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="btn btn-outline w-full">
-            <Mail size={18} aria-hidden /> {SUPPORT_EMAIL}
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="btn btn-tonal w-full sm:w-auto sm:self-start">
+            <Mail size={20} aria-hidden /> {SUPPORT_EMAIL}
           </a>
           {wa ? (
             <a
               href={waLink(wa, `Hi ${BRAND_NAME}, I need help with: `)}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-wa w-full"
+              className="btn btn-tonal w-full sm:w-auto sm:self-start"
             >
-              <MessageCircle size={18} aria-hidden /> WhatsApp {formatSgPhoneDisplay(wa)}
+              <MessageCircle size={20} aria-hidden /> WhatsApp {formatSgPhoneDisplay(wa)}
             </a>
           ) : (
-            <p className="text-sm text-slate-500">WhatsApp support is coming soon. For now, please email us.</p>
+            <p className="text-secondary text-sub">WhatsApp support is coming soon. For now, please email us.</p>
           )}
-          <p className="text-sm text-slate-600">
+          <p className="text-secondary text-sub">
             Homeowners: questions about a quote, a job or a payment should go to the business that sent you the quote. {BRAND_SHORT}{" "}
             never receives or holds your payment.
           </p>
         </section>
 
-        <section className="mt-8" aria-labelledby="faq-title">
-          <h2 id="faq-title" className="text-lg font-bold">
+        <section aria-labelledby="faq-title">
+          <h2 id="faq-title" className="text-section font-bold">
             Common questions
           </h2>
-          <div className="mt-3 space-y-3">
+          <div className="mt-2 border-t border-line">
             {FAQ.map((f) => (
-              <details key={f.q} className="card">
-                <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{f.q}</summary>
-                <div className="mt-2 space-y-2 leading-relaxed text-slate-700 [&_a]:underline [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">
-                  {f.a}
-                </div>
+              <details key={f.q} className="group border-b border-line">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-base font-bold [&::-webkit-details-marker]:hidden">
+                  {f.q}
+                  <ChevronDown size={20} className="shrink-0 text-sub transition-transform group-open:rotate-180" aria-hidden />
+                </summary>
+                <div className={`${proseClass} pb-5 text-base`}>{f.a}</div>
               </details>
             ))}
           </div>

@@ -41,3 +41,6 @@ export function DemoI18n({ children }: { children: React.ReactNode }) {
     </I18nProvider>
   );
 }
+
+/** Pages before sign-in (login, not-found, error): the same device-only language as the demo. */
+export const DeviceI18n = DemoI18n;

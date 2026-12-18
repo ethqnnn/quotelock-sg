@@ -80,7 +80,7 @@ export function WarrantyCard({ card, pageUrl }: { card: CardContent; pageUrl?: s
 
   return (
     <div className="flex flex-col gap-3" data-testid="warranty-card" data-missing-glyphs={missing ?? undefined}>
-      <section className="flex overflow-hidden rounded-panel bg-surface shadow-[0_1px_2px_rgba(23,35,33,0.06),0_8px_24px_rgba(23,35,33,0.08)] ring-1 ring-line ring-inset" aria-labelledby="cert-title">
+      <section className="flex overflow-hidden rounded-panel bg-surface ring-1 ring-line ring-inset" aria-labelledby="cert-title">
         <span aria-hidden className="w-3 shrink-0 bg-lock" />
         <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4">
           <h2 id="cert-title" className="flex items-center gap-2 text-section font-bold">

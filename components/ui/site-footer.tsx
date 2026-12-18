@@ -20,7 +20,7 @@ export function SiteFooter({ showEmail = false }: { showEmail?: boolean }) {
       </nav>
       {showEmail && (
         <p>
-          {BRAND_NAME} ·{" "}
+          {BRAND_NAME},{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:underline">
             {SUPPORT_EMAIL}
           </a>

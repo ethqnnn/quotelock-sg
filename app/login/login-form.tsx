@@ -1,34 +1,50 @@
 "use client";
 
 import { MailCheck } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { useT } from "@/components/i18n/provider";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { serverText } from "@/lib/i18n";
 import { sendMagicLink, type LoginState } from "./actions";
 
-export function LoginForm({ next, prospect, referral }: { next: string; prospect: string; referral: string }) {
-  const [state, action] = useActionState<LoginState, FormData>(sendMagicLink, { status: "idle" });
+export function LoginForm({ next, prospect, referral, initial }: { next: string; prospect: string; referral: string; initial?: LoginState }) {
+  const [state, action] = useActionState<LoginState, FormData>(sendMagicLink, initial ?? { status: "idle" });
+  /** "Use a different email" goes back to the form, keeping the last address to edit. */
+  const [dismissed, setDismissed] = useState<LoginState | null>(null);
+  const t = useT();
+  const l = t.login;
 
-  if (state.status === "sent") {
+  if (state.status === "sent" && state !== dismissed) {
     return (
-      <div className="card text-center" role="status">
-        <MailCheck className="mx-auto mb-2 text-pay-600" size={36} aria-hidden />
-        <h2 className="text-lg font-semibold">Check your email</h2>
-        <p className="mt-1 text-slate-600">
-          We sent a sign-in link to <strong>{state.email}</strong>. Open it on this phone to continue. The link expires in 1
-          hour.
-        </p>
-      </div>
+      <section className="flex flex-col gap-3 rounded-panel bg-mist px-4 py-[18px]" role="status" aria-labelledby="sent-title">
+        <span className="flex size-12 items-center justify-center rounded-full bg-tint text-pine" aria-hidden>
+          <MailCheck size={24} />
+        </span>
+        <h2 id="sent-title" className="text-section font-bold">
+          {l.sentTitle}
+        </h2>
+        <p className="text-base">{l.sentBody(state.email ?? "")}</p>
+        <p className="text-secondary text-sub">{l.spam}</p>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center self-start text-base font-bold text-pine underline-offset-2 hover:underline"
+          onClick={() => setDismissed(state)}
+        >
+          {l.differentEmail}
+        </button>
+      </section>
     );
   }
 
+  const error = state.status === "error";
   return (
-    <form action={action} className="card space-y-4" noValidate>
+    <form action={action} className="flex flex-col gap-4" noValidate>
       <input type="hidden" name="next" value={next} />
       <input type="hidden" name="p" value={prospect} />
       <input type="hidden" name="ref" value={referral} />
-      <div>
+      <div className="flex flex-col gap-1.5">
         <label htmlFor="email" className="label">
-          Email
+          {l.email}
         </label>
         <input
           id="email"
@@ -38,19 +54,19 @@ export function LoginForm({ next, prospect, referral }: { next: string; prospect
           autoComplete="email"
           required
           defaultValue={state.email}
-          placeholder="you@company.sg"
+          placeholder={l.emailPh}
           className="input"
-          aria-invalid={state.status === "error"}
-          aria-describedby={state.status === "error" ? "email-error" : undefined}
+          aria-invalid={error}
+          aria-describedby={error ? "email-error" : undefined}
         />
-        {state.status === "error" && (
+        {error && (
           <p id="email-error" className="field-error">
-            {state.message}
+            {serverText(t, state.message)}
           </p>
         )}
       </div>
-      <SubmitButton pendingText="Sending link…">Email me a sign-in link</SubmitButton>
-      <p className="text-center text-sm text-slate-500">No password needed. New here? The same link creates your account.</p>
+      <SubmitButton pendingText={l.sending}>{l.send}</SubmitButton>
+      <p className="text-secondary text-sub">{l.noPassword}</p>
     </form>
   );
 }
