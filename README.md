@@ -356,7 +356,7 @@ upgrade later. No Stripe setup is needed for this.
 
 ## Launch checklist
 
-1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, `0003_digest_once_per_day.sql`, `0004_quote_defaults.sql`, `0005_structured_slot.sql`, `0006_languages.sql`, then `0007_proof_hold_reslot.sql`; email-only auth;
+1. **Supabase:** production project in Singapore; run `0001_init.sql`, `0002_stage3.sql`, `0003_digest_once_per_day.sql`, `0004_quote_defaults.sql`, `0005_structured_slot.sql`, `0006_languages.sql`, `0007_proof_hold_reslot.sql`, `0008_quote_warranty.sql`, then `0009_service_reminders.sql`; email-only auth;
    Site URL and Redirect URLs set to the production domain; magic-link email template updated (Setup > Supabase, step 5);
    optionally Resend SMTP for sign-in emails.
 2. **Stripe live mode:** recreate the product, both SGD prices, the founder coupon and `FOUNDER29` promotion
@@ -380,11 +380,13 @@ upgrade later. No Stripe setup is needed for this.
 ## Needs the founder's manual action
 
 - Run `supabase/migrations/0002_stage3.sql`, `0003_digest_once_per_day.sql`, `0004_quote_defaults.sql`,
-  `0005_structured_slot.sql`, `0006_languages.sql`, then `0007_proof_hold_reslot.sql`, in the Supabase SQL editor (production and any other project). Until 0003 is applied
+  `0005_structured_slot.sql`, `0006_languages.sql`, `0007_proof_hold_reslot.sql`, `0008_quote_warranty.sql`, then `0009_service_reminders.sql`, in the Supabase SQL editor (production and any other project). Until 0003 is applied
   the digest cron fails; until 0004 is applied the dashboard and Settings fail (they read `deposit_percent` and
   `service_presets`); until 0005 is applied, new quotes save without a slot date, so they never appear on the board; until 0006 is applied, the app runs in
   English only and the language switch does not save; until 0007 is applied, there is no 24-hour hold, no
-  "Pick another time" and no payment screenshots (the private `payment-proofs` bucket comes with 0007).
+  "Pick another time" and no payment screenshots (the private `payment-proofs` bucket comes with 0007); until 0008
+  is applied, quotes follow the current warranty setting instead of keeping their own; until 0009 is applied,
+  "Remind" in Repeat business opens WhatsApp but cannot hide the customer for 30 days.
 - API keys and secrets: Supabase URL/anon/service role, Stripe secret + webhook secret + price ids, Resend API
   key, `CRON_SECRET`, `ADMIN_EMAIL`, optional `DATA_GOV_SG_API_KEY`.
 - Stripe dashboard setup (products, prices, founder coupon + promotion code, webhook, Customer Portal).

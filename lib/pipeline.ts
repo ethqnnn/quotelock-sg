@@ -61,7 +61,7 @@ export function quoteGroup(q: Pick<Quote, "status" | "sent_at"> & Partial<Pick<Q
 const ACTION_RANK: Partial<Record<Quote["status"], number>> = { deposit_claimed: 0, unpaid_balance: 1, pending: 2 };
 const time = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
 
-type Groupable = Pick<Quote, "status" | "sent_at" | "job_done_at" | "updated_at"> & Partial<Pick<Quote, "moved_at">>;
+type Groupable = Pick<Quote, "status" | "sent_at" | "job_done_at" | "updated_at"> & Partial<Pick<Quote, "moved_at" | "fully_paid_at">>;
 
 /**
  * Quotes sorted into groups. Needs action: payments to confirm first, then balances owed (oldest job
@@ -78,7 +78,8 @@ export function groupQuotes<T extends Groupable>(quotes: T[], now: Date, offsetM
   });
   out.waiting.sort((a, b) => time(b.sent_at) - time(a.sent_at));
   out.locked.sort((a, b) => time(b.sent_at) - time(a.sent_at));
-  out.done.sort((a, b) => time(b.updated_at) - time(a.updated_at));
+  // Paid jobs by when they were paid: a service reminder (0009) touches updated_at and must not reorder them.
+  out.done.sort((a, b) => time(b.fully_paid_at ?? b.updated_at) - time(a.fully_paid_at ?? a.updated_at));
   return out;
 }
 

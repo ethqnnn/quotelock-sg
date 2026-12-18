@@ -69,7 +69,7 @@ export function MoneyView({ quotes, nowMs, companyName, linkBase }: { quotes: Qu
                 const url = waLink(
                   q.customer_phone,
                   balanceChaseMessage(
-                    { customerName: q.customer_name, companyName, totalCents: q.total_cents, depositCents: q.deposit_cents, link: `${linkBase}${q.id}` },
+                    { customerName: q.customer_name, companyName, totalCents: q.total_cents, depositCents: q.deposit_cents, link: `${linkBase}${q.id}`, warrantyDays: q.warranty_days },
                     q.customer_language ?? "en",
                   ),
                 );

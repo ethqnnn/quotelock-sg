@@ -7,10 +7,11 @@ import { PayNowFields } from "@/components/ui/paynow-fields";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { serverErrors, serverText } from "@/lib/i18n";
-import { clampPercent, parsePresets } from "@/lib/presets";
+import { parsePresets } from "@/lib/presets";
 import type { Profile } from "@/lib/types";
 import { saveSettings, type SettingsState } from "./actions";
 import { PresetsEditor } from "./presets-editor";
+import { QuoteSettings } from "./quote-settings";
 
 export function SettingsForm({ profile }: { profile: Profile }) {
   const [state, action] = useActionState<SettingsState, FormData>(saveSettings, {});
@@ -63,40 +64,8 @@ export function SettingsForm({ profile }: { profile: Profile }) {
 
       <section className="flex flex-col gap-5 border-t border-line pt-7 first:border-t-0 first:pt-0">
         <h2 className="text-section font-bold">{t.quotesWarranty}</h2>
+        <QuoteSettings deposit={profile.deposit_percent} warrantyDays={profile.default_warranty_days} errors={e} />
         <PresetsEditor initial={parsePresets(profile.service_presets)} errors={e} />
-        <div>
-          <label htmlFor="deposit_percent" className="label">
-            {t.depositDefault}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="deposit_percent"
-              name="deposit_percent"
-              className="input w-28 tabular-nums"
-              inputMode="numeric"
-              defaultValue={clampPercent(profile.deposit_percent)}
-              aria-describedby="deposit_percent_help"
-            />
-            <span className="text-sub">%</span>
-          </div>
-          {e.deposit_percent && <p className="field-error">{e.deposit_percent}</p>}
-          <p id="deposit_percent_help" className="mt-1 text-secondary text-sub">
-            {t.depositHelp}
-          </p>
-        </div>
-        <div>
-          <label htmlFor="default_warranty_days" className="label">
-            {t.warrantyDays}
-          </label>
-          <input
-            id="default_warranty_days"
-            name="default_warranty_days"
-            className="input"
-            inputMode="numeric"
-            defaultValue={profile.default_warranty_days}
-          />
-          {e.default_warranty_days && <p className="field-error">{e.default_warranty_days}</p>}
-        </div>
         <div>
           <label htmlFor="google_review_url" className="label">
             {t.reviewLink}

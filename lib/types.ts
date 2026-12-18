@@ -92,6 +92,10 @@ export interface Quote {
   prev_proposed_slot: string | null;
   moved_at: string | null;
   move_count: number;
+  /** Days of warranty after the job, copied from the settings when the quote was sent (migration 0008). 0 = no warranty. */
+  warranty_days: number;
+  /** When the contractor last sent a service reminder for this customer (migration 0009), on their latest completed quote. */
+  service_reminded_at: string | null;
 }
 
 /** Contractor details safe to show a homeowner. Never includes ids, emails or billing data. */

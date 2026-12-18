@@ -36,9 +36,12 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   const google_review_url = reviewRaw ? validateHttpsUrl(reviewRaw) : null;
   if (reviewRaw && !google_review_url) errors.google_review_url = "Paste the full https:// link to your Google review page.";
 
+  // Warranty card: Off (0), 30, 90, 180 or Custom (1 to 3650 days). New quotes copy it (migration 0008).
+  const custom = get("warranty_choice") === "custom";
   const warrantyRaw = get("default_warranty_days");
-  const warranty = warrantyRaw === "" ? 90 : Number(warrantyRaw);
+  const warranty = warrantyRaw === "" ? (custom ? NaN : 90) : Number(warrantyRaw);
   if (!Number.isInteger(warranty) || warranty < 0 || warranty > 3650) errors.default_warranty_days = "Enter a number of days, e.g. 90.";
+  else if (custom && warranty < 1) errors.default_warranty_days = "Enter a number of days from 1 to 3650.";
 
   const percentRaw = get("deposit_percent");
   const deposit_percent = percentRaw === "" ? 30 : Number(percentRaw);

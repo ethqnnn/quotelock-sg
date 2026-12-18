@@ -8,7 +8,7 @@ import { canCreateQuote } from "@/lib/pipeline";
 import { clampPercent, parsePresets } from "@/lib/presets";
 import { requestNowMs } from "@/lib/request-time";
 import { parseSlotKey } from "@/lib/slots";
-import { chaseQuoteAction, createQuoteAction, ownerQuoteAction, saveBusinessAction } from "../actions";
+import { APP_ACTIONS } from "../app-actions";
 
 export const metadata: Metadata = { title: "New quote" };
 
@@ -25,7 +25,7 @@ export default async function NewQuotePage({ searchParams }: PageProps<"/app/new
       nowMs={nowMs}
       upgradeHref="/app/upgrade"
       draftOptions={{
-        actions: { createQuote: createQuoteAction, ownerAction: ownerQuoteAction, recordChase: chaseQuoteAction, saveBusiness: saveBusinessAction },
+        actions: APP_ACTIONS,
         companyName: profile.company_name ?? "",
         presets: parsePresets(profile.service_presets),
         depositPercent: clampPercent(profile.deposit_percent),

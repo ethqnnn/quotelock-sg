@@ -6,7 +6,8 @@
 
 import { availabilityFor, canSendProof, checkReslot, HOLD_MS, MAX_PROOFS, publicQuote, RESLOT_MESSAGES, SLOT_GIVEN_AWAY } from "./customer-slot";
 import type { CustomerActionResult } from "./customer-types";
-import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput } from "./dashboard-types";
+import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput, SavePresetsResult } from "./dashboard-types";
+import { checkPresetList, type ServicePreset } from "./presets";
 import { generatePublicId } from "./ids";
 import type { DemoParams } from "./prospects";
 import { applyQuoteAction, type CustomerAction, type OwnerAction, type QuotePatch } from "./status";
@@ -16,8 +17,8 @@ import { addDaysToDateString, HOUR_MS, sgDateString } from "./time";
 import type { PublicMerchant, PublicQuoteView, Quote } from "./types";
 import { validateNewQuote } from "./validation";
 
-// v2: quotes carry a structured slot (migration 0005), so older saved demos are reseeded.
-export const DEMO_STORAGE_KEY = "ql:demo:v2";
+// v3: the seed has past customers for Repeat business, so older saved demos are reseeded.
+export const DEMO_STORAGE_KEY = "ql:demo:v3";
 export const DEMO_WARRANTY_DAYS = 90;
 export const DEMO_MAX_QUOTES = 50;
 
@@ -29,6 +30,8 @@ export interface DemoState {
   params: DemoParams;
   quotes: Quote[];
   nextInvoiceNo: number;
+  /** The price list, once edited from New quote. Missing means the default list. */
+  presets?: ServicePreset[];
 }
 
 /** The subset of the Storage API we use, so tests can pass an in-memory stand-in. */
@@ -99,12 +102,28 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
     prev_proposed_slot: null,
     moved_at: null,
     move_count: 0,
+    warranty_days: DEMO_WARRANTY_DAYS,
+    service_reminded_at: null,
   });
+  /** A job finished `daysAgo` days ago and paid in full, for Repeat business. */
+  const pastJob = (n: number, daysAgo: number) => {
+    const done = iso(daysAgo * 24);
+    return {
+      ...base(n, daysAgo * 24 + 72),
+      ...slot({ date: addDaysToDateString(sgDateString(now), -daysAgo), window: "am" as const }),
+      status: "completed" as const,
+      deposit_claimed_at: iso(daysAgo * 24 + 50),
+      deposit_confirmed_at: iso(daysAgo * 24 + 48),
+      job_done_at: done,
+      fully_paid_at: done,
+      warranty_expiry: addDaysToDateString(sgDateString(new Date(done)), DEMO_WARRANTY_DAYS),
+    };
+  };
 
   const completedDone = iso(5 * 24);
   return [
     {
-      ...base(7, 2),
+      ...base(10, 2),
       customer_name: "Ms Wong",
       service_scope: "2 × Gas top-up",
       ...slot({ date: days[0], window: "pm" }),
@@ -120,7 +139,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       hold_until: new Date(t - HOUR_MS + HOLD_MS).toISOString(),
     },
     {
-      ...base(6, 3),
+      ...base(9, 3),
       customer_name: "Mr Rajan",
       service_scope: "Gas top-up",
       ...slot({ date: days[2], window: "pm" }),
@@ -132,7 +151,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       proof_count: 1,
     },
     {
-      ...base(5, 26),
+      ...base(8, 26),
       customer_name: "Mr Lim",
       service_scope: "3 × General service",
       ...slot({ date: days[3], window: "am" }),
@@ -141,7 +160,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       status: "pending",
     },
     {
-      ...base(4, 50),
+      ...base(7, 50),
       customer_name: "Mrs Tan",
       service_scope: "3 × Chemical wash",
       ...slot({ date: days[1], window: "am" }),
@@ -150,7 +169,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       status: "pending",
     },
     {
-      ...base(3, 30),
+      ...base(6, 30),
       customer_name: "Mdm Siti",
       service_scope: "2 × Chemical wash",
       ...slot({ date: days[0], window: "am" }),
@@ -161,7 +180,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       deposit_confirmed_at: iso(27),
     },
     {
-      ...base(2, 4 * 24),
+      ...base(5, 4 * 24),
       customer_name: "Mr Chua",
       service_scope: "Installation",
       ...slot({ date: yesterday, window: "am" }),
@@ -173,7 +192,7 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       job_done_at: iso(24),
     },
     {
-      ...base(1, 8 * 24),
+      ...base(4, 8 * 24),
       customer_name: "Mrs Lee",
       service_scope: "2 × General service",
       ...slot({ date: lastWeek, window: "eve" }),
@@ -185,11 +204,29 @@ export function seedQuotes(p: DemoParams, now: Date): Quote[] {
       fully_paid_at: completedDone,
       warranty_expiry: addDaysToDateString(sgDateString(new Date(completedDone)), DEMO_WARRANTY_DAYS),
     },
+    // Repeat business: two customers last served more than 90 days ago (Home: "due for a service"),
+    // and Mrs Tan, whose earlier job makes her new quote a returning customer's.
+    { ...pastJob(3, 120), customer_name: "Mr Goh", service_scope: "Chemical wash", total_cents: 8000, deposit_cents: 2400 },
+    {
+      ...pastJob(2, 160),
+      customer_name: "Mrs Tan",
+      service_scope: "3 × General service",
+      total_cents: 9000,
+      deposit_cents: 2700,
+    },
+    {
+      ...pastJob(1, 200),
+      customer_name: "Mdm Ho",
+      customer_language: "zh",
+      service_scope: "化学清洗 × 2",
+      total_cents: 16000,
+      deposit_cents: 4800,
+    },
   ];
 }
 
 export function freshDemoState(p: DemoParams, now: Date): DemoState {
-  return { version: 2, signature: demoSignature(p), params: p, quotes: seedQuotes(p, now), nextInvoiceNo: 8 };
+  return { version: 2, signature: demoSignature(p), params: p, quotes: seedQuotes(p, now), nextInvoiceNo: 11 };
 }
 
 function isDemoState(v: unknown): v is DemoState {
@@ -228,6 +265,8 @@ export interface DemoStore {
   customerReslot(id: string, slotKey: string, now?: Date): CustomerActionResult;
   customerProof(id: string, now?: Date): CustomerActionResult;
   recordChase(id: string, now?: Date): void;
+  savePresets(presets: ServicePreset[]): SavePresetsResult;
+  markReminded(id: string, now?: Date): OwnerActionResult;
 }
 
 export function toPublicView(q: Quote, p: DemoParams, all: Quote[] = [], now = new Date()): PublicQuoteView {
@@ -235,7 +274,8 @@ export function toPublicView(q: Quote, p: DemoParams, all: Quote[] = [], now = n
   const movable = q.status === "pending" || q.status === "deposit_claimed";
   return {
     quote,
-    merchant: demoMerchant(p),
+    // Each quote keeps the warranty it was sent with.
+    merchant: { ...demoMerchant(p), warranty_days: normalizeQuote(q).warranty_days },
     availability: movable ? availabilityFor(quote, all.map(normalizeQuote), now) : { taken: false, openSlots: [] },
   };
 }
@@ -340,6 +380,8 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
         prev_proposed_slot: null,
         moved_at: null,
         move_count: 0,
+        warranty_days: DEMO_WARRANTY_DAYS,
+        service_reminded_at: null,
       };
       s.nextInvoiceNo += 1;
       s.quotes = [quote, ...s.quotes].slice(0, DEMO_MAX_QUOTES);
@@ -350,7 +392,7 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
     ownerAction(id, action, now = new Date()) {
       const f = find(id);
       if (!f) return { ok: false, error: "Job not found." };
-      const r = applyQuoteAction(f.quote, action, { actor: "owner", now, warrantyDays: DEMO_WARRANTY_DAYS });
+      const r = applyQuoteAction(f.quote, action, { actor: "owner", now, warrantyDays: f.quote.warranty_days });
       if (!r.ok) return r;
       const updated = patchQuote(id, r.patch, now);
       return updated ? { ok: true, quote: updated } : { ok: false, error: "Job not found." };
@@ -404,6 +446,22 @@ export function createDemoStore(storage: KeyValueStorage): DemoStore {
       const f = find(id);
       if (!f) return;
       patchQuote(id, { chase_count: f.quote.chase_count + 1, last_chased_at: now.toISOString() }, now);
+    },
+
+    savePresets(presets) {
+      const s = read();
+      if (!s) return { ok: false, message: "The demo was reset. Reload the page to start again." };
+      const checked = checkPresetList(presets);
+      if (!checked.ok) return { ok: false, message: checked.message };
+      write({ ...s, presets: checked.value });
+      return { ok: true, presets: checked.value };
+    },
+
+    markReminded(id, now = new Date()) {
+      const f = find(id);
+      if (!f || f.quote.status !== "completed") return { ok: false, error: "Job not found." };
+      const updated = patchQuote(id, { service_reminded_at: now.toISOString() }, now);
+      return updated ? { ok: true, quote: updated } : { ok: false, error: "Job not found." };
     },
   };
 }

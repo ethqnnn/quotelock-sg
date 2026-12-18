@@ -98,6 +98,25 @@ export async function updateMyQuoteStatus(id: string, expectedStatus: QuoteStatu
   return data ? withSlot(data as Quote) : null;
 }
 
+/**
+ * "Remind" in Repeat business: stamps the customer's latest completed quote (migration 0009), which
+ * hides them from "due for a service" for 30 days. RLS and the column grant limit this to the owner.
+ */
+export async function markMyQuoteReminded(id: string, now = new Date()): Promise<Quote | null> {
+  const user = await requireUser();
+  const supabase = await createUserClient();
+  const { data, error } = await supabase
+    .from("quotes")
+    .update({ service_reminded_at: now.toISOString() })
+    .eq("id", id)
+    .eq("owner_id", user.id)
+    .eq("status", "completed")
+    .select("*")
+    .maybeSingle();
+  if (error) throw new Error(`Could not save the reminder: ${error.message}`);
+  return data ? withSlot(data as Quote) : null;
+}
+
 export async function recordChase(id: string, currentCount: number): Promise<void> {
   const user = await requireUser();
   const supabase = await createUserClient();

@@ -20,13 +20,16 @@ const BASE_QUOTE_COLUMNS =
 const SLOT_QUOTE_COLUMNS = `${BASE_QUOTE_COLUMNS}, slot_date, slot_window`;
 const LANG_QUOTE_COLUMNS = `${SLOT_QUOTE_COLUMNS}, customer_language`;
 const PUBLIC_QUOTE_COLUMNS = `${LANG_QUOTE_COLUMNS}, hold_until, proof_uploaded_at, proof_count, moved_at, move_count`;
+/** Migration 0008: the warranty the quote was sent with. Read for the customer page, never returned as a quote field. */
+const WARRANTY_QUOTE_COLUMNS = `${PUBLIC_QUOTE_COLUMNS}, warranty_days`;
 
 /** Postgres "undefined column": the database has not had migration 0005, 0006 or 0007 yet. */
 const UNDEFINED_COLUMN = "42703";
 
-/** Runs a query with every column, falling back to the columns from before migration 0007, 0006, then 0005. */
+/** Runs a query with every column, falling back to the columns from before migration 0008, 0007, 0006, then 0005. */
 async function withSlotFallback<T>(run: (columns: string) => PromiseLike<{ data: T | null; error: { code?: string } | null }>) {
-  let res = await run(PUBLIC_QUOTE_COLUMNS);
+  let res = await run(WARRANTY_QUOTE_COLUMNS);
+  if (res.error?.code === UNDEFINED_COLUMN) res = await run(PUBLIC_QUOTE_COLUMNS);
   if (res.error?.code === UNDEFINED_COLUMN) res = await run(LANG_QUOTE_COLUMNS);
   if (res.error?.code === UNDEFINED_COLUMN) res = await run(SLOT_QUOTE_COLUMNS);
   if (res.error?.code === UNDEFINED_COLUMN) res = await run(BASE_QUOTE_COLUMNS);
@@ -38,6 +41,8 @@ const PUBLIC_MERCHANT_COLUMNS =
 
 interface InternalRow extends PublicQuote {
   owner_id: string;
+  /** Missing before migration 0008: the contractor's current setting is used instead. */
+  warranty_days?: number | null;
 }
 
 async function loadInternal(id: string): Promise<{ row: InternalRow; merchant: PublicMerchant } | null> {
@@ -67,7 +72,8 @@ async function loadInternal(id: string): Promise<{ row: InternalRow; merchant: P
     google_review_url: m.google_review_url,
     gst_registered: Boolean(m.gst_registered),
     gst_reg_no: m.gst_registered ? m.gst_reg_no : null,
-    warranty_days: m.default_warranty_days ?? 90,
+    // The quote's own warranty (0008); before that migration, the contractor's current setting.
+    warranty_days: typeof row.warranty_days === "number" ? row.warranty_days : (m.default_warranty_days ?? 90),
   };
   return { row, merchant };
 }

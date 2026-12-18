@@ -82,23 +82,43 @@ export function chaseMessage(chaseCount: number, q: ChaseMsg, lang: Lang = "en")
   return t.chase2(name, q.serviceScope, q.proposedSlot, q.companyName, q.link);
 }
 
+/** The balance reminder. Its last line promises the warranty card, or a receipt when the quote has no warranty. */
 export function balanceChaseMessage(
-  q: { customerName: string; companyName: string; totalCents: number; depositCents: number; link: string },
+  q: { customerName: string; companyName: string; totalCents: number; depositCents: number; link: string; warrantyDays?: number },
   lang: Lang = "en",
 ): string {
-  return dict(lang).wa.balance(greetingName(q.customerName), q.companyName, formatMoney(balanceCents(q.totalCents, q.depositCents)), q.link);
+  const t = dict(lang).wa;
+  return t.balance(greetingName(q.customerName), q.companyName, formatMoney(balanceCents(q.totalCents, q.depositCents)), q.link, (q.warrantyDays ?? 90) > 0);
 }
 
 export function depositNotReceivedMessage(q: { customerName: string; depositCents: number; link: string }, lang: Lang = "en"): string {
   return dict(lang).wa.notReceived(greetingName(q.customerName), formatMoney(q.depositCents), q.link);
 }
 
-/** Customer -> contractor after tapping "I've paid", in the language the customer is reading. */
-export function customerPaidMessage(
-  q: { companyName: string; customerName: string; amountCents: number; invoiceNumber: string | null; kind: "deposit" | "balance" },
-  lang: Lang = "en",
-): string {
-  return dict(lang).wa.customerPaid(q.companyName, q.customerName, q.kind, formatMoney(q.amountCents), q.invoiceNumber);
+/**
+ * Customer -> contractor, from "Tell [business] on WhatsApp" after "I've paid", in the language the
+ * customer is reading: "Hi, I've paid the S$36 deposit for INV-00007 (Fri 18 Dec, 12pm – 3pm)".
+ */
+export function tellPaidMessage(q: { kind: "deposit" | "balance"; amountCents: number; invoiceNumber: string | null; slot: string }, lang: Lang = "en"): string {
+  return dict(lang).wa.tellPaid(q.kind, formatMoney(q.amountCents), q.invoiceNumber, q.slot);
+}
+
+/** Customer -> contractor after picking another time: "Hi, I've moved my booking INV-00007 to Sat 19 Dec, 9am – 12pm". */
+export function tellMovedMessage(q: { invoiceNumber: string | null; slot: string }, lang: Lang = "en"): string {
+  return dict(lang).wa.tellMoved(q.invoiceNumber, q.slot);
+}
+
+/** "3 × Chemical wash" or "化学清洗 × 3" -> the service alone, for the reminder sentence. */
+export function serviceOnly(job: string): string {
+  return job
+    .trim()
+    .replace(/^\d+\s*×\s*/, "")
+    .replace(/\s*×\s*\d+$/, "");
+}
+
+/** Contractor -> past customer, from Repeat business, in the language of their last quote. */
+export function serviceReminderMessage(q: { customerName: string; companyName: string; job: string; month: string }, lang: Lang = "en"): string {
+  return dict(lang).wa.serviceReminder(greetingName(q.customerName), q.companyName, serviceOnly(q.job), q.month);
 }
 
 export function customerAcceptMessage(q: { companyName: string; customerName: string; proposedSlot: string }, lang: Lang = "en"): string {

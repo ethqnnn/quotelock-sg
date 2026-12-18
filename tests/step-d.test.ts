@@ -73,6 +73,8 @@ function q(status: QuoteStatus, over: Partial<Quote> = {}): Quote {
     prev_proposed_slot: null,
     moved_at: null,
     move_count: 0,
+    warranty_days: 90,
+    service_reminded_at: null,
     ...over,
   };
 }

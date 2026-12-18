@@ -246,7 +246,7 @@ describe("demo sandbox store", () => {
     const created = store.createQuote({ customer_name: "Mrs Demo", customer_phone: "9123 4567", service_scope: "Aircon Chemical Wash", proposed_slot: "Sat 10am", total: "180", deposit: "30" }, NOW);
     if (!created.ok) throw new Error("create failed");
     const id = created.quote.id;
-    expect(created.quote).toMatchObject({ status: "pending", total_cents: 18000, deposit_cents: 3000, invoice_number: "INV-00008", customer_phone: "6591234567" });
+    expect(created.quote).toMatchObject({ status: "pending", total_cents: 18000, deposit_cents: 3000, invoice_number: "INV-00011", customer_phone: "6591234567" });
 
     // Customer view shows the demo merchant, never as ACRA-verified.
     const view = store.view(id)!;
@@ -283,7 +283,7 @@ describe("demo sandbox store", () => {
     store.createQuote({ customer_name: "X", customer_phone: "91234567", service_scope: "x", proposed_slot: "x", total: "10", deposit: "0" }, NOW);
     const after = store.reset(params, NOW);
     expect(after.quotes).toHaveLength(before.quotes.length);
-    expect(after.nextInvoiceNo).toBe(8);
+    expect(after.nextInvoiceNo).toBe(11);
   });
 });
 

@@ -28,6 +28,8 @@ export interface QuoteContext {
   nowMs: number;
   /** Demo only: pretend time has passed. */
   offsetMs?: number;
+  /** Demo only: sample customers share one phone number, so customers are told apart by name too. */
+  groupByName?: boolean;
 }
 
 /** "3 × Chemical wash, Thu 17 Dec": job and day, or the old free-text slot. */
@@ -52,12 +54,15 @@ export function QuoteItem({
   onUpdated,
   prominent = false,
   showMore = false,
+  returning = false,
 }: {
   quote: Quote;
   ctx: QuoteContext;
   onUpdated: (q: Quote, toast?: ToastData) => void;
   prominent?: boolean;
   showMore?: boolean;
+  /** A returning customer: an earlier job of theirs is done (lib/repeat.ts). */
+  returning?: boolean;
 }) {
   const [busy, setBusy] = useState<OwnerAction | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,7 +134,7 @@ export function QuoteItem({
   );
   const balanceUrl = waLink(
     q.customer_phone,
-    balanceChaseMessage({ customerName: q.customer_name, companyName: ctx.companyName, totalCents: q.total_cents, depositCents: q.deposit_cents, link }, cl),
+    balanceChaseMessage({ customerName: q.customer_name, companyName: ctx.companyName, totalCents: q.total_cents, depositCents: q.deposit_cents, link, warrantyDays: q.warranty_days }, cl),
   );
   const chaseLabel = q.chase_count === 0 ? it.chase0 : q.chase_count === 1 ? it.chase1 : it.chase2;
   const cancellable = q.status === "pending" || q.status === "deposit_claimed" || q.status === "slot_locked";
@@ -183,7 +188,9 @@ export function QuoteItem({
           simple("owner_mark_done", (u) =>
             u.status === "unpaid_balance"
               ? it.doneBalance(formatMoney(balanceCents(u.total_cents, u.deposit_cents)), u.customer_name)
-              : it.donePaid(u.customer_name),
+              : u.warranty_days > 0
+                ? it.donePaid(u.customer_name)
+                : it.donePaidReceipt(u.customer_name),
           )
         }
       >
@@ -204,7 +211,7 @@ export function QuoteItem({
           busy={busy === "owner_mark_paid"}
           disabled={busy !== null}
           className="w-full sm:w-auto"
-          onClick={() => simple("owner_mark_paid", (u) => it.paidToast(u.customer_name))}
+          onClick={() => simple("owner_mark_paid", (u) => (u.warranty_days > 0 ? it.paidToast(u.customer_name) : it.paidToastReceipt(u.customer_name)))}
         >
           {it.paidInFull}
         </Button>
@@ -221,6 +228,9 @@ export function QuoteItem({
             <span className="truncate text-[18px] font-bold">{q.customer_name}</span>
             <span className="shrink-0 text-body font-bold">{formatMoney(amount)}</span>
           </p>
+          {returning && (
+            <span className="mt-0.5 mb-1 self-start rounded-full bg-tint px-2.5 py-0.5 text-small font-bold text-pine">{it.returning}</span>
+          )}
           <p className="text-secondary text-sub">{jobAndDay(q, lang)}</p>
           <p className={`text-secondary font-bold ${TONE_CLASS[line.tone]}`}>{line.text}</p>
         </div>

@@ -120,6 +120,23 @@ body {
   .chip-on {
     @apply border-pine bg-pine text-white;
   }
+  /* On/off switch: a native checkbox with role="switch", 52 x 32, pine when on. */
+  .switch {
+    @apply relative h-8 w-[52px] cursor-pointer appearance-none rounded-full bg-open-ink transition-colors disabled:cursor-not-allowed;
+  }
+  .switch::after {
+    content: "";
+    @apply absolute top-1 left-1 size-6 rounded-full bg-white shadow-sm transition-transform;
+  }
+  .switch:checked {
+    @apply bg-pine;
+  }
+  .switch:checked::after {
+    @apply translate-x-5;
+  }
+  .switch:focus-visible {
+    @apply outline-2 outline-offset-2 outline-pine;
+  }
 }
 
 @keyframes rise-in {

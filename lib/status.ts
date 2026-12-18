@@ -102,12 +102,13 @@ type QuoteLike = Pick<Quote, "status" | "total_cents" | "deposit_cents" | "job_d
 export interface ActionContext {
   actor: Actor;
   now?: Date;
-  /** Needed when the action can complete a job. */
+  /** Needed when the action can complete a job: the quote's own warranty_days (migration 0008). */
   warrantyDays?: number;
 }
 
-function warrantyExpiry(jobDoneIso: string, days: number): string {
-  return addDaysToDateString(sgDateString(new Date(jobDoneIso)), days);
+/** Last day of the warranty, or null when the quote has none (0 days: a receipt only). */
+function warrantyExpiry(jobDoneIso: string, days: number): string | null {
+  return days > 0 ? addDaysToDateString(sgDateString(new Date(jobDoneIso)), days) : null;
 }
 
 export function applyQuoteAction(quote: QuoteLike, action: QuoteAction, ctx: ActionContext): ActionResult {

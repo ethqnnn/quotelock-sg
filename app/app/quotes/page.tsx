@@ -5,11 +5,11 @@ import { listMyQuotes } from "@/lib/db/quotes";
 import { publicEnv } from "@/lib/env";
 import { groupFromParam } from "@/lib/pipeline";
 import { requestNowMs } from "@/lib/request-time";
-import { chaseQuoteAction, createQuoteAction, ownerQuoteAction, saveBusinessAction } from "../actions";
+import { APP_ACTIONS } from "../app-actions";
 
 export const metadata: Metadata = { title: "Quotes" };
 
-const actions = { createQuote: createQuoteAction, ownerAction: ownerQuoteAction, recordChase: chaseQuoteAction, saveBusiness: saveBusinessAction };
+const actions = APP_ACTIONS;
 
 export default async function QuotesPage({ searchParams }: PageProps<"/app/quotes">) {
   const sp = await searchParams;

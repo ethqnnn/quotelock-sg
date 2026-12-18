@@ -1,7 +1,7 @@
 "use client";
 
-import { CalendarDays, Check, ClipboardPaste, Lock, Minus, Plus, Send } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CalendarDays, Check, ClipboardPaste, Lock, Minus, MoreHorizontal, Pencil, Plus, Send, Trash2 } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import { BusinessSheet } from "@/components/app/business-sheet";
 import { LanguageSwitch } from "@/components/i18n/language-picker";
 import { useI18n, useT } from "@/components/i18n/provider";
@@ -12,10 +12,11 @@ import { RadioMark } from "@/components/ui/radio";
 import { Segmented } from "@/components/ui/segmented";
 import { Sheet } from "@/components/ui/sheet";
 import { StepProgress } from "@/components/ui/step-progress";
+import { Toast, type ToastData } from "@/components/ui/toast";
 import type { Quote } from "@/lib/types";
-import { formatMoney, parseDollarsToCents } from "@/lib/money";
+import { centsToInputString, formatMoney, parseDollarsToCents } from "@/lib/money";
 import { formatSgPhoneInput, localPart } from "@/lib/phone";
-import { clampUnits, MAX_UNITS } from "@/lib/presets";
+import { clampUnits, MAX_PRESET_NAME, MAX_PRESETS, MAX_UNITS } from "@/lib/presets";
 import { serviceName, type Lang } from "@/lib/i18n";
 import { monthShort } from "@/lib/i18n/dates";
 import { boardBookings, boardDays, isIsoDate, slotKey, SLOT_WINDOWS, windowInfo, type SlotWindow } from "@/lib/slots";
@@ -309,17 +310,58 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
   const [sheet, setSheet] = useState(false);
   const [oneName, setOneName] = useState("");
   const [onePrice, setOnePrice] = useState("");
+  const [oneSave, setOneSave] = useState(true);
   const [oneError, setOneError] = useState<string | null>(null);
+  /** The ⋯ menu, then "Edit name or price", for one service on the list. */
+  const [menu, setMenu] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editPrice, setEditPrice] = useState("");
+  const [editError, setEditError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
   const { lang, t } = useI18n();
   const n = t.newq;
+  const listFull = draft.presets.length >= MAX_PRESETS;
 
   function addOneOff(e: React.FormEvent) {
     e.preventDefault();
     const cents = parseDollarsToCents(onePrice);
+    const save = oneSave && !listFull;
     if (!oneName.trim()) return setOneError(n.giveName);
     if (!cents) return setOneError(n.enterPrice);
-    draft.addOneOff({ name: oneName.trim().slice(0, 60), priceCents: cents });
+    if (save && draft.nameTaken(oneName)) return setOneError(n.nameTaken);
+    draft.addOneOff({ name: oneName.trim().slice(0, save ? MAX_PRESET_NAME : 60), priceCents: cents }, save);
     setSheet(false);
+  }
+
+  function openEdit(i: number) {
+    const p = draft.presets[i];
+    setMenu(null);
+    setEditing(i);
+    setEditName(p.name);
+    setEditPrice(p.price_cents > 0 ? centsToInputString(p.price_cents) : "");
+    setEditError(null);
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (editing === null) return;
+    const name = editName.trim().replace(/\s+/g, " ");
+    const cents = editPrice.trim() === "" ? 0 : parseDollarsToCents(editPrice);
+    if (!name) return setEditError(n.giveName);
+    if (cents === null) return setEditError(n.enterPrice);
+    if (draft.nameTaken(name, editing)) return setEditError(n.nameTaken);
+    setEditing(null);
+    await draft.editPreset(editing, { name, price_cents: cents });
+  }
+
+  function remove(i: number) {
+    setMenu(null);
+    const r = draft.removePreset(i);
+    if (!r) return;
+    // No confirm dialog: the toast offers Undo (DESIGN-SPEC section 5).
+    setToast({ message: n.removed(serviceName(r.item.name, lang)), actionLabel: n.undo, onAction: () => draft.restorePreset(r.index, r.item) });
   }
 
   return (
@@ -328,21 +370,36 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
       <div role="radiogroup" aria-label={n.job} className="-mx-5 flex flex-col lg:mx-0">
         {draft.services.map((s, i) => {
           const on = draft.serviceIndex === i;
+          const label = serviceName(s.name, lang);
           return (
             <div key={`${s.name}-${i}`} className={`${i > 0 ? "border-t border-line" : ""} ${on ? "bg-mist" : ""} lg:rounded-btn`}>
-              <button
-                type="button"
-                role="radio"
-                aria-checked={on}
-                onClick={() => draft.pickService(i)}
-                className="flex min-h-15 w-full items-center gap-3.5 px-5 text-left"
-              >
-                <RadioMark checked={on} />
-                <span className={`min-w-0 flex-1 text-body ${on ? "font-bold" : "font-medium"}`}>{serviceName(s.name, lang)}</span>
-                <span className="shrink-0 text-base text-sub">
-                  {s.oneOff ? n.oneOffPrice(formatMoney(s.priceCents)) : s.priceCents > 0 ? n.perUnit(formatMoney(s.priceCents)) : n.yourPrice}
-                </span>
-              </button>
+              <div className="flex items-center pr-2">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => draft.pickService(i)}
+                  className="flex min-h-15 min-w-0 flex-1 items-center gap-3.5 pl-5 text-left"
+                >
+                  <RadioMark checked={on} />
+                  <span className={`min-w-0 flex-1 text-body ${on ? "font-bold" : "font-medium"}`}>{label}</span>
+                  <span className="shrink-0 text-right text-base text-sub">
+                    {s.oneOff ? n.oneOffPrice(formatMoney(s.priceCents)) : s.priceCents > 0 ? n.perUnit(formatMoney(s.priceCents)) : n.yourPrice}
+                  </span>
+                </button>
+                {s.oneOff ? (
+                  <span aria-hidden className="w-11 shrink-0" />
+                ) : (
+                  <button
+                    type="button"
+                    className="ml-1 flex size-11 shrink-0 items-center justify-center rounded-full text-sub hover:bg-mist hover:text-ink"
+                    aria-label={n.itemMenu(label)}
+                    onClick={() => setMenu(i)}
+                  >
+                    <MoreHorizontal size={20} aria-hidden />
+                  </button>
+                )}
+              </div>
               {on && !draft.ownPriced && (
                 <div className="flex items-center justify-between gap-3 px-5 pb-3">
                   <span className="text-secondary text-sub">{n.units}</span>
@@ -376,6 +433,7 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
         onClick={() => {
           setOneName("");
           setOnePrice("");
+          setOneSave(!listFull);
           setOneError(null);
           setSheet(true);
         }}
@@ -391,6 +449,56 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
         )}
       </p>
 
+      {menu !== null && draft.presets[menu] && (
+        <Sheet title={serviceName(draft.presets[menu].name, lang)} onClose={() => setMenu(null)}>
+          <div className="flex flex-col">
+            <button type="button" className="flex min-h-[58px] items-center gap-3.5 border-b border-line text-left text-body font-medium" onClick={() => openEdit(menu)}>
+              <Pencil size={22} aria-hidden /> {n.editItem}
+            </button>
+            <button
+              type="button"
+              className="flex min-h-[58px] items-center gap-3.5 text-left text-body font-medium text-red disabled:text-sub"
+              disabled={draft.presets.length <= 1}
+              onClick={() => remove(menu)}
+            >
+              <Trash2 size={22} aria-hidden /> {n.removeItem}
+            </button>
+            {draft.presets.length <= 1 && <p className="text-secondary text-sub">{n.lastItem}</p>}
+          </div>
+        </Sheet>
+      )}
+
+      {editing !== null && (
+        <Sheet title={n.editItem} onClose={() => setEditing(null)}>
+          <form onSubmit={saveEdit} className="flex flex-col gap-4" noValidate>
+            <div>
+              <label htmlFor="nq-edit-name" className="label">
+                {n.oneName}
+              </label>
+              <input id="nq-edit-name" className="input" value={editName} maxLength={MAX_PRESET_NAME} onChange={(e) => setEditName(e.target.value)} autoFocus />
+            </div>
+            <div>
+              <label htmlFor="nq-edit-price" className="label">
+                {n.onePrice}
+              </label>
+              <input id="nq-edit-price" className="input" inputMode="decimal" value={editPrice} onChange={(e) => setEditPrice(e.target.value)} placeholder={n.yourPrice} />
+              <p className="mt-1 text-small text-sub">{n.editPriceNote}</p>
+            </div>
+            {editError && (
+              <p className="field-error mt-0" role="alert">
+                {editError}
+              </p>
+            )}
+            <button type="submit" className={buttonClass("primary", "w-full")}>
+              {n.save}
+            </button>
+            <button type="button" className={buttonClass("ghost", "w-full")} onClick={() => setEditing(null)}>
+              {t.common.cancel}
+            </button>
+          </form>
+        </Sheet>
+      )}
+
       {sheet && (
         <Sheet title={n.somethingElse} onClose={() => setSheet(false)}>
           <form onSubmit={addOneOff} className="flex flex-col gap-4" noValidate>
@@ -398,7 +506,15 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
               <label htmlFor="nq-one-name" className="label">
                 {n.oneName}
               </label>
-              <input id="nq-one-name" className="input" value={oneName} onChange={(e) => setOneName(e.target.value)} placeholder={n.oneNamePh} autoFocus />
+              <input
+                id="nq-one-name"
+                className="input"
+                value={oneName}
+                maxLength={oneSave && !listFull ? MAX_PRESET_NAME : 60}
+                onChange={(e) => setOneName(e.target.value)}
+                placeholder={n.oneNamePh}
+                autoFocus
+              />
             </div>
             <div>
               <label htmlFor="nq-one-price" className="label">
@@ -406,7 +522,20 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
               </label>
               <input id="nq-one-price" className="input" inputMode="decimal" value={onePrice} onChange={(e) => setOnePrice(e.target.value)} placeholder={n.onePricePh} />
             </div>
-            <p className="text-small text-sub">{n.oneNote}</p>
+            <label className={`flex min-h-12 items-center gap-3 ${listFull ? "opacity-60" : "cursor-pointer"}`}>
+              <span className="min-w-0 flex-1">
+                <span className="block text-body font-bold">{n.saveToList}</span>
+                <span className="block text-small text-sub">{listFull ? n.listFull(MAX_PRESETS) : oneSave ? n.saveToListNote : n.thisQuoteOnly}</span>
+              </span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch shrink-0"
+                checked={oneSave && !listFull}
+                disabled={listFull}
+                onChange={(e) => setOneSave(e.target.checked)}
+              />
+            </label>
             {oneError && (
               <p className="field-error mt-0" role="alert">
                 {oneError}
@@ -421,6 +550,7 @@ function JobStep({ draft, canEditPrices }: { draft: QuoteDraft; canEditPrices: b
           </form>
         </Sheet>
       )}
+      <Toast toast={toast} onClose={closeToast} />
     </>
   );
 }

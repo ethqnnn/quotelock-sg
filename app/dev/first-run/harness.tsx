@@ -23,6 +23,8 @@ export function FirstRunHarness() {
         hasBusiness.current = true;
         return { ok: true };
       },
+      savePresets: async (presets) => ({ ok: true, presets }),
+      markReminded: async () => ({ ok: false, error: "Dev harness" }),
     }),
     [],
   );

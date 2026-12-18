@@ -1,4 +1,5 @@
 import type { BusinessBasics } from "./business";
+import type { ServicePreset } from "./presets";
 import type { OwnerAction } from "./status";
 import type { Quote } from "./types";
 import type { FieldErrors } from "./validation";
@@ -33,6 +34,8 @@ export type SaveBusinessResult = { ok: true } | { ok: false; errors?: FieldError
 
 export type OwnerActionResult = { ok: true; quote: Quote } | { ok: false; error: string };
 
+export type SavePresetsResult = { ok: true; presets: ServicePreset[] } | { ok: false; message: string };
+
 /**
  * What the dashboard UI needs from its data source. The real app passes server actions; the demo
  * sandbox passes localStorage-backed functions with the same shape.
@@ -43,4 +46,8 @@ export interface DashboardActions {
   recordChase: (id: string) => Promise<void>;
   /** Saves the first-send business sheet (business name + PayNow ID). */
   saveBusiness: (input: BusinessBasics) => Promise<SaveBusinessResult>;
+  /** The price list, edited from New quote (⋯ menu and "Something else"). */
+  savePresets: (presets: ServicePreset[]) => Promise<SavePresetsResult>;
+  /** "Remind" in Repeat business: stamps the customer's latest completed quote (migration 0009). */
+  markReminded: (id: string) => Promise<OwnerActionResult>;
 }

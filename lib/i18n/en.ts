@@ -53,6 +53,14 @@ export const en = {
   },
 
   home: {
+    dueTitle: (n: number) => (n === 1 ? "1 customer is due for a service" : `${n} customers are due for a service`),
+    dueSub: "Their last job was more than 3 months ago.",
+    dueSheet: "Due for a service",
+    dueSheetSub: "Remind opens WhatsApp with a message ready in their language. After a reminder, the customer is hidden for 30 days.",
+    dueLast: (job: string, when: string) => `Last job: ${job}, ${when}`,
+    dueReminded: (name: string) => `Reminder ready for ${name}. Hidden for 30 days.`,
+    dueAllDone: "All reminded. Anyone who has not booked shows again in 30 days.",
+    remindAria: (name: string) => `Remind ${name}`,
     morning: "Good morning",
     afternoon: "Good afternoon",
     evening: "Good evening",
@@ -119,6 +127,9 @@ export const en = {
   },
 
   item: {
+    returning: "Returning customer",
+    donePaidReceipt: (name: string) => `Job done and paid. ${name}'s receipt is ready.`,
+    paidToastReceipt: (name: string) => `Paid in full. ${name}'s receipt is ready.`,
     checkBank: (amount: string, name: string) => `Check your bank app first: ${amount} from ${name}.`,
     seeProof: "See screenshot",
     lockSlot: "I got it, lock the slot",
@@ -184,6 +195,19 @@ export const en = {
   },
 
   newq: {
+    itemMenu: (name: string) => `Options for ${name}`,
+    editItem: "Edit name or price",
+    removeItem: "Remove from my list",
+    removed: (name: string) => `${name} removed from your price list.`,
+    undo: "Undo",
+    editPriceNote: "Leave the price empty to type it on each quote.",
+    save: "Save",
+    lastItem: "Your price list needs at least one service.",
+    saveToList: "Save to my price list",
+    saveToListNote: "Use it again on your next quotes.",
+    thisQuoteOnly: "This quote only",
+    listFull: (max: number) => `Your price list is full (${max} services). This item is for this quote only.`,
+    nameTaken: "You already have a service with this name.",
     limitTitle: "You have used your 10 free jobs",
     limitBody: "Upgrade to keep sending quotes. Your jobs and customer pages keep working either way.",
     upgradeFrom: "Upgrade from S$39 a month",
@@ -289,6 +313,19 @@ export const en = {
   },
 
   settings: {
+    depositLabel: "Deposit",
+    depositNote: "Filled in on every new quote, rounded to the dollar. You can change it per quote. With no deposit, the customer confirms the slot instead of paying.",
+    warrantyCard: "Warranty card (days)",
+    warrantyOff: "Off",
+    warrantyCustom: "Custom",
+    warrantyDaysLabel: "Days of warranty",
+    warrantyNote: "Shown on the customer page, and on the warranty card once the job is paid. Quotes already sent keep the warranty they were sent with.",
+    warrantyOffNote: "Customers get a receipt with no warranty.",
+    payTitle: "How you get paid",
+    payPaynow: "Straight to my PayNow",
+    payPaynowNote: "Customers pay you by PayNow. You check your bank app, then lock the slot.",
+    payAuto: "Auto-confirm (coming soon)",
+    payAutoNote: "Payments confirmed for you, with no bank check. Not available yet.",
     title: "Settings",
     business: "Your business",
     businessNote: "Only the name and PayNow ID are needed to send quotes. Everything else is optional.",
@@ -422,6 +459,7 @@ export const en = {
 
   /** The customer's page (/q/...): shown in the quote's language, or the one the customer picks. */
   customer: {
+    tellWa: (company: string) => `Tell ${company} on WhatsApp`,
     langSwitch: "Language",
     metaTitle: (company: string) => `Quote from ${company}`,
     metaDescription: "View your quote and pay the deposit by PayNow to lock your slot.",
@@ -445,6 +483,7 @@ export const en = {
     lockedStatus: "Deposit received, slot locked",
     bookedStatus: "Booked",
     letKnowWa: (company: string) => `Let ${company} know on WhatsApp`,
+    balanceWaitSubReceipt: (company: string) => `Your receipt appears on this page once they confirm it. ${company} will message you on WhatsApp if anything is missing.`,
     balanceWaitSub: (company: string) => `Your warranty card appears on this page once they confirm it. ${company} will message you on WhatsApp if anything is missing.`,
     saidPaidBalance: (amount: string) => `You said you paid the ${amount} balance`,
     jobDoneLeft: (amount: string) => `Job done. ${amount} left to pay`,
@@ -517,6 +556,11 @@ export const en = {
 
   /** WhatsApp messages to the customer (in the quote's language) and from the customer. */
   wa: {
+    tellPaid: (kind: "deposit" | "balance", amount: string, ref: string | null, slot: string) =>
+      `Hi, I've paid the ${amount} ${kind === "deposit" ? "deposit" : "balance"} for ${ref ?? "my booking"} (${slot})`,
+    tellMoved: (ref: string | null, slot: string) => `Hi, I've moved my booking${ref ? ` ${ref}` : ""} to ${slot}`,
+    serviceReminder: (name: string, company: string, job: string, month: string) =>
+      `Hi ${name}, it's ${company}. It has been a while since your ${job} in ${month}. Would you like to book your next service? Reply here and we will send you a time.`,
     quoteHello: (name: string, company: string) => `Hi ${name}, here is your quote from ${company}.`,
     slotLine: (slot: string) => `Slot: ${slot}`,
     jobLine: (job: string, total: string) => `${job}: ${total}`,
@@ -534,12 +578,10 @@ export const en = {
       `Hi ${name}, a quick update: the ${slot} slot is still available but our schedule is filling up. If you would like to keep it, you can lock it here: ${link}\n\nIf another timing works better, just let me know.`,
     chase2: (name: string, job: string, slot: string, company: string, link: string) =>
       `Hi ${name}, this is a final follow-up on your ${job} quote. We will release the ${slot} slot to other customers soon. If you still need the service, you can confirm here: ${link}\n\nNo worries if not, thank you for considering ${company}!`,
-    balance: (name: string, company: string, amount: string, link: string) =>
-      `Hi ${name}, thank you for choosing ${company}! The remaining balance of ${amount} can be paid by PayNow here (the QR code shows the exact amount): ${link}\n\nOnce paid, your warranty card will appear on the same page. Thank you!`,
+    balance: (name: string, company: string, amount: string, link: string, warranty: boolean) =>
+      `Hi ${name}, thank you for choosing ${company}! The remaining balance of ${amount} can be paid by PayNow here (the QR code shows the exact amount): ${link}\n\n${warranty ? "Once paid, your warranty card will appear on the same page." : "Once paid, your receipt will appear on the same page."} Thank you!`,
     notReceived: (name: string, amount: string, link: string) =>
       `Hi ${name}, we have not received the ${amount} deposit in our account yet. Could you check your banking app, or send a screenshot of the transfer? You can pay again here if needed: ${link}\n\nThank you!`,
-    customerPaid: (company: string, name: string, kind: "deposit" | "balance", amount: string, ref: string | null) =>
-      `Hi ${company}, this is ${name}. I have paid the ${kind === "deposit" ? "deposit" : "remaining balance"} of ${amount} by PayNow${ref ? ` (${ref})` : ""}. Please confirm, thank you!`,
     customerAccept: (company: string, name: string, slot: string) => `Hi ${company}, this is ${name}. I accept the quote for ${slot}. Thank you!`,
     customerGeneral: (company: string, name: string, ref: string | null) => `Hi ${company}, this is ${name} about quote${ref ? ` ${ref}` : ""}.`,
   },

@@ -8,11 +8,11 @@ import { publicEnv } from "@/lib/env";
 import { canCreateQuote, groupFromParam } from "@/lib/pipeline";
 import { clampPercent, parsePresets } from "@/lib/presets";
 import { requestNowMs } from "@/lib/request-time";
-import { chaseQuoteAction, createQuoteAction, ownerQuoteAction, saveBusinessAction } from "./actions";
+import { APP_ACTIONS } from "./app-actions";
 
 export const metadata: Metadata = { title: "Home" };
 
-const actions = { createQuote: createQuoteAction, ownerAction: ownerQuoteAction, recordChase: chaseQuoteAction, saveBusiness: saveBusinessAction };
+const actions = APP_ACTIONS;
 
 export default async function HomePage({ searchParams }: PageProps<"/app">) {
   // Links in older emails point at /app?tab=...; the grouped list now lives at /app/quotes.

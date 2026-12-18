@@ -21,7 +21,7 @@ export async function GET(request: NextRequest, { params }: RouteContext<"/app/c
 
   if (request.nextUrl.searchParams.get("kind") === "balance") {
     if (quote.status !== "unpaid_balance") return NextResponse.redirect(new URL("/app?tab=unpaid", request.url));
-    const text = balanceChaseMessage({ customerName: quote.customer_name, companyName, totalCents: quote.total_cents, depositCents: quote.deposit_cents, link });
+    const text = balanceChaseMessage({ customerName: quote.customer_name, companyName, totalCents: quote.total_cents, depositCents: quote.deposit_cents, link, warrantyDays: quote.warranty_days });
     return NextResponse.redirect(waLink(quote.customer_phone, text));
   }
 

@@ -49,6 +49,14 @@ export const ms: Dict = {
   },
 
   home: {
+    dueTitle: (n) => `${n} pelanggan perlu servis semula`,
+    dueSub: "Kerja terakhir mereka lebih 3 bulan lalu.",
+    dueSheet: "Perlu servis semula",
+    dueSheetSub: "Ingatkan membuka WhatsApp dengan mesej sedia dalam bahasa mereka. Selepas diingatkan, pelanggan disembunyikan selama 30 hari.",
+    dueLast: (job, when) => `Terakhir: ${job}, ${when}`,
+    dueReminded: (name) => `Peringatan untuk ${name} sedia. Disembunyikan 30 hari.`,
+    dueAllDone: "Semua sudah diingatkan. Sesiapa yang belum menempah akan muncul semula selepas 30 hari.",
+    remindAria: (name) => `Ingatkan ${name}`,
     morning: "Selamat pagi",
     afternoon: "Selamat petang",
     evening: "Selamat malam",
@@ -115,6 +123,9 @@ export const ms: Dict = {
   },
 
   item: {
+    returning: "Pelanggan tetap",
+    donePaidReceipt: (name) => `Kerja siap dan dibayar. Resit ${name} sudah sedia.`,
+    paidToastReceipt: (name) => `Dibayar penuh. Resit ${name} sudah sedia.`,
     checkBank: (amount, name) => `Semak aplikasi bank dahulu: ${amount} daripada ${name}.`,
     seeProof: "Lihat tangkapan skrin",
     lockSlot: "Sudah terima, kunci slot",
@@ -180,6 +191,19 @@ export const ms: Dict = {
   },
 
   newq: {
+    itemMenu: (name) => `Pilihan untuk ${name}`,
+    editItem: "Ubah nama atau harga",
+    removeItem: "Buang dari senarai saya",
+    removed: (name) => `${name} dibuang dari senarai harga anda.`,
+    undo: "Buat asal",
+    editPriceNote: "Biarkan harga kosong untuk menaipnya pada setiap sebut harga.",
+    save: "Simpan",
+    lastItem: "Senarai harga anda perlu sekurang-kurangnya satu servis.",
+    saveToList: "Simpan ke senarai harga saya",
+    saveToListNote: "Guna semula pada sebut harga seterusnya.",
+    thisQuoteOnly: "Sebut harga ini sahaja",
+    listFull: (max) => `Senarai harga anda sudah penuh (${max} servis). Item ini untuk sebut harga ini sahaja.`,
+    nameTaken: "Anda sudah ada servis dengan nama ini.",
     limitTitle: "Anda sudah guna 10 kerja percuma",
     limitBody: "Naik taraf untuk terus hantar sebut harga. Kerja dan halaman pelanggan anda tetap berfungsi.",
     upgradeFrom: "Naik taraf dari S$39 sebulan",
@@ -285,6 +309,19 @@ export const ms: Dict = {
   },
 
   settings: {
+    depositLabel: "Deposit",
+    depositNote: "Diisi pada setiap sebut harga baharu, dibundarkan ke dolar. Boleh diubah bagi setiap sebut harga. Tanpa deposit, pelanggan hanya mengesahkan slot.",
+    warrantyCard: "Kad waranti (hari)",
+    warrantyOff: "Tutup",
+    warrantyCustom: "Lain",
+    warrantyDaysLabel: "Hari waranti",
+    warrantyNote: "Dipaparkan pada halaman pelanggan, dan pada kad waranti selepas kerja dibayar. Sebut harga yang sudah dihantar kekal dengan waranti asalnya.",
+    warrantyOffNote: "Pelanggan mendapat resit tanpa waranti.",
+    payTitle: "Cara anda dibayar",
+    payPaynow: "Terus ke PayNow saya",
+    payPaynowNote: "Pelanggan membayar anda melalui PayNow. Anda semak aplikasi bank, kemudian kunci slot.",
+    payAuto: "Sahkan automatik (akan datang)",
+    payAutoNote: "Bayaran disahkan untuk anda tanpa semak bank. Belum tersedia.",
     title: "Tetapan",
     business: "Perniagaan anda",
     businessNote: "Hanya nama dan ID PayNow diperlukan untuk hantar sebut harga. Yang lain pilihan.",
@@ -416,6 +453,7 @@ export const ms: Dict = {
   },
 
   customer: {
+    tellWa: (company) => `Beritahu ${company} di WhatsApp`,
     langSwitch: "Bahasa",
     metaTitle: (company) => `Sebut harga dari ${company}`,
     metaDescription: "Lihat sebut harga anda dan bayar deposit dengan PayNow untuk kunci slot anda.",
@@ -439,6 +477,7 @@ export const ms: Dict = {
     lockedStatus: "Deposit diterima, slot dikunci",
     bookedStatus: "Ditempah",
     letKnowWa: (company) => `Beritahu ${company} di WhatsApp`,
+    balanceWaitSubReceipt: (company) => `Resit anda dipaparkan di halaman ini selepas mereka sahkan. ${company} akan hantar mesej WhatsApp jika ada yang kurang.`,
     balanceWaitSub: (company) => `Kad waranti anda dipaparkan di halaman ini selepas mereka sahkan. ${company} akan hantar mesej WhatsApp jika ada yang kurang.`,
     saidPaidBalance: (amount) => `Anda kata sudah bayar baki ${amount}`,
     jobDoneLeft: (amount) => `Kerja siap. ${amount} lagi perlu dibayar`,
@@ -510,6 +549,10 @@ export const ms: Dict = {
   },
 
   wa: {
+    tellPaid: (kind, amount, ref, slot) => `Hai, saya sudah bayar ${kind === "deposit" ? "deposit" : "baki"} ${amount} untuk ${ref ?? "tempahan saya"} (${slot})`,
+    tellMoved: (ref, slot) => `Hai, saya sudah tukar tempahan${ref ? ` ${ref}` : ""} ke ${slot}`,
+    serviceReminder: (name, company, job, month) =>
+      `Hai ${name}, ini ${company}. Sudah agak lama sejak ${job} anda pada bulan ${month}. Mahu tempah servis seterusnya? Balas di sini dan kami akan hantar masa.`,
     quoteHello: (name, company) => `Hai ${name}, ini sebut harga dari ${company}.`,
     slotLine: (slot) => `Slot: ${slot}`,
     jobLine: (job, total) => `${job}: ${total}`,
@@ -524,12 +567,10 @@ export const ms: Dict = {
     chase1: (name, slot, link) => `Hai ${name}, makluman ringkas: slot ${slot} masih kosong tetapi jadual kami semakin penuh. Jika mahu simpan, anda boleh kunci di sini: ${link}\n\nJika masa lain lebih sesuai, beritahu saya.`,
     chase2: (name, job, slot, company, link) =>
       `Hai ${name}, ini susulan terakhir untuk sebut harga ${job} anda. Kami akan lepaskan slot ${slot} kepada pelanggan lain tidak lama lagi. Jika masih perlukan servis ini, anda boleh sahkan di sini: ${link}\n\nTidak mengapa jika tidak, terima kasih kerana mempertimbangkan ${company}!`,
-    balance: (name, company, amount, link) =>
-      `Hai ${name}, terima kasih kerana memilih ${company}! Baki ${amount} boleh dibayar dengan PayNow di sini (kod QR menunjukkan jumlah tepat): ${link}\n\nSelepas dibayar, kad waranti anda akan dipaparkan di halaman yang sama. Terima kasih!`,
+    balance: (name, company, amount, link, warranty) =>
+      `Hai ${name}, terima kasih kerana memilih ${company}! Baki ${amount} boleh dibayar dengan PayNow di sini (kod QR menunjukkan jumlah tepat): ${link}\n\n${warranty ? "Selepas dibayar, kad waranti anda akan dipaparkan di halaman yang sama." : "Selepas dibayar, resit anda akan dipaparkan di halaman yang sama."} Terima kasih!`,
     notReceived: (name, amount, link) =>
       `Hai ${name}, kami belum terima deposit ${amount} dalam akaun kami. Boleh semak aplikasi bank anda, atau hantar tangkapan skrin pemindahan? Anda boleh bayar semula di sini jika perlu: ${link}\n\nTerima kasih!`,
-    customerPaid: (company, name, kind, amount, ref) =>
-      `Hai ${company}, ini ${name}. Saya sudah bayar ${kind === "deposit" ? "deposit" : "baki"} ${amount} dengan PayNow${ref ? ` (${ref})` : ""}. Sila sahkan, terima kasih!`,
     customerAccept: (company, name, slot) => `Hai ${company}, ini ${name}. Saya terima sebut harga untuk ${slot}. Terima kasih!`,
     customerGeneral: (company, name, ref) => `Hai ${company}, ini ${name} tentang sebut harga${ref ? ` ${ref}` : ""}.`,
   },
@@ -579,5 +620,9 @@ export const ms: Dict = {
     "The screenshot could not be sent. Please try again.": "Tangkapan skrin tidak dapat dihantar. Sila cuba lagi.",
     "Too many uploads. Please wait a few minutes and try again.": "Terlalu banyak muat naik. Sila tunggu beberapa minit dan cuba lagi.",
     "That slot is already held or booked. Pick an open one.": "Slot itu sudah disimpan atau ditempah. Pilih yang kosong.",
+    "Could not save your price list. Check your connection and try again.": "Senarai harga tidak dapat disimpan. Semak sambungan anda dan cuba lagi.",
+    "Could not save the reminder. Please try again.": "Peringatan tidak dapat disimpan. Sila cuba lagi.",
+    "Check the price list.": "Semak senarai harga.",
+    "Enter a number of days from 1 to 3650.": "Masukkan bilangan hari dari 1 hingga 3650.",
   },
 };

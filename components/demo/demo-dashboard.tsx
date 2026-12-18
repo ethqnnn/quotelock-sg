@@ -95,6 +95,8 @@ function Demo({ params }: { params: DemoParams }) {
       recordChase: async (id) => store.recordChase(id),
       // The demo business is always complete, so the first-send sheet never appears here.
       saveBusiness: async () => ({ ok: true }),
+      savePresets: async (presets) => store.savePresets(presets),
+      markReminded: async (id) => store.markReminded(id),
     };
   }, [loaded]);
 
@@ -133,13 +135,14 @@ function Demo({ params }: { params: DemoParams }) {
   const linkBase = loaded ? `${loaded.origin}/try/q/` : "/try/q/";
   const ctx =
     loaded && actions
-      ? { actions, companyName: params.company, linkBase, previewBase: "/try/q/", nowMs: loaded.nowMs, offsetMs: simulateOld ? 30 * HOUR_MS : 0 }
+      ? { actions, companyName: params.company, linkBase, previewBase: "/try/q/", nowMs: loaded.nowMs, offsetMs: simulateOld ? 30 * HOUR_MS : 0, groupByName: true }
       : null;
   const draftOptions = actions
     ? {
         actions,
         companyName: params.company,
-        presets: [...DEFAULT_PRESETS],
+        // Edited from New quote's ⋯ menu and kept with the demo (localStorage).
+        presets: loaded?.store.read()?.presets ?? [...DEFAULT_PRESETS],
         depositPercent: DEFAULT_DEPOSIT_PERCENT,
         needsBusiness: false,
         linkBase,

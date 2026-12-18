@@ -6,7 +6,7 @@ import { LanguageSwitch } from "@/components/i18n/language-picker";
 import { I18nProvider, useI18n } from "@/components/i18n/provider";
 import { BottomBar } from "@/components/ui/bottom-bar";
 import { Button, buttonClass } from "@/components/ui/button";
-import { canSendProof, MAX_MOVES } from "@/lib/customer-slot";
+import { canSendProof, MAX_MOVES, recentlyMoved } from "@/lib/customer-slot";
 import type { CustomerApi } from "@/lib/customer-types";
 import { serverText, type Dict, type Lang } from "@/lib/i18n";
 import { clockTime, fullDate } from "@/lib/i18n/dates";
@@ -15,7 +15,7 @@ import { dayLabel, holdExpired, quoteSlotText, slotKey, slotLabel, type Slot } f
 import { addDaysToDateString, sgDateString } from "@/lib/time";
 import type { CustomerAction } from "@/lib/status";
 import type { PublicQuoteView } from "@/lib/types";
-import { customerAcceptMessage, customerGeneralMessage, customerPaidMessage, waLink } from "@/lib/whatsapp";
+import { customerAcceptMessage, customerGeneralMessage, tellMovedMessage, tellPaidMessage, waLink } from "@/lib/whatsapp";
 import { PayNowQr } from "./paynow-qr";
 import { ProofUpload } from "./proof-upload";
 import { SlotPicker } from "./slot-picker";
@@ -83,6 +83,8 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
   const [mode, setMode] = useState<"main" | "pick" | "upload">("main");
   const [notice, setNotice] = useState<string | null>(null);
   const [movingKey, setMovingKey] = useState<string | null>(null);
+  /** Set after picking another time here, so "Tell … on WhatsApp" shows straight away. */
+  const [justMoved, setJustMoved] = useState(false);
   const { lang, t } = useI18n();
   const c = t.customer;
   const now = new Date(nowMs);
@@ -129,6 +131,7 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
       }
       setView(res.view);
       setMode("main");
+      setJustMoved(true);
       setNotice(c.movedTo(slotLabel(slot, lang)));
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
@@ -157,19 +160,14 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
   }
 
   const contractorWa = (text: string) => (m.business_whatsapp ? waLink(m.business_whatsapp, text) : null);
-  const paidWa = (kind: "deposit" | "balance") =>
-    contractorWa(
-      customerPaidMessage(
-        {
-          companyName: company,
-          customerName: q.customer_name,
-          amountCents: kind === "deposit" ? q.deposit_cents : balance,
-          invoiceNumber: q.invoice_number,
-          kind,
-        },
-        lang,
-      ),
-    );
+  // "Tell [business] on WhatsApp": after "I've paid", and after picking another time. Prefilled in
+  // the language the customer is reading; the customer taps send.
+  const tellPaid = (kind: "deposit" | "balance") =>
+    contractorWa(tellPaidMessage({ kind, amountCents: kind === "deposit" ? q.deposit_cents : balance, invoiceNumber: q.invoice_number, slot }, lang));
+  const tellMoved = contractorWa(tellMovedMessage({ invoiceNumber: q.invoice_number, slot }, lang));
+  /** Moved here, or within the last day, and (once paid) after paying. */
+  const movedLately =
+    (justMoved || recentlyMoved(q, now)) && (!q.deposit_claimed_at || !q.moved_at || q.moved_at > q.deposit_claimed_at);
   const acceptWa = contractorWa(customerAcceptMessage({ companyName: company, customerName: q.customer_name, proposedSlot: slot }, lang));
   const generalWa = contractorWa(customerGeneralMessage({ companyName: company, customerName: q.customer_name, invoiceNumber: q.invoice_number }, lang));
 
@@ -178,6 +176,7 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
       <MessageCircle size={20} className="shrink-0" aria-hidden /> {c.questions(company)}
     </a>
   ) : null;
+  const tellButton = (href: string | null) => waButton(href, c.tellWa(company));
   const waButton = (href: string | null, label: string, variant: "primary" | "tonal" = "tonal") =>
     href ? (
       <a href={href} target="_blank" rel="noopener noreferrer" className={buttonClass(variant, "w-full")}>
@@ -288,6 +287,7 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
       <>
         {title(c.hello(q.customer_name))}
         <SlotTicket stripe="held" slot={slot} job={job} status={heldStatus(c.payToLockStatus, c.holdEnded)} />
+        {movedLately && tellButton(tellMoved)}
         <Rows
           rows={[
             { label: c.depositNow, value: formatMoney(q.deposit_cents), strong: true },
@@ -310,6 +310,7 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
       <>
         {title(c.hello(q.customer_name))}
         <SlotTicket stripe="held" slot={slot} job={job} status={heldStatus(c.noDepositStatus, c.holdEndedNoDeposit)} />
+        {movedLately && tellButton(tellMoved)}
         <Rows rows={[{ label: c.payAfter, value: formatMoney(q.total_cents), strong: true }]} />
         {pickButton}
         {warrantyLine}
@@ -326,9 +327,9 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
       <>
         {waiting(c.checkingSub(company))}
         <SlotTicket stripe="held" slot={slot} job={job} status={c.saidPaidDeposit(formatMoney(q.deposit_cents))} />
+        {tellButton(movedLately ? tellMoved : tellPaid("deposit"))}
         {proofLine}
         {proofAgain}
-        {waButton(paidWa("deposit"), c.messageWa(company))}
         {pickButton}
       </>
     );
@@ -352,11 +353,11 @@ function CustomerQuoteBody({ initialView, api, invoiceHref, landingHref, nowMs }
   } else if (q.status === "unpaid_balance" && q.balance_claimed_at) {
     body = (
       <>
-        {waiting(c.balanceWaitSub(company))}
+        {waiting(m.warranty_days > 0 ? c.balanceWaitSub(company) : c.balanceWaitSubReceipt(company))}
         <SlotTicket stripe="lock" slot={slot} job={job} status={c.saidPaidBalance(formatMoney(balance))} statusTone="pine" />
+        {tellButton(tellPaid("balance"))}
         {proofLine}
         {proofAgain}
-        {waButton(paidWa("balance"), c.messageWa(company))}
         {invoiceButton}
       </>
     );

@@ -16,6 +16,8 @@ import { BusinessSheet } from "./business-sheet";
 import { QuickQuote } from "./quick-quote";
 import { useQuoteDraft, type QuoteDraftOptions } from "./quote-draft";
 import { QuoteItem, type QuoteContext } from "./quote-item";
+import { RepeatPanel } from "./repeat-panel";
+import { returningQuoteIds } from "@/lib/repeat";
 import { RouteLink, useNavigate } from "./routes";
 import { Legend, SlotBoard, type BoardCell } from "./slot-board";
 
@@ -60,6 +62,7 @@ export function HomeView({
   const needs = useMemo(() => needsYou(quotes, now, ctx.offsetMs ?? 0), [quotes, now, ctx.offsetMs]);
   const groups = useMemo(() => groupQuotes(quotes, now, ctx.offsetMs ?? 0), [quotes, now, ctx.offsetMs]);
   const booked = useMemo(() => bookedThisWeek(quotes, now), [quotes, now]);
+  const returning = useMemo(() => returningQuoteIds(quotes, now, ctx.groupByName), [quotes, now, ctx.groupByName]);
   const days = useMemo(() => boardDays(now), [now]);
   const cells = useMemo(() => {
     const m = new Map<string, BoardCell>();
@@ -148,7 +151,7 @@ export function HomeView({
                 ) : (
                   <ul className="flex flex-col">
                     {needs.map((q) => (
-                      <QuoteItem key={q.id} quote={q} ctx={ctx} onUpdated={updated} prominent={q.id === prominentId} />
+                      <QuoteItem key={q.id} quote={q} ctx={ctx} onUpdated={updated} prominent={q.id === prominentId} returning={returning.has(q.id)} />
                     ))}
                   </ul>
                 )}
@@ -189,6 +192,8 @@ export function HomeView({
               <Legend />
               <p className="text-small text-sub lg:hidden">{h.boardTip}</p>
             </section>
+
+            {!firstRun && <RepeatPanel quotes={quotes} ctx={ctx} onUpdated={updated} />}
           </div>
 
           <aside className="hidden lg:block lg:flex-[2_1_340px]">

@@ -3,7 +3,7 @@
  * Settings, the demo and tests all share the same rules. Money is integer cents throughout.
  */
 import type { Lang } from "./i18n/langs";
-import { parseDollarsToCents } from "./money";
+import { centsToInputString, parseDollarsToCents } from "./money";
 import type { FieldErrors, Validated } from "./validation";
 
 export interface ServicePreset {
@@ -82,6 +82,23 @@ export function validatePresets(rows: { name: string; price: string }[]): Valida
   const names = out.map((p) => p.name.toLowerCase());
   if (new Set(names).size !== names.length) errors.presets = "Each service needs a different name.";
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, value: out };
+}
+
+/**
+ * A whole price list edited from New quote (rename, change the price, remove, add): the same rules as
+ * Settings, on stored objects. Returns the cleaned list, or the first problem in English.
+ */
+export function checkPresetList(list: unknown): { ok: true; value: ServicePreset[] } | { ok: false; message: string } {
+  if (!Array.isArray(list) || list.length > MAX_PRESETS) return { ok: false, message: `Up to ${MAX_PRESETS} services.` };
+  const rows = list.map((p) => {
+    const o = (p && typeof p === "object" ? p : {}) as Record<string, unknown>;
+    const cents = Number(o.price_cents);
+    return { name: String(o.name ?? ""), price: Number.isInteger(cents) && cents >= 0 ? centsToInputString(cents) : "x" };
+  });
+  const v = validatePresets(rows);
+  if (!v.ok) return { ok: false, message: Object.values(v.errors)[0] ?? "Check the price list." };
+  if (v.value.length !== list.length) return { ok: false, message: "Give this service a name." };
+  return { ok: true, value: v.value };
 }
 
 export const MAX_UNITS = 50;

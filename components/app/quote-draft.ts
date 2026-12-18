@@ -6,7 +6,7 @@ import { hasBusinessBasics, type BusinessBasics } from "@/lib/business";
 import type { DashboardActions } from "@/lib/dashboard-types";
 import { centsToInputString, parseDollarsToCents } from "@/lib/money";
 import { isValidSgPhone } from "@/lib/phone";
-import { depositForPercent, jobText, totalForUnits, type ServicePreset } from "@/lib/presets";
+import { depositForPercent, jobText, MAX_PRESETS, totalForUnits, type ServicePreset } from "@/lib/presets";
 import { serverErrors, serverText, serviceName, type Lang } from "@/lib/i18n";
 import { quoteSlotText, slotLabel, type Slot } from "@/lib/slots";
 import type { Quote } from "@/lib/types";
@@ -20,7 +20,7 @@ export interface DraftService {
   name: string;
   /** Price per unit in cents; 0 means "your price", typed per quote. */
   priceCents: number;
-  /** "Something else": a one-off item for this quote only (Step E adds saving it to the list). */
+  /** "Something else" with "Save to my price list" off: for this quote only. */
   oneOff?: boolean;
 }
 
@@ -61,6 +61,8 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [oneOff, setOneOff] = useState<DraftService | null>(null);
+  /** The price list, editable from New quote (⋯ menu, "Something else"); saved through actions.savePresets. */
+  const [presets, setPresets] = useState<ServicePreset[]>(o.presets);
   const [serviceIndex, setServiceIndex] = useState<number | null>(null);
   const [units, setUnits] = useState(1);
   const [ownPrice, setOwnPrice] = useState("");
@@ -77,7 +79,7 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
   /** The WhatsApp message and the customer page's language. Starts as the app's. */
   const [customerLang, setCustomerLang] = useState<Lang>(lang);
 
-  const services: DraftService[] = [...o.presets.map((p) => ({ name: p.name, priceCents: p.price_cents })), ...(oneOff ? [oneOff] : [])];
+  const services: DraftService[] = [...presets.map((p) => ({ name: p.name, priceCents: p.price_cents })), ...(oneOff ? [oneOff] : [])];
   const service = serviceIndex !== null ? (services[serviceIndex] ?? null) : null;
   /** "Your price" services are priced per quote and always one unit. */
   const ownPriced = Boolean(service && service.priceCents === 0);
@@ -120,10 +122,67 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
     setErrors((e) => ({ ...e, service_scope: "", total: "" }));
   }
 
-  function addOneOff(s: DraftService) {
-    setOneOff({ ...s, oneOff: true });
-    setServiceIndex(o.presets.length);
+  /** Saves the list; on failure puts the old one back and says so. */
+  async function saveList(next: ServicePreset[], before: ServicePreset[]): Promise<boolean> {
+    setPresets(next);
+    setMessage(null);
+    try {
+      const res = await o.actions.savePresets(next);
+      if (res.ok) return true;
+      setMessage(serverText(t, res.message));
+    } catch {
+      setMessage(t.common.offline);
+    }
+    setPresets(before);
+    return false;
+  }
+
+  /** True when another service on the list already has this name (case and spaces ignored). */
+  function nameTaken(name: string, except: number | null = null): boolean {
+    const n = name.trim().replace(/\s+/g, " ").toLowerCase();
+    return presets.some((p, i) => i !== except && p.name.toLowerCase() === n);
+  }
+
+  function editPreset(i: number, next: ServicePreset): Promise<boolean> {
+    return saveList(
+      presets.map((p, j) => (j === i ? next : p)),
+      presets,
+    );
+  }
+
+  /** Removes a service; the caller offers Undo with restorePreset. */
+  function removePreset(i: number): { item: ServicePreset; index: number; ok: Promise<boolean> } | null {
+    if (presets.length <= 1 || !presets[i]) return null;
+    const item = presets[i];
+    const before = presets;
+    setServiceIndex((s) => (s === null ? s : s === i ? null : s > i ? s - 1 : s));
+    return { item, index: i, ok: saveList(presets.filter((_, j) => j !== i), before) };
+  }
+
+  function restorePreset(index: number, item: ServicePreset) {
+    if (presets.length >= MAX_PRESETS || nameTaken(item.name)) return;
+    const next = [...presets.slice(0, index), item, ...presets.slice(index)];
+    setServiceIndex((s) => (s !== null && s >= index ? s + 1 : s));
+    void saveList(next, presets);
+  }
+
+  /** "Something else": saved to the price list (and picked), or for this quote only. */
+  function addOneOff(s: DraftService, save = false) {
     setUnits(1);
+    if (save && presets.length < MAX_PRESETS && !nameTaken(s.name)) {
+      const next = [...presets, { name: s.name.trim().replace(/\s+/g, " "), price_cents: s.priceCents }];
+      setServiceIndex(presets.length);
+      // Not saved (offline, or the list changed meanwhile): keep it on this quote as a one-off.
+      void saveList(next, presets).then((ok) => {
+        if (!ok) {
+          setOneOff({ ...s, oneOff: true });
+          setServiceIndex(presets.length);
+        }
+      });
+      return;
+    }
+    setOneOff({ ...s, oneOff: true });
+    setServiceIndex(presets.length);
   }
 
   /** Client-side checks for one step (or all three); returns true when it can be left. */
@@ -242,6 +301,11 @@ export function useQuoteDraft(o: QuoteDraftOptions) {
     pickService,
     pickCustomer,
     addOneOff,
+    presets,
+    editPreset,
+    removePreset,
+    restorePreset,
+    nameTaken,
     ownPriced,
     ownPrice,
     setOwnPrice,

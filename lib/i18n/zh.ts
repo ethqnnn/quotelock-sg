@@ -49,6 +49,14 @@ export const zh: Dict = {
   },
 
   home: {
+    dueTitle: (n) => `${n} 位客户该做保养了`,
+    dueSub: "他们上次的工作已超过 3 个月。",
+    dueSheet: "该做保养的客户",
+    dueSheetSub: "点“提醒”会打开 WhatsApp，并用客户的语言写好消息。提醒后，这位客户会隐藏 30 天。",
+    dueLast: (job, when) => `上次：${job}，${when}`,
+    dueReminded: (name) => `已为 ${name} 准备好提醒，隐藏 30 天。`,
+    dueAllDone: "都提醒过了。还没预约的客户 30 天后会再出现。",
+    remindAria: (name) => `提醒 ${name}`,
     morning: "早上好",
     afternoon: "下午好",
     evening: "晚上好",
@@ -115,6 +123,9 @@ export const zh: Dict = {
   },
 
   item: {
+    returning: "老客户",
+    donePaidReceipt: (name) => `工作完成并已付款。${name} 的收据已准备好。`,
+    paidToastReceipt: (name) => `已全额付款。${name} 的收据已准备好。`,
     checkBank: (amount, name) => `请先查看银行 App：${name} 付的 ${amount}。`,
     seeProof: "查看截图",
     lockSlot: "已收到，锁定时段",
@@ -180,6 +191,19 @@ export const zh: Dict = {
   },
 
   newq: {
+    itemMenu: (name) => `${name} 的选项`,
+    editItem: "修改名称或价格",
+    removeItem: "从我的价目表删除",
+    removed: (name) => `已从价目表删除 ${name}。`,
+    undo: "撤销",
+    editPriceNote: "价格留空，就在每张报价单上填写。",
+    save: "保存",
+    lastItem: "价目表至少要有一项服务。",
+    saveToList: "保存到我的价目表",
+    saveToListNote: "下次报价可以直接用。",
+    thisQuoteOnly: "仅限这张报价单",
+    listFull: (max) => `价目表已满（${max} 项），这一项只用于这张报价单。`,
+    nameTaken: "已经有同名的服务了。",
     limitTitle: "10 个免费工作已用完",
     limitBody: "升级后可以继续发报价。现有的工作和客户页面都会照常运作。",
     upgradeFrom: "升级，每月 S$39 起",
@@ -285,6 +309,19 @@ export const zh: Dict = {
   },
 
   settings: {
+    depositLabel: "订金",
+    depositNote: "每张新报价单都会自动填入，取整到元，每张都可以改。不收订金时，客户确认时段即可，不用付款。",
+    warrantyCard: "保修卡（天）",
+    warrantyOff: "关闭",
+    warrantyCustom: "自定",
+    warrantyDaysLabel: "保修天数",
+    warrantyNote: "显示在客户页面上，付清款后显示在保修卡上。已发出的报价单保留发出时的保修期。",
+    warrantyOffNote: "客户只收到收据，没有保修。",
+    payTitle: "收款方式",
+    payPaynow: "直接转到我的 PayNow",
+    payPaynowNote: "客户用 PayNow 付给您。您查看银行 App 后锁定时段。",
+    payAuto: "自动确认（即将推出）",
+    payAutoNote: "自动为您确认付款，不用查银行。暂未开放。",
     title: "设置",
     business: "您的公司",
     businessNote: "发报价只需要公司名称和 PayNow 号码，其他都可以不填。",
@@ -416,6 +453,7 @@ export const zh: Dict = {
   },
 
   customer: {
+    tellWa: (company) => `用 WhatsApp 告诉 ${company}`,
     langSwitch: "语言",
     metaTitle: (company) => `${company} 的报价`,
     metaDescription: "查看报价，用 PayNow 付订金锁定您的时段。",
@@ -439,6 +477,7 @@ export const zh: Dict = {
     lockedStatus: "订金已收到，时段已锁定",
     bookedStatus: "已预约",
     letKnowWa: (company) => `用 WhatsApp 告诉 ${company}`,
+    balanceWaitSubReceipt: (company) => `对方确认后，收据会显示在这个页面。如果有问题，${company} 会用 WhatsApp 联系您。`,
     balanceWaitSub: (company) => `对方确认后，保修卡会显示在这个页面。如果有问题，${company} 会用 WhatsApp 联系您。`,
     saidPaidBalance: (amount) => `您说已付 ${amount} 余款`,
     jobDoneLeft: (amount) => `已完工。还要付 ${amount}`,
@@ -510,6 +549,10 @@ export const zh: Dict = {
   },
 
   wa: {
+    tellPaid: (kind, amount, ref, slot) => `您好，我已付 ${ref ?? "我的预约"} 的${kind === "deposit" ? "订金" : "余款"} ${amount}（${slot}）`,
+    tellMoved: (ref, slot) => `您好，我已把预约${ref ? ` ${ref}` : ""}改到 ${slot}`,
+    serviceReminder: (name, company, job, month) =>
+      `${name} 您好，我是 ${company}。您上次在${month}做了${job}，已经有一段时间了。要预约下一次保养吗？回复这条消息，我们会给您安排时间。`,
     quoteHello: (name, company) => `${name} 您好，这是 ${company} 的报价。`,
     slotLine: (slot) => `时段：${slot}`,
     jobLine: (job, total) => `${job}：${total}`,
@@ -524,12 +567,10 @@ export const zh: Dict = {
     chase1: (name, slot, link) => `${name} 您好，${slot} 这个时段还空着，不过我们的日程快排满了。想保留的话，可以在这里锁定：${link}\n\n如果别的时间更方便，告诉我就行。`,
     chase2: (name, job, slot, company, link) =>
       `${name} 您好，这是关于${job}报价的最后一次跟进。我们很快会把 ${slot} 这个时段让给其他客户。如果还需要这项服务，可以在这里确认：${link}\n\n不需要也没关系，谢谢您考虑 ${company}！`,
-    balance: (name, company, amount, link) =>
-      `${name} 您好，谢谢您选择 ${company}！余款 ${amount} 可以在这里用 PayNow 付款（二维码已显示准确金额）：${link}\n\n付清后，保修卡会显示在同一个页面。谢谢！`,
+    balance: (name, company, amount, link, warranty) =>
+      `${name} 您好，谢谢您选择 ${company}！余款 ${amount} 可以在这里用 PayNow 付款（二维码已显示准确金额）：${link}\n\n${warranty ? "付清后，保修卡会显示在同一个页面。" : "付清后，收据会显示在同一个页面。"}谢谢！`,
     notReceived: (name, amount, link) =>
       `${name} 您好，我们的户口还没收到 ${amount} 订金。可以帮忙查看一下银行 App，或者发转账截图给我们吗？需要的话，也可以在这里重新付款：${link}\n\n谢谢！`,
-    customerPaid: (company, name, kind, amount, ref) =>
-      `${company} 您好，我是 ${name}。我已用 PayNow 付了${kind === "deposit" ? "订金" : "余款"} ${amount}${ref ? `（${ref}）` : ""}。请确认，谢谢！`,
     customerAccept: (company, name, slot) => `${company} 您好，我是 ${name}。我接受 ${slot} 的报价。谢谢！`,
     customerGeneral: (company, name, ref) => `${company} 您好，我是 ${name}，想问关于报价${ref ? ` ${ref}` : ""}的事。`,
   },
@@ -579,5 +620,9 @@ export const zh: Dict = {
     "The screenshot could not be sent. Please try again.": "截图发送失败，请再试一次。",
     "Too many uploads. Please wait a few minutes and try again.": "上传次数太多，请等几分钟再试。",
     "That slot is already held or booked. Pick an open one.": "这个时段已被保留或预约，请选一个空的。",
+    "Could not save your price list. Check your connection and try again.": "价目表保存失败，请检查网络后再试。",
+    "Could not save the reminder. Please try again.": "提醒没有保存成功，请再试一次。",
+    "Check the price list.": "请检查价目表。",
+    "Enter a number of days from 1 to 3650.": "请输入 1 到 3650 之间的天数。",
   },
 };

@@ -3,12 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { hasBusinessBasics, impliedFromBasics, validateBusinessBasics, type BusinessBasics } from "@/lib/business";
-import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput, SaveBusinessResult } from "@/lib/dashboard-types";
+import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput, SaveBusinessResult, SavePresetsResult } from "@/lib/dashboard-types";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { logEvent } from "@/lib/db/events";
 import { updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
-import { createQuote, FreeLimitError, getMyQuote, isMySlotTaken, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
+import { createQuote, FreeLimitError, getMyQuote, isMySlotTaken, markMyQuoteReminded, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
+import { checkPresetList } from "@/lib/presets";
 import { isLang } from "@/lib/i18n/langs";
 import { canCreateQuote } from "@/lib/pipeline";
 import { applyQuoteAction, OWNER_ACTIONS, type OwnerAction } from "@/lib/status";
@@ -69,9 +70,8 @@ export async function ownerQuoteAction(id: string, action: OwnerAction): Promise
 
   const quote = await getMyQuote(id);
   if (!quote) return { ok: false, error: "Job not found." };
-  const profile = await getMyProfile();
-
-  const result = applyQuoteAction(quote, action, { actor: "owner", warrantyDays: profile?.default_warranty_days ?? 90 });
+  // Each quote keeps the warranty it was sent with (migration 0008), even if the setting changes later.
+  const result = applyQuoteAction(quote, action, { actor: "owner", warrantyDays: quote.warranty_days });
   if (!result.ok) return result;
 
   const updated = await updateMyQuoteStatus(id, result.from, result.patch);
@@ -88,6 +88,35 @@ export async function chaseQuoteAction(id: string): Promise<void> {
   if (!quote) return;
   await recordChase(id, quote.chase_count);
   revalidatePath("/app");
+}
+
+/** The price list, edited from New quote: rename, change a price, remove, or "Save to my price list". */
+export async function savePresetsAction(presets: unknown): Promise<SavePresetsResult> {
+  await requireUser();
+  const checked = checkPresetList(presets);
+  if (!checked.ok) return { ok: false, message: checked.message };
+  try {
+    await updateMyProfile({ service_presets: checked.value });
+  } catch (e) {
+    console.error("savePresets failed", e instanceof Error ? e.message : e);
+    return { ok: false, message: "Could not save your price list. Check your connection and try again." };
+  }
+  revalidatePath("/app", "layout");
+  return { ok: true, presets: checked.value };
+}
+
+/** "Remind" in Repeat business: WhatsApp opens on the phone; this remembers it for 30 days. */
+export async function markRemindedAction(id: string): Promise<OwnerActionResult> {
+  await requireUser();
+  try {
+    const quote = await markMyQuoteReminded(id);
+    if (!quote) return { ok: false, error: "Job not found." };
+    revalidatePath("/app");
+    return { ok: true, quote };
+  } catch (e) {
+    console.error("markReminded failed", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Could not save the reminder. Please try again." };
+  }
 }
 
 /** The app language (migration 0006). The switch updates the screen first; this saves it. */
