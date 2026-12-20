@@ -523,6 +523,13 @@ export const ta: Dict = {
     help: "உதவி",
     demoLabel: "எடுத்துக்காட்டு: முன்பணம் நேரத்தை எப்படி உறுதிசெய்கிறது",
   },
+  accountExists: {
+    title: "உங்களுக்கு ஏற்கனவே கணக்கு உள்ளது",
+    body: "இந்த Gmail முகவரியின் வேறு வடிவத்தில் (புள்ளிகள் அல்லது +குறிச்சொல்) உங்களுக்கு ஏற்கனவே SlotLock கணக்கு உள்ளது. முதலில் பயன்படுத்திய முகவரியுடன் உள்நுழையவும்.",
+    signIn: "உள்நுழையச் செல்லவும்",
+    help: "எந்த முகவரி என்று தெரியவில்லையா? மின்னஞ்சல் அனுப்பவும்:",
+  },
+
   login: {
     title: "SlotLock SG-இல் உள்நுழையவும்",
     sub: "10 வேலைகள் இலவசம். கார்டு தேவையில்லை.",
@@ -754,5 +761,10 @@ export const ta: Dict = {
     "Check the price list.": "விலைப் பட்டியலைச் சரிபார்க்கவும்.",
     "Enter a number of days from 1 to 3650.": "1 முதல் 3650 வரை நாட்களின் எண்ணிக்கையை உள்ளிடவும்.",
     "This job was just updated. Refresh to see the latest status.": "இந்த வேலை இப்போது புதுப்பிக்கப்பட்டது. சமீபத்திய நிலையைப் பார்க்கப் புதுப்பிக்கவும்.",
+    "This number or UEN is already used by another SlotLock account. Sign in with that account's email, or email support@slotlocksg.com and we'll sort it out.": "இந்த எண் அல்லது UEN ஏற்கனவே வேறொரு SlotLock கணக்கில் பயன்படுத்தப்படுகிறது. அந்தக் கணக்கின் மின்னஞ்சலுடன் உள்நுழையவும், அல்லது support@slotlocksg.com க்கு மின்னஞ்சல் அனுப்பவும், நாங்கள் சரிசெய்வோம்.",
+    "This UEN is already used by another SlotLock account, so it is shown as unverified. If it is yours, email support@slotlocksg.com.": "இந்த UEN ஏற்கனவே வேறொரு SlotLock கணக்கில் பயன்படுத்தப்படுவதால், சரிபார்க்கப்படாததாகக் காட்டப்படுகிறது. இது உங்களுடையது என்றால், support@slotlocksg.com க்கு மின்னஞ்சல் அனுப்பவும்.",
+    "Please use an email address you'll keep. Temporary email addresses can't be used.": "நீங்கள் தொடர்ந்து பயன்படுத்தும் மின்னஞ்சல் முகவரியைப் பயன்படுத்தவும். தற்காலிக மின்னஞ்சல் முகவரிகளைப் பயன்படுத்த முடியாது.",
+    "This email is linked to another SlotLock account. Please sign in with the address you used first, or email support@slotlocksg.com.": "இந்த மின்னஞ்சல் வேறொரு SlotLock கணக்குடன் இணைக்கப்பட்டுள்ளது. முதலில் பயன்படுத்திய முகவரியுடன் உள்நுழையவும், அல்லது support@slotlocksg.com க்கு மின்னஞ்சல் அனுப்பவும்.",
+    "We could not check your account just now. Please try again in a minute.": "இப்போது உங்கள் கணக்கைச் சரிபார்க்க முடியவில்லை. ஒரு நிமிடத்தில் மீண்டும் முயலவும்.",
   },
 };

@@ -21,6 +21,7 @@ export const SERVER_ONLY_VARS = [
   "CRON_SECRET",
   "DATA_GOV_SG_API_KEY",
   "ADMIN_EMAIL",
+  "IDENTITY_HASH_SECRET",
 ];
 
 const PATTERNS = [

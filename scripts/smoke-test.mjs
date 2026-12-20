@@ -346,6 +346,9 @@ try {
       await admin.from("events").delete().in("prospect_id", createdProspects);
       await admin.from("prospects").delete().in("id", createdProspects);
     }
+    // Phase 9: the test accounts' ledger rows (registered at sign-in), so deleting them leaves nothing behind.
+    // Ignored before migration 0010 (no table).
+    if (created.length) await admin.from("identity_ledger").delete().in("profile_id", created.map((u) => u.id)).then(() => undefined, () => undefined);
     for (const u of created) await admin.auth.admin.deleteUser(u.id).catch(() => undefined);
     if (created.length) console.log(`\nCleaned up ${created.length} test account(s).`);
   } else if (created.length) {

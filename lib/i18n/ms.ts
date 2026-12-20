@@ -523,6 +523,13 @@ export const ms: Dict = {
     help: "Bantuan",
     demoLabel: "Contoh: bagaimana deposit mengunci slot",
   },
+  accountExists: {
+    title: "Anda sudah ada akaun",
+    body: "Anda sudah ada akaun SlotLock dengan bentuk lain alamat Gmail ini (titik atau tag +). Sila log masuk dengan alamat yang anda guna kali pertama.",
+    signIn: "Pergi ke log masuk",
+    help: "Tak pasti alamat mana? E-mel",
+  },
+
   login: {
     title: "Log masuk ke SlotLock SG",
     sub: "10 kerja percuma. Tiada kad diperlukan.",
@@ -753,5 +760,10 @@ export const ms: Dict = {
     "Check the price list.": "Semak senarai harga.",
     "Enter a number of days from 1 to 3650.": "Masukkan bilangan hari dari 1 hingga 3650.",
     "This job was just updated. Refresh to see the latest status.": "Kerja ini baru dikemas kini. Muat semula untuk melihat status terkini.",
+    "This number or UEN is already used by another SlotLock account. Sign in with that account's email, or email support@slotlocksg.com and we'll sort it out.": "Nombor atau UEN ini sudah digunakan oleh akaun SlotLock lain. Log masuk dengan e-mel akaun itu, atau e-mel support@slotlocksg.com dan kami akan uruskan.",
+    "This UEN is already used by another SlotLock account, so it is shown as unverified. If it is yours, email support@slotlocksg.com.": "UEN ini sudah digunakan oleh akaun SlotLock lain, jadi ia ditunjukkan sebagai belum disahkan. Jika ia milik anda, e-mel support@slotlocksg.com.",
+    "Please use an email address you'll keep. Temporary email addresses can't be used.": "Sila guna alamat e-mel yang anda akan simpan. Alamat e-mel sementara tidak boleh digunakan.",
+    "This email is linked to another SlotLock account. Please sign in with the address you used first, or email support@slotlocksg.com.": "E-mel ini dipautkan kepada akaun SlotLock lain. Sila log masuk dengan alamat yang anda guna kali pertama, atau e-mel support@slotlocksg.com.",
+    "We could not check your account just now. Please try again in a minute.": "Kami tidak dapat menyemak akaun anda sekarang. Sila cuba lagi dalam seminit.",
   },
 };

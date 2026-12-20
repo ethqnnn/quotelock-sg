@@ -529,6 +529,13 @@ export const en = {
     demoLabel: "Example: how a deposit locks a slot",
   },
   /** The customer's page (/q/...): shown in the quote's language, or the one the customer picks. */
+  accountExists: {
+    title: "You already have an account",
+    body: "You already have a SlotLock account under another form of this Gmail address (dots or a +tag). Please sign in with the address you used first.",
+    signIn: "Go to sign in",
+    help: "Not sure which address? Email",
+  },
+
   login: {
     title: "Sign in to SlotLock SG",
     sub: "10 free jobs. No card needed.",

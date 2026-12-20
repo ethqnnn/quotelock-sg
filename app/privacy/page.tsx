@@ -73,6 +73,18 @@ export default function PrivacyPage() {
         providers&apos; automatic backups for up to 30 days until they are overwritten. We keep only records we must keep by law, such as subscription invoices held by Stripe,
         and anonymous usage counts that no longer identify anyone.
       </p>
+      <p>
+        To stop the 10 free jobs being claimed more than once, we keep a one-way coded version of your sign-up email, your PayNow
+        number or UEN, and your business WhatsApp number, together with how many free jobs were used. The coded version can&apos;t be
+        turned back into your details. We keep it after you delete your account, only for this purpose, and use it for nothing else.
+      </p>
+      <p>
+        Questions about this, or a request about your coded details:{" "}
+        <a href={`mailto:${PRIVACY_EMAIL}`} className="underline">
+          {PRIVACY_EMAIL}
+        </a>
+        .
+      </p>
 
       <h2>6. Security</h2>
       <p>

@@ -523,6 +523,13 @@ export const zh: Dict = {
     help: "帮助",
     demoLabel: "示例：订金如何锁定时段",
   },
+  accountExists: {
+    title: "您已经有账户了",
+    body: "您已经用这个 Gmail 地址的另一种写法（带点或 +标签）开过 SlotLock 账户。请用您第一次使用的地址登录。",
+    signIn: "前往登录",
+    help: "不确定是哪个地址？请发电邮到",
+  },
+
   login: {
     title: "登录 SlotLock SG",
     sub: "10 单免费，无需信用卡。",
@@ -752,5 +759,10 @@ export const zh: Dict = {
     "Check the price list.": "请检查价目表。",
     "Enter a number of days from 1 to 3650.": "请输入 1 到 3650 之间的天数。",
     "This job was just updated. Refresh to see the latest status.": "这份工作刚有更新。请刷新查看最新状态。",
+    "This number or UEN is already used by another SlotLock account. Sign in with that account's email, or email support@slotlocksg.com and we'll sort it out.": "这个号码或 UEN 已被另一个 SlotLock 账户使用。请用那个账户的电邮登录，或发电邮到 support@slotlocksg.com，我们会帮您处理。",
+    "This UEN is already used by another SlotLock account, so it is shown as unverified. If it is yours, email support@slotlocksg.com.": "这个 UEN 已被另一个 SlotLock 账户使用，所以显示为未认证。如果它是您的，请发电邮到 support@slotlocksg.com。",
+    "Please use an email address you'll keep. Temporary email addresses can't be used.": "请使用您会一直用的电邮地址。临时电邮地址不能使用。",
+    "This email is linked to another SlotLock account. Please sign in with the address you used first, or email support@slotlocksg.com.": "这个电邮已和另一个 SlotLock 账户关联。请用您第一次使用的地址登录，或发电邮到 support@slotlocksg.com。",
+    "We could not check your account just now. Please try again in a minute.": "暂时无法核对您的账户。请一分钟后再试。",
   },
 };

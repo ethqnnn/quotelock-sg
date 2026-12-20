@@ -25,4 +25,6 @@ export const serverEnv = {
   cronSecret: () => required("CRON_SECRET", process.env.CRON_SECRET),
   adminEmail: () => (process.env.ADMIN_EMAIL || "").trim().toLowerCase(),
   dataGovApiKey: () => process.env.DATA_GOV_SG_API_KEY || null,
+  /** Key for the identity ledger's one-way codes (Phase 9). Never change it once in use. */
+  identityHashSecret: () => required("IDENTITY_HASH_SECRET", process.env.IDENTITY_HASH_SECRET),
 };

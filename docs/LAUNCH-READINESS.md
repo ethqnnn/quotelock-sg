@@ -8,8 +8,8 @@ Phase 8 smoke load test measured.
 - [ ] Review Terms and Privacy against PDPA and the real data flows, then remove the template notice.
   (The notice is in `components/ui/legal-page.tsx`. The legal text is unchanged since 15 December 2026, except
   that on 20 December 2026 the customer's button name in the Terms became "I've paid". It still uses the old
-  status names "Slot Locked" and "Completed"; update those in the same review. Phase 9 will also add the
-  hashed-identifier paragraph to the Privacy page.)
+  status names "Slot Locked" and "Completed"; update those in the same review. On 20 December 2026 Phase 9 added
+  the coded-identifier paragraph and the privacy@ line to section 5 of the Privacy page.)
 
 - [ ] Set Supabase *Auth > SMTP Settings* to Resend (README, Setup > Supabase, step 5). Supabase's built-in
   sender only delivers to the project team, so without this, contractors never get their sign-in link.
@@ -17,6 +17,60 @@ Phase 8 smoke load test measured.
   signup, with the subjects in README step 5), then sign in once with a fresh address to check the link.
 - [ ] In Stripe, decide whether Stripe also emails customers about failed payment retries (Settings >
   Billing > Subscriptions and emails). SlotLock emails once, on the first failed attempt.
+
+### Identity ledger: release day (Phase 9, migration 0010)
+
+Do these in one sitting, in this order. Between steps 3 and 4, free accounts that have not signed in or sent a
+quote since the deploy cannot send quotes (they would see "We could not check your account just now").
+
+- [ ] 1. Generate the key once: `openssl rand -base64 32`. Add it as `IDENTITY_HASH_SECRET` in Vercel *Settings >
+  Environment Variables* (Production and Preview) and in your own `.env.local`. Keep a copy somewhere safe.
+  Never change it: a new key matches nothing, which resets every count.
+- [ ] 2. Deploy the Phase 9 code (it works with or without the migration).
+- [ ] 3. Run `supabase/migrations/0010_identity_ledger.sql` in the Supabase SQL Editor.
+- [ ] 4. Straight away, on your computer: `npx tsx scripts/identity-backfill.ts`. It must end with "Every
+  account's email is registered. Done." It lists any existing accounts that share an identifier with an older
+  one (ids only); those are not blocked.
+- [ ] 5. Run the checks below, and the Security Advisor again (the `search_path` warning should be gone).
+- [ ] 6. Sign in once with your `ADMIN_EMAIL` account (it is marked exempt) and once with a test Gmail address,
+  then send a quote from the test account.
+
+```sql
+-- a. Contractors' logins cannot write the four protected columns or the exempt flag (all false).
+select c, p, has_column_privilege('authenticated', 'public.profiles', c, p) as allowed
+from unnest(array['uen', 'paynow_proxy_type', 'paynow_proxy_value', 'business_whatsapp', 'identity_exempt']) c
+cross join unnest(array['UPDATE', 'INSERT']) p;
+
+-- b. The ledger has no grants for visitors or contractors (no rows).
+select grantee, privilege_type from information_schema.role_table_grants
+where table_schema = 'public' and table_name = 'identity_ledger' and grantee in ('anon', 'authenticated');
+
+-- c. The ledger has RLS on (true) and no policies (no rows).
+select relrowsecurity from pg_class where oid = 'public.identity_ledger'::regclass;
+select policyname from pg_policies where schemaname = 'public' and tablename = 'identity_ledger';
+
+-- d. Only the server can call link_identity (false, false).
+select has_function_privilege('anon', 'public.link_identity(uuid, text, text)', 'execute'),
+       has_function_privilege('authenticated', 'public.link_identity(uuid, text, text)', 'execute');
+
+-- e. All four show {search_path=public} (the first two were fixed by 0010).
+select proname, proconfig from pg_proc
+where proname in ('touch_updated_at', 'profiles_reset_uen_verification', 'quotes_before_insert', 'link_identity');
+
+-- f. The new indexes exist (5 rows).
+select indexname from pg_indexes where schemaname = 'public' and indexname in
+  ('quotes_owner_sent_idx', 'events_user_idx', 'events_quote_idx', 'profiles_referred_by_idx', 'identity_ledger_profile_idx');
+
+-- g. After the backfill: free accounts with an email but none registered (0), and the admin is exempt (1 row, true).
+select count(*) from public.profiles p
+where p.email is not null and not p.identity_exempt
+  and not exists (select 1 from public.identity_ledger l where l.profile_id = p.id and l.kind = 'email');
+select identity_exempt from public.profiles where identity_exempt;
+```
+
+When a genuine contractor is wrongly blocked (a number they took over, a new email), they email support and you
+run `npx tsx scripts/identity-support.ts lookup|unlink|reset <email | phone | UEN>` (see the file for what each
+does; each change writes an audit row to `events`).
 
 ### Reliability (Phase 8)
 
@@ -42,9 +96,9 @@ Phase 8 smoke load test measured.
   requests to 5 per 10 minutes per IP.
 - [ ] Vercel *Settings > Environment Variables*: `ENABLE_DEV_PAGES` is **not** set in any environment. With it
   set, the dev preview pages (`/dev/...`) are served in production.
-- [ ] Supabase *Advisors > Security Advisor*: run it. Expect one known warning until migration 0010 is run:
-  "Function search path mutable" for `touch_updated_at` and `profiles_reset_uen_verification`. Anything else,
-  send it to me.
+- [ ] Supabase *Advisors > Security Advisor*: run it. Until migration 0010 is run, expect one known warning:
+  "Function search path mutable" for `touch_updated_at` and `profiles_reset_uen_verification`; 0010 fixes it.
+  Anything else, send it to me.
 
 ### Read-only audit of the live database (Phase 7)
 
@@ -119,7 +173,8 @@ starts, and Resend under a real morning digest.
 - Security (Phase 7): a strict script Content-Security-Policy with per-request nonces; rate limits on contractor
   actions; CAPTCHA on sign-in; moving contractor quote updates into server-only functions so the Supabase API
   cannot skip the app's status steps (own jobs only); revisit the rate limiter failing open if abuse shows up.
-- Migration 0010 (with the Phase 9 ledger): fixed `search_path` on `touch_updated_at` and
-  `profiles_reset_uen_verification`.
+- Identity (Phase 9): an /admin screen for the support script; flags for several accounts from one IP in 24 hours;
+  team seats (two staff at one company cannot have separate logins yet). Known limit: someone with a different
+  email, phone number and UEN is a different business to us.
 
 - Contractor emails in Chinese, Malay and Tamil (the app language is already saved per contractor).

@@ -157,7 +157,9 @@ and in a local `npm start` only with `ENABLE_DEV_PAGES=1`. They 404 in productio
 
 ### 4. Cron (morning digest)
 
-`vercel.json` schedules `GET /api/cron/digest` at `0 1 * * *` (01:00 UTC = **09:00 Asia/Singapore**).
+`vercel.json` schedules `GET /api/cron/digest` at `0 1 * * *` (01:00 UTC = **09:00 Asia/Singapore**), plus a
+catch-up run at `0 2 * * *` for anyone the first run did not reach within its 50-second budget (Phase 8). Both
+are safe at any time: anyone already emailed that Singapore day is skipped. That uses both Vercel Hobby cron slots.
 Set `CRON_SECRET` in Vercel; Vercel sends it as a Bearer token and the route rejects anything else.
 Test manually: `curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/api/cron/digest`.
 It answers with `{ day, recipients, sent, skipped, alreadySent, failed }`. Calling it again the same day is safe:
@@ -392,7 +394,8 @@ upgrade later. No Stripe setup is needed for this.
   is applied, quotes follow the current warranty setting instead of keeping their own; until 0009 is applied,
   "Remind" in Repeat business opens WhatsApp but cannot hide the customer for 30 days.
 - API keys and secrets: Supabase URL/anon/service role, Stripe secret + webhook secret + price ids, Resend API
-  key, `CRON_SECRET`, `ADMIN_EMAIL`, optional `DATA_GOV_SG_API_KEY`.
+  key, `CRON_SECRET`, `ADMIN_EMAIL`, `IDENTITY_HASH_SECRET` (Phase 9; never change it once in use), optional
+  `DATA_GOV_SG_API_KEY`.
 - Stripe dashboard setup (products, prices, founder coupon + promotion code, webhook, Customer Portal).
 - Resend domain DNS records.
 - Supabase magic-link email template and redirect URLs.

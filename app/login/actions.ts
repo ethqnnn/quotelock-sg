@@ -6,6 +6,7 @@ import { publicEnv } from "@/lib/env";
 import { isUuid } from "@/lib/prospects";
 import { isReferralCode } from "@/lib/referral";
 import { safeNext } from "@/lib/safe-next";
+import { DISPOSABLE_EMAIL, isDisposableEmail } from "@/lib/identity-rules";
 
 export interface LoginState {
   status: "idle" | "sent" | "error";
@@ -37,11 +38,17 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const ref = String(formData.get("ref") ?? "").trim().toLowerCase();
   if (isReferralCode(ref)) attribution.ref = ref;
 
+  // Throwaway inboxes (Phase 9): no new accounts. An existing account on such a domain still gets its
+  // link, so the check is Supabase's own "no sign-ups" for these addresses, not a block on sign-in.
+  const disposable = isDisposableEmail(email);
   const supabase = await createUserClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: confirmUrl.toString(), shouldCreateUser: true, data: attribution },
+    options: { emailRedirectTo: confirmUrl.toString(), shouldCreateUser: !disposable, data: attribution },
   });
+  if (error && disposable && /signups? not allowed|not allowed for otp|user not found/i.test(error.message)) {
+    return { status: "error", message: DISPOSABLE_EMAIL, email };
+  }
   if (error) {
     console.error("signInWithOtp failed", error.message);
     return { status: "error", message: "We could not send the link. Please try again in a minute.", email };

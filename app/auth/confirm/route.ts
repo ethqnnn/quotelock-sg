@@ -2,6 +2,7 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { after, NextResponse, type NextRequest } from "next/server";
 import { sendWelcomeIfNew } from "@/lib/db/account-emails";
 import { createUserClient } from "@/lib/db/client";
+import { registerAtSignIn } from "@/lib/db/identity";
 import { langFromPreferences } from "@/lib/i18n/langs";
 import { nextFromEmailLink } from "@/lib/safe-next";
 
@@ -44,10 +45,17 @@ export async function GET(request: NextRequest) {
   }
 
   if (!ok) return NextResponse.redirect(new URL("/login?error=link", origin));
-  await setFirstLanguage(supabase, request.headers.get("accept-language"));
-  // Welcome email for a brand-new account, after the redirect is sent (never delays sign-in).
   const { data: auth } = await supabase.auth.getUser();
   const userId = auth.user?.id;
+  // Identity ledger (Phase 9): register the email (and any PayNow, WhatsApp, verified UEN) now, so a
+  // real user is never stuck at Send. A brand-new account that is a Gmail variant of an existing one
+  // is removed and shown its own page; the sign-in screen never shows that message.
+  if (userId && (await registerAtSignIn(userId)) === "duplicate_signup") {
+    await supabase.auth.signOut().catch(() => {});
+    return NextResponse.redirect(new URL("/account-exists", origin));
+  }
+  await setFirstLanguage(supabase, request.headers.get("accept-language"));
+  // Welcome email for a brand-new account, after the redirect is sent (never delays sign-in).
   if (userId) after(() => sendWelcomeIfNew(userId));
   return NextResponse.redirect(new URL(next, origin));
 }

@@ -1,5 +1,11 @@
 # Phase 9: stop people farming the 10 free jobs
 
+> **Built on 20 December 2026** as migration 0010 (not 0005), with these decisions: a UEN is held only once it has
+> passed the ACRA lookup (an unverified one blocks nobody); phone numbers are held as soon as they are saved, and
+> support handles disputes; the Gmail-variant message appears only after a sign-up, on /account-exists; the
+> /admin tool and the IP flags wait until after launch (scripts/identity-support.ts covers support). Release
+> steps and SQL checks: docs/LAUNCH-READINESS.md.
+
 ## Problem (verified in the code)
 free_jobs_used is a counter on each profile. Nothing links it to a business identity. Today a contractor can: sign up again with another email and get a fresh 10; delete the account and sign up again for a fresh 10; use a UEN PayNow on one account and a director's mobile PayNow on another to get 20; change their PayNow on the same account. Goal: make farming not worth the effort. Perfect prevention is impossible, so aim for "genuinely annoying", never "blocks honest customers".
 

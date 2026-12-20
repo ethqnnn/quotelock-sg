@@ -29,6 +29,8 @@ export interface Profile {
   gst_reg_no: string | null;
   uen_verified: boolean;
   uen_verified_name: string | null;
+  /** The ADMIN_EMAIL account skips the identity ledger (migration 0010). Set by the server only. */
+  identity_exempt?: boolean;
   subscription_status: SubscriptionStatus;
   subscription_plan: string | null;
   past_due_since: string | null;

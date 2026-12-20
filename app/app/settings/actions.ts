@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { SUPPORT_EMAIL } from "@/lib/brand";
 import { deleteMyAccount } from "@/lib/db/account";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
-import { updateMyProfile } from "@/lib/db/profiles";
+import { saveMyProfile } from "@/lib/db/profiles";
+import { UEN_TAKEN_NOTE } from "@/lib/identity-rules";
 import { verifyAndStoreUen } from "@/lib/db/uen";
 import { validateSettingsBusiness } from "@/lib/business";
 import { validatePresets } from "@/lib/presets";
@@ -64,7 +65,9 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   const user = await requireUser();
   const before = await getMyProfile();
   try {
-    await updateMyProfile({
+    // PayNow, UEN and WhatsApp go through the identity ledger: one held by another account is refused
+    // and nothing is saved.
+    const saved = await saveMyProfile({
       ...business.value,
       google_review_url,
       default_warranty_days: warranty,
@@ -74,6 +77,7 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
       deposit_percent,
       service_presets: presets.value,
     });
+    if (!saved.ok) return { message: saved.error };
   } catch (e) {
     console.error("saveSettings failed", e instanceof Error ? e.message : e);
     return { message: "Could not save. Please try again." };
@@ -84,7 +88,9 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   if (uen && (before?.uen !== uen || !before?.uen_verified)) {
     const r = await verifyAndStoreUen(user.id, uen);
     uenNote =
-      r.status === "verified"
+      r.status === "taken"
+        ? UEN_TAKEN_NOTE
+        : r.status === "verified"
         ? `UEN verified with ACRA: ${r.name}.`
         : r.status === "inactive"
           ? `ACRA lists this UEN as "${r.registryStatus}", so it is shown as unverified.`

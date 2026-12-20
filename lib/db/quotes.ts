@@ -144,6 +144,13 @@ export class FreeLimitError extends Error {
   }
 }
 
+/** The database refused a free quote because the account's email is not in the identity ledger (0010). */
+export class IdentityNotReadyError extends Error {
+  constructor() {
+    super("IDENTITY_NOT_READY");
+  }
+}
+
 export async function createQuote(input: NewQuoteInput): Promise<Quote> {
   const user = await requireUser();
   const supabase = await createUserClient();
@@ -165,6 +172,7 @@ export async function createQuote(input: NewQuoteInput): Promise<Quote> {
       .single();
     if (!error) return withSlot(data as Quote);
     if (error.message.includes("FREE_LIMIT_REACHED")) throw new FreeLimitError();
+    if (error.message.includes("IDENTITY_NOT_READY")) throw new IdentityNotReadyError();
     if (error.code !== "23505") throw new Error(`Could not save the quote: ${error.message}`);
   }
   throw new Error("Could not save the quote. Please try again.");

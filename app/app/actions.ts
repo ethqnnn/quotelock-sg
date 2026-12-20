@@ -6,12 +6,15 @@ import { hasBusinessBasics, impliedFromBasics, validateBusinessBasics, type Busi
 import type { CreateQuoteResult, OlderJobsResult, OwnerActionResult, QuoteFormInput, SaveBusinessResult, SavePresetsResult } from "@/lib/dashboard-types";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { logEvent } from "@/lib/db/events";
-import { updateMyProfile } from "@/lib/db/profiles";
+import { ensureIdentity } from "@/lib/db/identity";
+import { EMAIL_TAKEN, IDENTITY_NOT_READY } from "@/lib/identity-rules";
+import { saveMyProfile, updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
 import {
   createQuote,
   FreeLimitError,
   getMyQuote,
+  IdentityNotReadyError,
   isMySlotTaken,
   listMyOlderDoneJobs,
   markMyQuoteReminded,
@@ -29,7 +32,7 @@ import { validateNewQuote } from "@/lib/validation";
 const SLOT_TAKEN_MESSAGE = "That slot is already held or booked. Pick an open one.";
 
 export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQuoteResult> {
-  await requireUser();
+  const user = await requireUser();
   const profile = await getMyProfile();
   if (!profile) return { ok: false, message: "Your account is not ready yet. Please sign in again." };
   // The QR on the customer page needs a payee name and a PayNow ID. Asked for once, at first send.
@@ -44,13 +47,25 @@ export async function createQuoteAction(input: QuoteFormInput): Promise<CreateQu
   }
 
   try {
-    const quote = await createQuote(v.value);
+    let quote;
+    try {
+      quote = await createQuote(v.value);
+    } catch (e) {
+      if (!(e instanceof IdentityNotReadyError)) throw e;
+      // The database wants the account's email in the identity ledger first (migration 0010): an
+      // account from before Phase 9, or a sign-in where registering failed. Register, then retry once.
+      const r = await ensureIdentity(user.id);
+      if (r.email === "taken") return { ok: false, message: EMAIL_TAKEN };
+      if (!r.ok) return { ok: false, message: IDENTITY_NOT_READY };
+      quote = await createQuote(v.value);
+    }
     // Activation metric: the first real quote sent to a customer (recorded once per contractor).
     if (profile.free_jobs_used === 0) after(() => logEvent("first_quote_sent", { userId: profile.id, quoteId: quote.id }));
     revalidatePath("/app");
     return { ok: true, quote };
   } catch (e) {
     if (e instanceof FreeLimitError) return { ok: false, limitReached: true };
+    if (e instanceof IdentityNotReadyError) return { ok: false, message: IDENTITY_NOT_READY };
     console.error("createQuote failed", e);
     return { ok: false, message: "Could not save the quote. Check your connection and try again." };
   }
@@ -64,7 +79,9 @@ export async function saveBusinessAction(input: BusinessBasics): Promise<SaveBus
   const profile = await getMyProfile();
   const implied = profile ? impliedFromBasics(v.value, profile) : {};
   try {
-    await updateMyProfile({ ...v.value, ...implied });
+    // PayNow and WhatsApp go through the identity ledger: a number another account holds is refused.
+    const saved = await saveMyProfile({ ...v.value, ...implied });
+    if (!saved.ok) return { ok: false, message: saved.error };
   } catch (e) {
     console.error("saveBusiness failed", e instanceof Error ? e.message : e);
     return { ok: false, message: "Could not save. Check your connection and try again." };
