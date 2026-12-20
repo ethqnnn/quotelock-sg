@@ -1,7 +1,8 @@
 import type { BusinessBasics } from "./business";
 import type { ServicePreset } from "./presets";
 import type { OwnerAction } from "./status";
-import type { Quote } from "./types";
+import type { Quote, QuoteStatus } from "./types";
+import type { JobsCursor } from "./working-set";
 import type { FieldErrors } from "./validation";
 
 /** Raw quick-quote form values (dollars as typed). */
@@ -32,7 +33,10 @@ export type CreateQuoteResult =
 
 export type SaveBusinessResult = { ok: true } | { ok: false; errors?: FieldErrors; message?: string };
 
-export type OwnerActionResult = { ok: true; quote: Quote } | { ok: false; error: string };
+/** On a refusal, `quote` (when present) is the job as it is now, so the card can refresh. */
+export type OwnerActionResult = { ok: true; quote: Quote } | { ok: false; error: string; quote?: Quote };
+
+export type OlderJobsResult = { ok: true; quotes: Quote[]; olderCursor: JobsCursor | null } | { ok: false; error: string };
 
 export type SavePresetsResult = { ok: true; presets: ServicePreset[] } | { ok: false; message: string };
 
@@ -42,7 +46,11 @@ export type SavePresetsResult = { ok: true; presets: ServicePreset[] } | { ok: f
  */
 export interface DashboardActions {
   createQuote: (input: QuoteFormInput) => Promise<CreateQuoteResult>;
-  ownerAction: (id: string, action: OwnerAction) => Promise<OwnerActionResult>;
+  /**
+   * A money or status button. `seenStatus` is the status the card showed when it was tapped: the
+   * server refuses if the job has moved on since (another tab, another device, the customer).
+   */
+  ownerAction: (id: string, action: OwnerAction, seenStatus?: QuoteStatus) => Promise<OwnerActionResult>;
   recordChase: (id: string) => Promise<void>;
   /** Saves the first-send business sheet (business name + PayNow ID). */
   saveBusiness: (input: BusinessBasics) => Promise<SaveBusinessResult>;
@@ -50,4 +58,6 @@ export interface DashboardActions {
   savePresets: (presets: ServicePreset[]) => Promise<SavePresetsResult>;
   /** "Remind" in Repeat business: stamps the customer's latest completed quote (migration 0009). */
   markReminded: (id: string) => Promise<OwnerActionResult>;
+  /** "Show older jobs" in the Jobs list (the real app only; the demo has every job loaded). */
+  loadOlderJobs?: (after: JobsCursor) => Promise<OlderJobsResult>;
 }

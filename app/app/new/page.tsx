@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { NewQuoteFlow } from "@/components/app/new-quote-flow";
 import { hasBusinessBasics } from "@/lib/business";
 import { requireProfile } from "@/lib/db/auth";
-import { listMyQuotes } from "@/lib/db/quotes";
+import { loadMyWorkingSet } from "@/lib/db/quotes";
 import { publicEnv } from "@/lib/env";
 import { canCreateQuote } from "@/lib/pipeline";
 import { clampPercent, parsePresets } from "@/lib/presets";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "New quote" };
 export default async function NewQuotePage({ searchParams }: PageProps<"/app/new">) {
   const sp = await searchParams;
   const nowMs = await requestNowMs();
-  const [profile, quotes] = await Promise.all([requireProfile(), listMyQuotes()]);
+  const [profile, { quotes }] = await Promise.all([requireProfile(), loadMyWorkingSet({ now: new Date(nowMs) })]);
 
   return (
     <NewQuoteFlow

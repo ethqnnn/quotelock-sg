@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { LiveHome } from "@/components/app/live-screens";
 import { hasBusinessBasics } from "@/lib/business";
 import { requireProfile } from "@/lib/db/auth";
-import { listMyQuotes } from "@/lib/db/quotes";
+import { loadMyWorkingSet } from "@/lib/db/quotes";
 import { publicEnv } from "@/lib/env";
 import { canCreateQuote, groupFromParam } from "@/lib/pipeline";
 import { clampPercent, parsePresets } from "@/lib/presets";
@@ -21,7 +21,7 @@ export default async function HomePage({ searchParams }: PageProps<"/app">) {
 
   const nowMs = await requestNowMs();
   const profile = await requireProfile();
-  const quotes = await listMyQuotes();
+  const { quotes } = await loadMyWorkingSet({ repeat: true, now: new Date(nowMs) });
 
   return (
     <LiveHome

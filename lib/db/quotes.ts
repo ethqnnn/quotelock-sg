@@ -3,6 +3,22 @@ import "server-only";
 import { generatePublicId } from "@/lib/ids";
 import { normalizeQuote } from "@/lib/quote-fields";
 import { holdsSlot, type Slot } from "@/lib/slots";
+import {
+  cursorOf,
+  scanAll,
+  type Page,
+  DONE_PAGE_SIZE,
+  DONE_STATUSES,
+  mergeJobs,
+  olderThanFilter,
+  OPEN_STATUSES,
+  REPEAT_COLUMNS,
+  repeatIdsToLoad,
+  SCAN_CHUNK,
+  sgMonthStartIso,
+  type JobsCursor,
+  type RepeatRow,
+} from "@/lib/working-set";
 import type { QuotePatch } from "@/lib/status";
 import type { NewQuoteInput, Quote, QuoteStatus } from "@/lib/types";
 import { requireUser } from "./auth";
@@ -11,18 +27,93 @@ import { createUserClient } from "./client";
 /** Fills columns a database without migrations 0005 to 0007 does not return. */
 const withSlot = normalizeQuote;
 
-/** All of the signed-in contractor's quotes, newest first. RLS limits rows to the owner. */
-export async function listMyQuotes(limit = 500): Promise<Quote[]> {
+/** Newest first by (sent_at, id), starting after the cursor when there is one. */
+function newestFirst<B extends { order: (c: string, o: { ascending: boolean }) => B; or: (f: string) => B }>(q: B, after: JobsCursor | null): B {
+  const ordered = q.order("sent_at", { ascending: false }).order("id", { ascending: false });
+  return after ? ordered.or(olderThanFilter(after)) : ordered;
+}
+
+export interface WorkingSet {
+  quotes: Quote[];
+  /** How many finished (paid or cancelled) jobs the contractor has in all. */
+  doneTotal: number;
+  /** Where "Show older jobs" continues, or null when every finished job is loaded. */
+  olderCursor: JobsCursor | null;
+}
+
+/**
+ * The jobs a dashboard screen needs (lib/working-set.ts explains the parts). RLS limits every row to
+ * the owner. `repeat` adds Repeat business and "Returning customer" (Home and the Jobs list).
+ */
+export async function loadMyWorkingSet({ repeat = false, now = new Date() }: { repeat?: boolean; now?: Date } = {}): Promise<WorkingSet> {
   const user = await requireUser();
   const supabase = await createUserClient();
-  const { data, error } = await supabase
-    .from("quotes")
-    .select("*")
-    .eq("owner_id", user.id)
-    .order("sent_at", { ascending: false })
-    .limit(limit);
+  const mine = (cols = "*") => supabase.from("quotes").select(cols).eq("owner_id", user.id);
+
+  const [open, done, month] = await Promise.all([
+    scanAll<Quote>((after) => newestFirst(mine().in("status", [...OPEN_STATUSES]), after).limit(SCAN_CHUNK) as unknown as Page<Quote>, 5000),
+    supabase
+      .from("quotes")
+      .select("*", { count: "exact" })
+      .eq("owner_id", user.id)
+      .in("status", [...DONE_STATUSES])
+      .order("sent_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(DONE_PAGE_SIZE),
+    (() => {
+      const start = sgMonthStartIso(now);
+      return mine().or(`deposit_confirmed_at.gte."${start}",fully_paid_at.gte."${start}"`).limit(SCAN_CHUNK);
+    })(),
+  ]);
+  if (done.error) throw new Error(`Could not load your jobs: ${done.error.message}`);
+  if (month.error) throw new Error(`Could not load your jobs: ${month.error.message}`);
+  const doneRows = (done.data ?? []) as unknown as Quote[];
+
+  let extra: Quote[] = [];
+  if (repeat) {
+    const completed = await scanAll<RepeatRow>(
+      (after) => newestFirst(mine(REPEAT_COLUMNS).eq("status", "completed"), after).limit(SCAN_CHUNK) as unknown as Page<RepeatRow>,
+      50_000,
+    );
+    const loaded = new Set([...open, ...doneRows, ...((month.data ?? []) as unknown as Quote[])].map((q) => q.id));
+    const ids = repeatIdsToLoad(completed, open.map(normalizeQuote), now).filter((id) => !loaded.has(id));
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await mine().in("id", ids.slice(i, i + 200));
+      if (error) throw new Error(`Could not load your jobs: ${error.message}`);
+      extra = extra.concat((data ?? []) as unknown as Quote[]);
+    }
+  }
+
+  const doneTotal = done.count ?? doneRows.length;
+  return {
+    quotes: mergeJobs(open, doneRows, (month.data ?? []) as unknown as Quote[], extra).map(withSlot),
+    doneTotal,
+    olderCursor: doneRows.length === DONE_PAGE_SIZE && doneTotal > DONE_PAGE_SIZE ? cursorOf(doneRows[doneRows.length - 1]) : null,
+  };
+}
+
+/** "Show older jobs": the next page of finished jobs after the cursor. */
+export async function listMyOlderDoneJobs(after: JobsCursor): Promise<{ quotes: Quote[]; olderCursor: JobsCursor | null }> {
+  const user = await requireUser();
+  const supabase = await createUserClient();
+  const { data, error } = await newestFirst(
+    supabase.from("quotes").select("*").eq("owner_id", user.id).in("status", [...DONE_STATUSES]),
+    after,
+  ).limit(DONE_PAGE_SIZE);
   if (error) throw new Error(`Could not load your jobs: ${error.message}`);
-  return ((data ?? []) as Quote[]).map(withSlot);
+  const rows = (data ?? []) as unknown as Quote[];
+  return { quotes: rows.map(withSlot), olderCursor: rows.length === DONE_PAGE_SIZE ? cursorOf(rows[rows.length - 1]) : null };
+}
+
+/** Every job the contractor owns, newest first, for the export. Never cut off at 1,000 rows. */
+export async function listAllMyQuotes(): Promise<Quote[]> {
+  const user = await requireUser();
+  const supabase = await createUserClient();
+  const rows = await scanAll<Quote>(
+    (after) => newestFirst(supabase.from("quotes").select("*").eq("owner_id", user.id), after).limit(SCAN_CHUNK) as unknown as Page<Quote>,
+    1_000_000,
+  );
+  return rows.map(withSlot);
 }
 
 export async function getMyQuote(id: string): Promise<Quote | null> {

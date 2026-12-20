@@ -164,6 +164,7 @@ export const zh: Dict = {
     done: "已完成",
     doneEmpty: "完成的工作会显示在这里。",
     showMore: (n) => `再显示 ${n} 个`,
+    showOlder: "显示更早的工作",
   },
 
   money: {
@@ -750,5 +751,6 @@ export const zh: Dict = {
     "Could not save the reminder. Please try again.": "提醒没有保存成功，请再试一次。",
     "Check the price list.": "请检查价目表。",
     "Enter a number of days from 1 to 3650.": "请输入 1 到 3650 之间的天数。",
+    "This job was just updated. Refresh to see the latest status.": "这份工作刚有更新。请刷新查看最新状态。",
   },
 };

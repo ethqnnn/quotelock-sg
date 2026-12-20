@@ -3,16 +3,27 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { hasBusinessBasics, impliedFromBasics, validateBusinessBasics, type BusinessBasics } from "@/lib/business";
-import type { CreateQuoteResult, OwnerActionResult, QuoteFormInput, SaveBusinessResult, SavePresetsResult } from "@/lib/dashboard-types";
+import type { CreateQuoteResult, OlderJobsResult, OwnerActionResult, QuoteFormInput, SaveBusinessResult, SavePresetsResult } from "@/lib/dashboard-types";
 import { getMyProfile, requireUser } from "@/lib/db/auth";
 import { logEvent } from "@/lib/db/events";
 import { updateMyProfile } from "@/lib/db/profiles";
 import { verifyAndStoreUen } from "@/lib/db/uen";
-import { createQuote, FreeLimitError, getMyQuote, isMySlotTaken, markMyQuoteReminded, recordChase, updateMyQuoteStatus } from "@/lib/db/quotes";
+import {
+  createQuote,
+  FreeLimitError,
+  getMyQuote,
+  isMySlotTaken,
+  listMyOlderDoneJobs,
+  markMyQuoteReminded,
+  recordChase,
+  updateMyQuoteStatus,
+} from "@/lib/db/quotes";
 import { checkPresetList } from "@/lib/presets";
 import { isLang } from "@/lib/i18n/langs";
 import { canCreateQuote } from "@/lib/pipeline";
-import { applyQuoteAction, OWNER_ACTIONS, type OwnerAction } from "@/lib/status";
+import { applyQuoteAction, JOB_MOVED, OWNER_ACTIONS, staleTapError, type OwnerAction } from "@/lib/status";
+import type { QuoteStatus } from "@/lib/types";
+import type { JobsCursor } from "@/lib/working-set";
 import { validateNewQuote } from "@/lib/validation";
 
 const SLOT_TAKEN_MESSAGE = "That slot is already held or booked. Pick an open one.";
@@ -64,18 +75,26 @@ export async function saveBusinessAction(input: BusinessBasics): Promise<SaveBus
   return { ok: true };
 }
 
-export async function ownerQuoteAction(id: string, action: OwnerAction): Promise<OwnerActionResult> {
+export async function ownerQuoteAction(id: string, action: OwnerAction, seenStatus?: QuoteStatus): Promise<OwnerActionResult> {
   await requireUser();
   if (!OWNER_ACTIONS.includes(action)) return { ok: false, error: "Unknown action." };
 
   const quote = await getMyQuote(id);
   if (!quote) return { ok: false, error: "Job not found." };
+  // The card was showing an older status (another tab or device, or the customer acted): refuse and
+  // send the job as it is now, so the card refreshes instead of acting on what it showed.
+  const stale = staleTapError(quote.status, seenStatus);
+  if (stale) return { ok: false, error: stale, ...(stale === JOB_MOVED ? { quote } : {}) };
   // Each quote keeps the warranty it was sent with (migration 0008), even if the setting changes later.
   const result = applyQuoteAction(quote, action, { actor: "owner", warrantyDays: quote.warranty_days });
   if (!result.ok) return result;
 
+  // Compare-and-set on the status: of two taps at the same moment, only one changes the job.
   const updated = await updateMyQuoteStatus(id, result.from, result.patch);
-  if (!updated) return { ok: false, error: "This job was just updated. Refresh to see the latest status." };
+  if (!updated) {
+    const now = await getMyQuote(id);
+    return { ok: false, error: JOB_MOVED, ...(now ? { quote: now } : {}) };
+  }
   if (action === "owner_confirm_deposit" && updated.deposit_cents > 0) {
     after(() => logEvent("first_deposit_confirmed", { userId: updated.owner_id, quoteId: updated.id }));
   }
@@ -131,4 +150,16 @@ export async function setUiLanguageAction(lang: string): Promise<{ ok: boolean }
   }
   revalidatePath("/app", "layout");
   return { ok: true };
+}
+
+/** "Show older jobs" in the Jobs list: the next 100 finished jobs. RLS limits rows to the owner. */
+export async function loadOlderJobsAction(after: JobsCursor): Promise<OlderJobsResult> {
+  await requireUser();
+  if (!after || typeof after.id !== "string" || typeof after.sent_at !== "string") return { ok: false, error: "Could not load older jobs." };
+  try {
+    return { ok: true, ...(await listMyOlderDoneJobs({ id: after.id, sent_at: after.sent_at })) };
+  } catch (e) {
+    console.error("loadOlderJobs failed", e instanceof Error ? e.message : e);
+    return { ok: false, error: "Could not load older jobs." };
+  }
 }

@@ -29,5 +29,12 @@ export function useLiveQuotes(initialQuotes: Quote[], initialNowMs: number) {
       return next;
     });
   }
-  return { quotes, nowMs, upsert };
+  /** Adds jobs loaded later ("Show older jobs"), keeping any newer copy already in the list. */
+  function addMany(more: Quote[]) {
+    setQuotes((prev) => {
+      const have = new Set(prev.map((q) => q.id));
+      return [...prev, ...more.filter((q) => !have.has(q.id))];
+    });
+  }
+  return { quotes, nowMs, upsert, addMany };
 }

@@ -164,6 +164,7 @@ export const ms: Dict = {
     done: "Selesai",
     doneEmpty: "Kerja yang selesai dipaparkan di sini.",
     showMore: (n) => `Tunjuk ${n} lagi`,
+    showOlder: "Tunjuk kerja yang lebih lama",
   },
 
   money: {
@@ -751,5 +752,6 @@ export const ms: Dict = {
     "Could not save the reminder. Please try again.": "Peringatan tidak dapat disimpan. Sila cuba lagi.",
     "Check the price list.": "Semak senarai harga.",
     "Enter a number of days from 1 to 3650.": "Masukkan bilangan hari dari 1 hingga 3650.",
+    "This job was just updated. Refresh to see the latest status.": "Kerja ini baru dikemas kini. Muat semula untuk melihat status terkini.",
   },
 };

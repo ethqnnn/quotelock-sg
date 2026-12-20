@@ -12,7 +12,7 @@
 
 import { balanceCents } from "./money";
 import { addDaysToDateString, sgDateString } from "./time";
-import type { Quote, QuoteStatus } from "./types";
+import { QUOTE_STATUSES, type Quote, type QuoteStatus } from "./types";
 
 export type Actor = "customer" | "owner";
 
@@ -192,3 +192,17 @@ export const STATUS_LABEL: Record<QuoteStatus, string> = {
   completed: "Completed",
   cancelled: "Cancelled",
 };
+
+/** Shown when a button was tapped on a card that no longer shows the job's real status. */
+export const JOB_MOVED = "This job was just updated. Refresh to see the latest status.";
+
+/**
+ * Phase 8: a tap counts only for the status the card showed. Without this, "Not received" in one tab
+ * (back to waiting) followed by "I got it, lock the slot" in an older tab would lock the slot,
+ * because locking is also allowed from waiting. Null when the tap may go ahead, else the refusal.
+ */
+export function staleTapError(current: QuoteStatus, seen: unknown): string | null {
+  if (seen === undefined || seen === null) return null;
+  if (typeof seen !== "string" || !(QUOTE_STATUSES as readonly string[]).includes(seen)) return "Unknown action.";
+  return seen === current ? null : JOB_MOVED;
+}

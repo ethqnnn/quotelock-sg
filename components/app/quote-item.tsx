@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Eye, FileText, Image as ImageIcon, Lock, MessageCircle, MoreHorizontal, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useI18n } from "@/components/i18n/provider";
 import { Button, buttonClass } from "@/components/ui/button";
 import { RoundIconButton } from "@/components/ui/round-icon-button";
@@ -65,6 +65,8 @@ export function QuoteItem({
   returning?: boolean;
 }) {
   const [busy, setBusy] = useState<OwnerAction | null>(null);
+  /** Set at once on tap (state only updates on the next render, so two quick taps could both start). */
+  const running = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -82,13 +84,19 @@ export function QuoteItem({
   const amount = q.status === "unpaid_balance" ? balance : q.total_cents;
 
   async function run(action: OwnerAction): Promise<Quote | null> {
-    if (busy) return null;
+    if (running.current) return null;
+    running.current = true;
     setBusy(action);
     setError(null);
     try {
-      const res = await ctx.actions.ownerAction(q.id, action);
+      // The status this card shows: the server refuses if the job has moved on since.
+      const res = await ctx.actions.ownerAction(q.id, action, q.status);
       if (!res.ok) {
-        setError(serverText(t, res.error));
+        const message = serverText(t, res.error);
+        setError(message);
+        // The job as it is now (another tab or the customer changed it): show that instead. The toast
+        // stays even if the card moves to another group.
+        if (res.quote) onUpdated(res.quote, { message });
         return null;
       }
       return res.quote;
@@ -96,6 +104,7 @@ export function QuoteItem({
       setError(t.common.offline);
       return null;
     } finally {
+      running.current = false;
       setBusy(null);
     }
   }

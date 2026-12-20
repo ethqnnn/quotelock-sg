@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getMyProfile, getSessionUser } from "@/lib/db/auth";
-import { listMyQuotes } from "@/lib/db/quotes";
+import { listAllMyQuotes } from "@/lib/db/quotes";
 import { toCsv } from "@/lib/csv";
 import { balanceCents, centsToDecimalString } from "@/lib/money";
 import { STATUS_LABEL } from "@/lib/status";
@@ -10,7 +10,7 @@ import { sgDateString } from "@/lib/time";
 export async function GET(request: NextRequest) {
   const user = await getSessionUser();
   if (!user) return NextResponse.redirect(new URL("/login?next=/app/settings", request.url));
-  const [profile, quotes] = await Promise.all([getMyProfile(), listMyQuotes(100000)]);
+  const [profile, quotes] = await Promise.all([getMyProfile(), listAllMyQuotes()]);
 
   const header = [
     "invoice_number", "quote_id", "status", "customer_name", "customer_phone", "service_scope", "proposed_slot",

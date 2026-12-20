@@ -1,7 +1,7 @@
 import "server-only";
 
 import { serverEnv } from "./server-env";
-import { classifyResendResponse, type SendResult } from "./send-result";
+import { classifyResendResponse, withRateLimitRetry, type SendResult } from "./send-result";
 
 export type { SendResult };
 
@@ -24,20 +24,25 @@ export async function sendEmail(msg: EmailMessage): Promise<SendResult> {
     return "failed";
   }
   try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-        ...(msg.idempotencyKey ? { "Idempotency-Key": msg.idempotencyKey } : {}),
-      },
-      body: JSON.stringify({ from: serverEnv.emailFrom(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text }),
-      cache: "no-store",
+    const body = JSON.stringify({ from: serverEnv.emailFrom(), to: [msg.to], subject: msg.subject, html: msg.html, text: msg.text });
+    // Too many at once (429): wait and retry with the same idempotency key, so never two copies.
+    const res = await withRateLimitRetry(async () => {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+          ...(msg.idempotencyKey ? { "Idempotency-Key": msg.idempotencyKey } : {}),
+        },
+        body,
+        cache: "no-store",
+      });
+      return { status: r.status, retryAfter: r.headers.get("retry-after"), text: () => r.text().catch(() => "") };
     });
-    if (res.ok) return "sent";
-    const body = await res.text().catch(() => "");
-    const result = classifyResendResponse(res.status, body);
-    if (result === "failed") console.error("Resend error", res.status, body);
+    if (res.status >= 200 && res.status < 300) return "sent";
+    const text = await res.text();
+    const result = classifyResendResponse(res.status, text);
+    if (result === "failed") console.error("Resend error", res.status, text);
     return result;
   } catch (e) {
     console.error("Resend request failed", e);

@@ -1,7 +1,7 @@
 # SlotLock SG: launch readiness
 
-What must be true before cold outreach to contractors, and what can wait until after launch. Phase 8 adds
-what was tested, the numbers and the remaining risks.
+What must be true before cold outreach to contractors, and what can wait until after launch, plus what the
+Phase 8 smoke load test measured.
 
 ## Before cold outreach
 
@@ -17,6 +17,18 @@ what was tested, the numbers and the remaining risks.
   signup, with the subjects in README step 5), then sign in once with a fresh address to check the link.
 - [ ] In Stripe, decide whether Stripe also emails customers about failed payment retries (Settings >
   Billing > Subscriptions and emails). SlotLock emails once, on the first failed attempt.
+
+### Reliability (Phase 8)
+
+- [ ] Point an uptime monitor (any free one) at `https://<live domain>/api/health`, checking every 5 minutes.
+  It answers 200 `{"ok":true,"db":"ok"}`, or 503 when the database does not answer within 3 seconds.
+- [ ] Resend's free plan sends at most 100 emails a day (3,000 a month). Each contractor can get a morning digest,
+  plus "says paid" alerts, welcome and payment-failed emails. Move to a paid Resend plan before you have about
+  50 active contractors. (The API limit of 10 a second per team is the same on every plan; the app keeps the
+  digest to 5 a second and retries a refused email twice.)
+- [ ] Vercel cron: there are now two daily jobs, the morning digest (01:00 UTC, 09:00 Singapore) and its catch-up
+  (02:00 UTC). That is the Vercel Hobby maximum of two. A future scheduled task must run inside the digest route
+  (as the screenshot clean-up does) or needs Vercel Pro.
 
 ### Security checks in the dashboards (Phase 7)
 
@@ -75,7 +87,34 @@ select id, public from storage.buckets;
 - [ ] Expected: no policies that mention `payment-proofs` (Supabase may list its own defaults; send me anything
   you are unsure of), and `payment-proofs` with `public = false`.
 
+## Smoke load test (Phase 8)
+
+Run on 20 December 2026 against the live Supabase project, before migration 0010, with `scripts/smoke-load.ts`.
+It used 20 fake contractors (`loadtest-…@example.invalid`, marked paid in the database only, no Stripe, no
+email), each with 50 jobs created through their own login. The app was a local production build on a home
+connection, so the times include that connection; Vercel in the same region as Supabase should be faster.
+
+| What | Result |
+| --- | --- |
+| Creating 1,000 jobs, 20 contractors at once | 11.2 s in all; per job p50 166 ms, p95 400 ms |
+| Dashboard queries, one contractor at a time | p50 172 ms, p95 217 ms |
+| Dashboard queries, all 20 contractors at once (3 rounds) | p50 313 ms, p95 794 ms |
+| Customer page `/q/<id>`, 20 visitors at once for 30 s, timed to the last byte | 1,332 pages (44 a second), 0 errors; p50 487 ms, p95 581 ms |
+| Two taps at once on "I got it, lock the slot", 20 jobs | each job changed exactly once |
+| Cleanup | 20 accounts and 1,000 jobs deleted; left over: users 0, profiles 0, jobs 0, events 0 |
+
+The script only runs when every profile is a load-test account or your `ADMIN_EMAIL` account (compared inside
+the database; no email is read or printed). Your account is never read, changed or deleted, and every row a
+measurement sees is checked to belong to the fake accounts. Two things learned while running it: Supabase
+limits sign-ins to about 30 per 5 minutes per IP, so wait 5 minutes between runs; and the cleanup now checks for
+the Phase 9 ledger with a normal read (a HEAD request reports a missing table as success).
+
+Remaining risks at this size: none seen. Not tested yet (can wait): 300 contractors x 100 jobs, Vercel cold
+starts, and Resend under a real morning digest.
+
 ## Can wait until after launch
+
+- Scale (Phase 8): the full 300 contractors x 100 jobs load test; Lighthouse tuning past 90; a capacity write-up.
 
 - Security (Phase 7): a strict script Content-Security-Policy with per-request nonces; rate limits on contractor
   actions; CAPTCHA on sign-in; moving contractor quote updates into server-only functions so the Supabase API

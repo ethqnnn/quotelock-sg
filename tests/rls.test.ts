@@ -397,3 +397,26 @@ describe("columns and functions from migrations 0002 to 0009", () => {
     await expect(db.query(`update public.profiles set company_name = 'x'`)).rejects.toThrow(/permission denied/);
   });
 });
+
+describe("Phase 8: two taps on a money button", () => {
+  it("of two compare-and-set updates on the same status, exactly one changes the job", async () => {
+    await asUser(ALICE);
+    await insertQuote("aliceTwoTapJob001");
+    await db.query(`update public.quotes set status = 'deposit_claimed', deposit_claimed_at = now() where id = 'aliceTwoTapJob001'`);
+    // The update updateMyQuoteStatus sends: only while the job still has the status the card showed.
+    const tap = () =>
+      db.query(
+        `update public.quotes set status = 'slot_locked', deposit_confirmed_at = now()
+          where id = 'aliceTwoTapJob001' and owner_id = $1 and status = 'deposit_claimed' returning id`,
+        [ALICE],
+      );
+    const [a, b] = await Promise.all([tap(), tap()]);
+    expect(a.rows.length + b.rows.length).toBe(1);
+    // "Not received" from a stale card after the lock: nothing changes.
+    const reject = await db.query(
+      `update public.quotes set status = 'pending', deposit_claimed_at = null where id = 'aliceTwoTapJob001' and status = 'deposit_claimed' returning id`,
+    );
+    expect(reject.rows).toEqual([]);
+    expect((await db.query<{ status: string }>(`select status from public.quotes where id = 'aliceTwoTapJob001'`)).rows[0].status).toBe("slot_locked");
+  });
+});

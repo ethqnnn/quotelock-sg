@@ -164,6 +164,7 @@ export const ta: Dict = {
     done: "முடிந்தவை",
     doneEmpty: "முடிந்த வேலைகள் இங்கே தோன்றும்.",
     showMore: (n) => `மேலும் ${n} காட்டு`,
+    showOlder: "பழைய வேலைகளைக் காட்டு",
   },
 
   money: {
@@ -752,5 +753,6 @@ export const ta: Dict = {
     "Could not save the reminder. Please try again.": "நினைவூட்டலைச் சேமிக்க முடியவில்லை. மீண்டும் முயலவும்.",
     "Check the price list.": "விலைப் பட்டியலைச் சரிபார்க்கவும்.",
     "Enter a number of days from 1 to 3650.": "1 முதல் 3650 வரை நாட்களின் எண்ணிக்கையை உள்ளிடவும்.",
+    "This job was just updated. Refresh to see the latest status.": "இந்த வேலை இப்போது புதுப்பிக்கப்பட்டது. சமீபத்திய நிலையைப் பார்க்கப் புதுப்பிக்கவும்.",
   },
 };

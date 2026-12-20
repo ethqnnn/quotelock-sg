@@ -24,3 +24,36 @@ export function classifyResendResponse(status: number, body: string): SendResult
   }
   return "failed";
 }
+
+/** Resend answered "too many requests" (429): wait and try again this many more times at most. */
+export const RATE_LIMIT_RETRIES = 2;
+const MAX_WAIT_MS = 5000;
+
+/** How long to wait before retry number `attempt` (0-based): Resend's Retry-After, else 1s, 2s; never over 5s. */
+export function retryDelayMs(retryAfter: string | null, attempt: number): number {
+  const seconds = retryAfter === null ? NaN : Number(retryAfter);
+  const ms = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 1000 * (attempt + 1);
+  return Math.min(ms, MAX_WAIT_MS);
+}
+
+export interface RawResponse {
+  status: number;
+  retryAfter: string | null;
+  text: () => Promise<string>;
+}
+
+/**
+ * Sends, and on a 429 waits and sends again (up to RATE_LIMIT_RETRIES times). Safe: every send
+ * carries the same idempotency key, so a retry can never deliver a second copy.
+ */
+export async function withRateLimitRetry(
+  post: () => Promise<RawResponse>,
+  sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
+): Promise<RawResponse> {
+  let res = await post();
+  for (let attempt = 0; res.status === 429 && attempt < RATE_LIMIT_RETRIES; attempt++) {
+    await sleep(retryDelayMs(res.retryAfter, attempt));
+    res = await post();
+  }
+  return res;
+}

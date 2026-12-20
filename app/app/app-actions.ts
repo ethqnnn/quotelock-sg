@@ -2,6 +2,7 @@ import type { DashboardActions } from "@/lib/dashboard-types";
 import {
   chaseQuoteAction,
   createQuoteAction,
+  loadOlderJobsAction,
   markRemindedAction,
   ownerQuoteAction,
   savePresetsAction,
@@ -16,4 +17,5 @@ export const APP_ACTIONS: DashboardActions = {
   saveBusiness: saveBusinessAction,
   savePresets: savePresetsAction,
   markReminded: markRemindedAction,
+  loadOlderJobs: loadOlderJobsAction,
 };

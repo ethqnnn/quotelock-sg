@@ -168,6 +168,7 @@ export const en = {
     done: "Done",
     doneEmpty: "Finished jobs show here.",
     showMore: (n: number) => `Show ${n} more`,
+    showOlder: "Show older jobs",
   },
 
   money: {
