@@ -24,6 +24,8 @@ export const color = {
   red: "#B93A2B",
   redTint: "#FBEAE7",
   bubble: "#DCF7D2",
+  /** WhatsApp chat background behind the bubble (landing page hero). */
+  chat: "#EFEAE2",
   surface: "#FFFFFF",
   openInk: "#8A9894",
   radioOff: "#B4C0BC",

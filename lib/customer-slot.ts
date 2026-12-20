@@ -5,7 +5,8 @@
 
 import { HOUR_MS } from "./time";
 import { holdExpired, isIsoDate, isSlotWindow, openSlots, quoteSlot, slotKey, takenSlots, type HoldFields, type Slot, type SlotFields } from "./slots";
-import type { PublicQuote, Quote, QuoteStatus, SlotAvailability } from "./types";
+import { maskSgPhone } from "./phone";
+import type { PublicQuote, PublicQuoteSource, Quote, QuoteStatus, SlotAvailability } from "./types";
 
 /** How long a sent (or moved) quote holds its slot. The database sets the same 24 hours. */
 export const HOLD_MS = 24 * HOUR_MS;
@@ -100,12 +101,15 @@ export function sniffImageType(b: Uint8Array): (typeof PROOF_TYPES)[number] | nu
   return null;
 }
 
-/** Fields of a quote the customer page may see. An explicit copy, so a new column never leaks. */
-export function publicQuote(q: PublicQuote): PublicQuote {
+/**
+ * Fields of a quote the customer page may see. An explicit copy, so a new column never leaks. The
+ * phone number is masked here, on the server: the full number never reaches the page (Phase 7).
+ */
+export function publicQuote(q: PublicQuoteSource): PublicQuote {
   return {
     id: q.id,
     customer_name: q.customer_name,
-    customer_phone: q.customer_phone,
+    customer_phone_masked: maskSgPhone(q.customer_phone),
     service_scope: q.service_scope,
     proposed_slot: q.proposed_slot,
     slot_date: q.slot_date ?? null,

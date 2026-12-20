@@ -116,3 +116,53 @@ describe("Phase 7: the billing sync never leaves past_due without a date", () =>
     }
   });
 });
+
+describe("Phase 7: the customer page never gets the full phone number", () => {
+  const FULL = "6591234567";
+  const source = {
+    id: "abcdefghijkl1234", customer_name: "Mrs Tan", customer_phone: FULL, service_scope: "Wash", proposed_slot: "Sat",
+    slot_date: null, slot_window: null, customer_language: "en" as const, total_cents: 12000, deposit_cents: 3600,
+    status: "completed" as const, created_at: "2026-12-01T00:00:00Z", sent_at: "2026-12-01T00:00:00Z",
+    deposit_claimed_at: null, deposit_confirmed_at: null, balance_claimed_at: null, job_done_at: null,
+    fully_paid_at: "2026-12-02T00:00:00Z", warranty_expiry: null, invoice_number: "INV-00001", hold_until: null,
+    proof_uploaded_at: null, proof_count: 0, moved_at: null, move_count: 0,
+  };
+
+  it("masks it to the first four and last two digits", async () => {
+    const { maskSgPhone } = await import("@/lib/phone");
+    expect(maskSgPhone(FULL)).toBe("9123 ••67");
+    expect(maskSgPhone("91234567")).toBe("9123 ••67");
+    expect(maskSgPhone("+65 8765 4321")).toBe("8765 ••21");
+  });
+
+  it("the public quote data holds only the masked number", async () => {
+    const { publicQuote } = await import("@/lib/customer-slot");
+    const q = publicQuote(source);
+    expect(q).not.toHaveProperty("customer_phone");
+    expect(q.customer_phone_masked).toBe("9123 ••67");
+    const json = JSON.stringify(q);
+    for (const leak of [FULL, "91234567", "9123 4567", "4567"]) expect(json).not.toContain(leak);
+  });
+
+  it("the invoice shows the masked number", async () => {
+    const { renderToStaticMarkup } = await import("react-dom/server");
+    const { createElement } = await import("react");
+    const { InvoiceDocument } = await import("@/components/invoice/invoice-document");
+    const { publicQuote } = await import("@/lib/customer-slot");
+    const merchant = {
+      company_name: "Apex", uen: null, uen_verified: false, uen_verified_name: null, paynow_proxy_type: "mobile" as const,
+      paynow_proxy_value: "6587654321", business_whatsapp: null, google_review_url: null, gst_registered: false, gst_reg_no: null, warranty_days: 90,
+    };
+    const html = renderToStaticMarkup(createElement(InvoiceDocument, { view: { quote: publicQuote(source), merchant, availability: { taken: false, openSlots: [] } } as never, nowMs: Date.parse("2026-12-03T00:00:00Z") }));
+    expect(html).toContain("9123 ••67");
+    expect(html).not.toContain("4567");
+  });
+
+  it("every public loader goes through the masking copy", () => {
+    const src = read("lib/db/public-quotes.ts");
+    // Every quote handed out is built by toPublic, which calls publicQuote.
+    expect(src).toMatch(/function toPublic\(row: InternalRow\): PublicQuote \{\s*\/\/[^\n]*\n\s*return publicQuote\(/);
+    expect(src.match(/quote: (?!toPublic)[a-z]/g)).toBeNull();
+    expect(read("lib/demo-storage.ts")).toContain("const quote = publicQuote(");
+  });
+});

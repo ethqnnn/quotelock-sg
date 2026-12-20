@@ -32,7 +32,7 @@ export default function TermsPage() {
         </li>
         <li>We are not a bank, payment service provider, escrow agent or collection agent, and we do not process customer payments.</li>
         <li>
-          A homeowner tapping &quot;I have PayNow&apos;d&quot; is only a message. Always check your own bank account before confirming a payment
+          A homeowner tapping &quot;I&apos;ve paid&quot; is only a message. Always check your own bank account before confirming a payment
           in SlotLock.
         </li>
         <li>You are responsible for making sure your PayNow details in SlotLock are correct.</li>

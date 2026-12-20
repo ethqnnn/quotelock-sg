@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SlotLock SG landing page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Sans+Tamil:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0D5B54}a:hover{color:#08413C}
+button:focus-visible,a:focus-visible{outline:3px solid #7FD9CC;outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px;box-sizing:border-box}
+.sec{padding:56px 0;border-top:1px solid #DDE3E1}
+.hero{display:grid;grid-template-columns:1fr;gap:40px;padding:32px 0 56px}
+.h1{margin:0;font-weight:700;letter-spacing:-0.03em;line-height:1.1;font-size:36px;max-width:17ch}
+.h1.long{font-size:29px;line-height:1.25;max-width:22ch}
+.h2{margin:0;font-weight:700;letter-spacing:-0.02em;line-height:1.15;font-size:27px;max-width:24ch}
+.lead{margin:0;font-size:18px;line-height:1.55;color:#586663;max-width:54ch}
+.ctas{display:flex;flex-direction:column;gap:10px}
+.cmp-head{display:none}
+.cmp-row{display:grid;grid-template-columns:1fr;gap:6px;padding:20px 0;border-bottom:1px solid #DDE3E1}
+.mlbl{display:block;font-size:14px;font-weight:700;color:#586663;margin-bottom:2px}
+.how{display:grid;grid-template-columns:1fr;gap:36px}
+.money{display:grid;grid-template-columns:1fr;gap:28px}
+.prices{display:grid;grid-template-columns:1fr}
+.price{padding:20px 0;border-bottom:1px solid #DDE3E1;display:flex;flex-direction:column;gap:4px}
+.tsignup{display:none}
+.foot{display:flex;flex-direction:column;gap:16px}
+@media (min-width: 900px){
+ .wrap{padding:0 40px}
+ .sec{padding:88px 0}
+ .hero{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:64px;align-items:center;padding:56px 0 96px}
+ .h1{font-size:54px}
+ .h1.long{font-size:42px}
+ .h2{font-size:36px}
+ .ctas{flex-direction:row;align-items:center}
+ .ctas > *{width:auto !important;padding:0 26px !important}
+ .cmp-head{display:grid;grid-template-columns:1fr 1.3fr;gap:48px;padding:0 0 14px;border-bottom:1px solid #DDE3E1}
+ .cmp-row{grid-template-columns:1fr 1.3fr;gap:48px;padding:22px 0}
+ .mlbl{display:none}
+ .how{grid-template-columns:minmax(0,0.9fr) minmax(0,1.1fr);gap:64px;align-items:start}
+ .money{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px}
+ .prices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .price{border-bottom:none;border-right:1px solid #DDE3E1;padding:8px 32px 8px 0}
+ .price + .price{padding-left:32px}
+ .price:last-child{border-right:none}
+ .tsignup{display:flex}
+ .foot{flex-direction:row;justify-content:space-between;align-items:center}
+}
+</style>
+</helmet>
+<div lang="{{htmlLang}}" style="background: #FFFFFF; font-family: 'Atkinson Hyperlegible Next', 'Noto Sans SC', 'Noto Sans Tamil', system-ui, sans-serif; color: #172321; -webkit-font-smoothing: antialiased; min-height: 100vh">
+<header style="border-bottom: 1px solid #DDE3E1">
+  <div class="wrap" style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; padding-bottom: 14px">
+    <span style="display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 64 64" style="flex: none"><rect width="64" height="64" rx="15" fill="#0B1B33"/><g transform="translate(0 -2)"><path d="M47 17H25.5a8.5 8.5 0 0 0 0 17H32" fill="none" stroke="#0FB5A0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34h6.5a8.5 8.5 0 0 1 0 17H17" fill="none" stroke="#F7F5F0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">SlotLock <span style="font-size: 14px; color: #586663">SG</span></span></span>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px">
+      <div role="group" aria-label="Language" style="display: flex; gap: 2px; background: #F1F4F3; border-radius: 12px; padding: 3px">
+  <sc-for list="{{langs}}" as="l" hint-placeholder-count="4">
+    <button type="button" onClick="{{l.pick}}" aria-pressed="{{l.pressed}}" style="min-height: 38px; min-width: 44px; padding: 0 10px; border: none; border-radius: 9px; background: {{l.bg}}; box-shadow: {{l.shadow}}; color: #172321; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{l.short}}</button>
+  </sc-for>
+</div>
+      <a href="#" style="font-size: 16px; font-weight: 700; text-decoration: none">{{t.signIn}}</a>
+      <a class="tsignup" href="#" style="min-height: 44px; padding: 0 16px; border-radius: 12px; background: #E3EFEC; color: #0D5B54; font-size: 16px; font-weight: 700; text-decoration: none; align-items: center">{{t.startFree}}</a>
+    </div>
+  </div>
+</header>
+<main>
+<div class="wrap"><section class="hero">
+  <div style="display: flex; flex-direction: column; gap: 22px">
+    <h1 class="{{h1Class}}">{{t.h1}}</h1>
+    <p class="lead">{{t.sub}}</p>
+    <div class="ctas"><a href="#" style="width: 100%; min-height: 56px; border-radius: 14px; background: #0D5B54; color: #FFFFFF; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{t.cta1}}</a><a href="#" style="width: 100%; min-height: 56px; border-radius: 14px; background: #E3EFEC; color: #0D5B54; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{t.cta2}}</a></div>
+    <span style="font-size: 15px; color: #586663">{{t.ctaNote}}</span>
+  </div>
+  <div style="background: #F1F4F3; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 16px">
+  <div style="background: #EFEAE2; border-radius: 12px; overflow: hidden">
+    <div style="background: #FFFFFF; padding: 10px 14px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #DDE3E1">
+      <span aria-hidden="true" style="width: 34px; height: 34px; border-radius: 17px; background: #E3EFEC; color: #0D5B54; font-weight: 700; display: flex; align-items: center; justify-content: center">T</span>
+      <span style="display: flex; flex-direction: column; line-height: 1.25"><span style="font-size: 16px; font-weight: 700">Mrs Tan</span><span style="font-size: 13px; color: #586663">WhatsApp</span></span>
+    </div>
+    <div style="padding: 14px; display: flex; justify-content: flex-end">
+      <div style="max-width: 92%; background: #DCF7D2; border-radius: 12px 4px 12px 12px; padding: 10px 12px 6px; font-size: 15px; line-height: 1.45; box-shadow: 0 1px 0 rgba(23,35,33,0.08)">
+        <span style="white-space: pre-line">{{msg}}</span><br><span style="color: #0D5B54; text-decoration: underline">slotlocksg.com/q/7KX2</span>
+        <span style="display: block; text-align: right; font-size: 12px; color: #586663; margin-top: 2px">2:14 pm</span>
+      </div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 15px; font-weight: 700">{{t.vWeek}}</span>
+    <div style="display: grid; grid-template-columns: 74px repeat(3, minmax(0, 1fr)); gap: 5px; font-size: 13px">
+      <span></span>
+      <sc-for list="{{miniDays}}" as="d" hint-placeholder-count="3"><span style="font-weight: 700; padding: 0 2px">{{d}}</span></sc-for>
+      <sc-for list="{{miniRows}}" as="r" hint-placeholder-count="2">
+        <span style="color: #586663; display: flex; align-items: center">{{r.name}}</span>
+        <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="3">
+          <span style="min-height: 46px; border-radius: 8px; background: {{c.bg}}; color: {{c.fg}}; box-shadow: {{c.ring}}; font-weight: 700; padding: 5px 7px; box-sizing: border-box; display: flex; align-items: center; line-height: 1.25; transition: background-color .35s ease">{{c.name}}</span>
+        </sc-for>
+      </sc-for>
+    </div>
+  </div>
+  <div style="background: #FFFFFF; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+    <span role="status" style="font-size: 16px; font-weight: 700; color: {{statusColor}}; line-height: 1.4">{{status}}</span>
+    <button type="button" onClick="{{next}}" style="min-height: 48px; border-radius: 12px; border: none; background: #E3EFEC; color: #0D5B54; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px">{{nextLabel}}</button>
+  </div>
+  <span style="font-size: 14px; color: #586663">{{t.vHint}}</span>
+</div>
+</section><section class="sec">
+  <h2 class="h2">{{t.cmpH}}</h2>
+  <div style="margin-top: 32px">
+    <div class="cmp-head"><span style="font-size: 15px; font-weight: 700; color: #586663">{{t.colWithout}}</span><span style="font-size: 15px; font-weight: 700; color: #0D5B54">{{t.colWith}}</span></div>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+      <div class="cmp-row">
+        <p style="margin: 0; font-size: 17px; line-height: 1.5; color: #586663"><span class="mlbl">{{t.colWithout}}</span>{{r.b}}</p>
+        <p style="margin: 0; font-size: 18px; line-height: 1.5; font-weight: 500"><span class="mlbl" style="color: #0D5B54">{{t.colWith}}</span>{{r.a}}</p>
+      </div>
+    </sc-for>
+  </div>
+</section><section class="sec">
+  <div class="how">
+    <div style="display: flex; flex-direction: column; gap: 28px">
+      <h2 class="h2">{{t.howH}}</h2>
+      <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 22px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+          <li style="display: flex; gap: 16px">
+            <span aria-hidden="true" style="width: 34px; height: 34px; flex: none; border-radius: 17px; background: #E3EFEC; color: #0D5B54; font-weight: 700; font-size: 17px; display: flex; align-items: center; justify-content: center">{{s.n}}</span>
+            <span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 19px; font-weight: 700; line-height: 1.3">{{s.t}}</span><span style="font-size: 17px; line-height: 1.5; color: #586663">{{s.p}}</span></span>
+          </li>
+        </sc-for>
+      </ol>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+  <div style="overflow-x: auto"><div style="min-width: 470px; display: flex; flex-direction: column; gap: 6px">
+    <div style="display: grid; grid-template-columns: 92px repeat(5, minmax(0, 1fr)); gap: 6px"><span></span>
+      <sc-for list="{{bigDays}}" as="d" hint-placeholder-count="5"><span style="display: flex; align-items: baseline; gap: 5px; padding: 0 2px"><span style="font-size: 15px; font-weight: 700">{{d.day}}</span><span style="font-size: 13px; color: #586663">{{d.num}}</span></span></sc-for>
+    </div>
+    <sc-for list="{{bigRows}}" as="r" hint-placeholder-count="3">
+      <div style="display: grid; grid-template-columns: 92px repeat(5, minmax(0, 1fr)); gap: 6px">
+        <span style="display: flex; flex-direction: column; justify-content: center"><span style="font-size: 14px; font-weight: 700">{{r.name}}</span><span style="font-size: 12px; color: #586663">{{r.range}}</span></span>
+        <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="5"><span style="min-height: 54px; border-radius: 8px; background: {{c.bg}}; color: {{c.fg}}; font-size: 13px; font-weight: 700; padding: 4px 7px; box-sizing: border-box; display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis">{{c.name}}</span></sc-for>
+      </div>
+    </sc-for>
+  </div></div>
+  <div style="display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; color: #586663">
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #2BBFAB"></span>{{t.lgLocked}}</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: repeating-linear-gradient(135deg, #F5CF82 0 5px, #FFF3D9 5px 10px)"></span>{{t.lgHeld}}</span>
+    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #F1F4F3; box-shadow: inset 0 0 0 1px #DDE3E1"></span>{{t.lgOpen}}</span>
+  </div>
+</div>
+  </div>
+</section></div>
+<section style="background: #F1F4F3; padding: 72px 0">
+  <div class="wrap"><div class="money">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h2 class="h2">{{t.moneyH}}</h2>
+      <p class="lead" style="color: #172321">{{t.moneyP}}</p>
+    </div>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+      <sc-for list="{{facts}}" as="f" hint-placeholder-count="3">
+        <li style="display: flex; gap: 12px; padding: 16px 0; border-bottom: 1px solid #DDE3E1; font-size: 17px; line-height: 1.5"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0D5B54" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5L20 7"></path></svg><span>{{f}}</span></li>
+      </sc-for>
+    </ul>
+  </div></div>
+</section>
+<div class="wrap"><section class="sec" style="border-top: none">
+  <div class="money">
+    <div style="display: flex; flex-direction: column; gap: 16px">
+      <h2 class="h2">{{t.langH}}</h2>
+      <p class="lead">{{t.langP}}</p>
+    </div>
+    <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+      <sc-for list="{{payLines}}" as="p" hint-placeholder-count="4">
+        <li style="display: flex; flex-direction: column; gap: 3px; padding: 14px 0; border-bottom: 1px solid #DDE3E1">
+          <span style="font-size: 14px; color: #586663">{{p.name}}</span>
+          <span style="font-size: 18px; font-weight: 500; line-height: 1.45">{{p.line}}</span>
+        </li>
+      </sc-for>
+    </ul>
+  </div>
+</section><section class="sec">
+  <h2 class="h2">{{t.priceH}}</h2>
+  <div class="prices" style="margin-top: 28px">
+    <sc-for list="{{prices}}" as="p" hint-placeholder-count="3">
+      <div class="price">
+        <span style="font-size: 16px; color: #586663">{{p.n}}</span>
+        <span style="font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums">{{p.v}}</span>
+        <span style="font-size: 16px; line-height: 1.5; color: #586663">{{p.s}}</span>
+      </div>
+    </sc-for>
+  </div>
+  <p style="margin: 28px 0 0; font-size: 17px; line-height: 1.5; padding: 14px 16px; background: #F1F4F3; border-radius: 12px">{{t.founder}}</p>
+</section><section class="sec">
+  <h2 class="h2">{{t.faqH}}</h2>
+  <dl style="margin: 24px 0 0; max-width: 760px">
+    <sc-for list="{{faqs}}" as="f" hint-placeholder-count="4">
+      <div style="padding: 20px 0; border-bottom: 1px solid #DDE3E1">
+        <dt style="font-size: 19px; font-weight: 700; line-height: 1.35">{{f.q}}</dt>
+        <dd style="margin: 6px 0 0; font-size: 17px; line-height: 1.55; color: #586663">{{f.a}}</dd>
+      </div>
+    </sc-for>
+  </dl>
+</section><section class="sec" style="padding-bottom: 72px">
+  <div style="display: flex; flex-direction: column; gap: 22px; max-width: 720px">
+    <h2 class="h2">{{t.endH}}</h2>
+    <div class="ctas"><a href="#" style="width: 100%; min-height: 56px; border-radius: 14px; background: #0D5B54; color: #FFFFFF; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{t.cta1}}</a><a href="#" style="width: 100%; min-height: 56px; border-radius: 14px; background: #E3EFEC; color: #0D5B54; font-size: 18px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box">{{t.cta2}}</a></div>
+    <span style="font-size: 15px; color: #586663">{{t.ctaNote}}</span>
+  </div>
+</section></div>
+</main>
+<footer style="border-top: 1px solid #DDE3E1; padding: 28px 0 40px">
+  <div class="wrap foot">
+    <span style="display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 64 64" style="flex: none"><rect width="64" height="64" rx="15" fill="#0B1B33"/><g transform="translate(0 -2)"><path d="M47 17H25.5a8.5 8.5 0 0 0 0 17H32" fill="none" stroke="#0FB5A0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 34h6.5a8.5 8.5 0 0 1 0 17H17" fill="none" stroke="#F7F5F0" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span style="font-size: 20px; font-weight: 700; letter-spacing: -0.01em">SlotLock <span style="font-size: 14px; color: #586663">SG</span></span></span>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px">
+      <a href="#" style="color: #586663; text-decoration: none">support@slotlocksg.com</a>
+      <a href="#" style="color: #586663; text-decoration: none">{{t.terms}}</a>
+      <a href="#" style="color: #586663; text-decoration: none">{{t.privacy}}</a>
+    </div>
+  </div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"lang": {"editor": "enum", "options": ["en", "zh", "ms", "ta"], "default": "en"}, "$preview": {"width": 1280, "height": 900}}'>
+const L = {
+  en: {
+    signIn: 'Sign in', startFree: 'Start free',
+    h1: 'Lock the job with a deposit, before the customer goes quiet.',
+    sub: 'For aircon and home-service contractors in Singapore. Send your quote on WhatsApp with a PayNow QR. The customer pays a small deposit, the time slot is theirs, and SlotLock tells you who to follow up.',
+    cta1: 'Start free: 10 jobs', cta2: 'Try it with sample jobs',
+    ctaNote: 'No card needed. Works on your phone, with your own WhatsApp.',
+    job: 'Chemical wash × 2', slot: 'Friday 18 Dec, 12pm – 3pm',
+    s0: 'Held for Mrs Tan for 24 hours.', b0: 'Customer pays S$48',
+    s1: 'Mrs Tan says she paid S$48. Check your bank app.', b1: 'I got it, lock the slot',
+    s2: 'Locked. Send Mrs Tan the confirmation on WhatsApp.', b2: 'Start again',
+    vWeek: 'Your week', vHint: 'Tap the button to see what happens when the deposit comes in.',
+    cHeld: 'Mrs Tan, held', cClaim: 'Mrs Tan says paid', cLocked: 'Mrs Tan, S$48 paid',
+    cmpH: 'The admin you do now, done in a few taps',
+    colWithout: 'Without SlotLock', colWith: 'With SlotLock',
+    r1b: 'The customer says ok, then stops replying.', r1a: 'They pay a deposit to hold the slot. No deposit within 24 hours, and the slot opens up again.',
+    r2b: 'You scroll through WhatsApp to see who still hasn\u2019t replied.', r2a: 'Needs you shows who to follow up, with a polite message ready to send.',
+    r3b: 'After the job, you chase the balance.', r3a: 'The QR switches to the amount left. Once it\u2019s paid, they get a receipt or a warranty card.',
+    r4b: 'Old customers forget their next service.', r4a: 'SlotLock lists customers due for a service, with a reminder ready to send.',
+    howH: 'How a quote works',
+    st1: 'Tap the job and pick a time', sp1: 'Your prices are saved. Tap chemical wash, how many units, and a free slot in your week.',
+    st2: 'Send it from your own WhatsApp', sp2: 'WhatsApp opens with the message and link filled in. You press send. No new number.',
+    st3: 'The customer pays the deposit', sp3: 'They scan the PayNow QR in their bank app. You check your bank and tap \u201cI got it\u201d. The slot is locked.',
+    lgLocked: 'Locked, deposit paid', lgHeld: 'Held, waiting for deposit', lgOpen: 'Open',
+    moneyH: 'SlotLock never touches your money.',
+    moneyP: 'Customers pay by PayNow straight to your UEN or mobile number. We don\u2019t hold it, process it or take a cut. You only pay the monthly plan.',
+    f1: 'Your customer doesn\u2019t download anything. It\u2019s a normal web link.',
+    f2: 'Nothing is locked until you\u2019ve checked your own bank app.',
+    f3: 'Your customer list stays yours. Export it any time.',
+    langH: 'Your customer reads it in their own language',
+    langP: 'Pick the language for each customer. The quote and the payment page follow.',
+    priceH: 'Pricing',
+    p1n: 'First 10 jobs', p1v: 'Free', p1s: 'No card needed. Every feature.',
+    p2n: 'After that', p2v: 'S$39 a month', p2s: 'Unlimited quotes and jobs. Cancel any time.',
+    p3n: 'Or yearly', p3v: 'S$390 a year', p3s: 'Two months free.',
+    founder: 'Got a founder code from us? It locks in S$29 a month for life.',
+    faqH: 'Questions contractors ask',
+    q1: 'Do I need the WhatsApp Business API?', a1: 'No. SlotLock opens your normal WhatsApp or WhatsApp Business with the message ready. You press send.',
+    q2: 'Does my customer need an app?', a2: 'No. They open a normal link on their phone. No app, no login.',
+    q3: 'What if the customer says they paid, but didn\u2019t?', a3: 'Nothing is locked until you check your bank app and tap \u201cI got it\u201d. If the money isn\u2019t there, tap \u201cNot received\u201d.',
+    q4: 'What happens after the 10 free jobs?', a4: 'Your jobs and customer pages keep working. To send new quotes, choose S$39 a month or S$390 a year.',
+    endH: 'Send your next quote with a deposit on it.',
+    terms: 'Terms', privacy: 'Privacy'
+  },
+  zh: {
+    signIn: '登录', startFree: '免费开始',
+    h1: '用订金锁定工作，别等客户没了回音。',
+    sub: '专为新加坡冷气和家居维修师傅设计。用 WhatsApp 发报价，附上 PayNow 二维码。客户付一点订金，时段就是他的；谁需要跟进，SlotLock 会告诉您。',
+    cta1: '免费开始：10 份工', cta2: '用示范工作试试',
+    ctaNote: '无需信用卡。用您的手机和您自己的 WhatsApp。',
+    job: '化学清洗 × 2', slot: '12月18日（周五）12:00 – 15:00',
+    s0: '已为 Mrs Tan 保留 24 小时。', b0: '客户付 S$48',
+    s1: 'Mrs Tan 说已付 S$48。请查看银行 app。', b1: '已收到，锁定时段',
+    s2: '已锁定。在 WhatsApp 把确认发给 Mrs Tan。', b2: '重新开始',
+    vWeek: '您的一周', vHint: '点按钮，看订金到账后会发生什么。',
+    cHeld: 'Mrs Tan，保留中', cClaim: 'Mrs Tan 说已付', cLocked: 'Mrs Tan，已付 S$48',
+    cmpH: '您现在的行政工作，点几下就完成',
+    colWithout: '没有 SlotLock', colWith: '用 SlotLock',
+    r1b: '客户说好，然后就不回复了。', r1a: '客户付订金保留时段。24 小时内没付，时段会重新开放。',
+    r2b: '您翻 WhatsApp，找谁还没回复。', r2a: '「待处理」列出要跟进的人，礼貌的信息已经写好。',
+    r3b: '做完工，还要追尾款。', r3a: '二维码会换成剩下的金额。付清后，客户会收到收据或保修卡。',
+    r4b: '老客户忘了下次保养。', r4a: 'SlotLock 列出该保养的客户，提醒信息已经写好。',
+    howH: '报价怎么运作',
+    st1: '点工作，选时间', sp1: '您的价格已经存好。点化学清洗、几台，再从您的一周里选个空档。',
+    st2: '用您自己的 WhatsApp 发出', sp2: 'WhatsApp 打开时，信息和链接都已填好。您按发送就行。不用新号码。',
+    st3: '客户付订金', sp3: '客户用银行 app 扫 PayNow 二维码。您查看银行，点「已收到」，时段就锁定。',
+    lgLocked: '已锁定，订金已付', lgHeld: '保留中，等订金', lgOpen: '空闲',
+    moneyH: 'SlotLock 从不碰您的钱。',
+    moneyP: '客户用 PayNow 直接付到您的 UEN 或手机号码。我们不经手、不处理、不抽成。您只付月费。',
+    f1: '客户不用下载任何东西，只是一个普通网页链接。',
+    f2: '您查看自己的银行 app 之前，什么都不会锁定。',
+    f3: '客户名单是您的，随时可以导出。',
+    langH: '客户用自己的语言看报价',
+    langP: '为每位客户选语言。报价和付款页面都会跟着换。',
+    priceH: '价格',
+    p1n: '头 10 份工', p1v: '免费', p1s: '无需信用卡。所有功能。',
+    p2n: '之后', p2v: '每月 S$39', p2s: '报价和工作不限。随时取消。',
+    p3n: '或按年付', p3v: '每年 S$390', p3s: '等于送两个月。',
+    founder: '有我们给的创始码吗？可锁定每月 S$29，终身有效。',
+    faqH: '师傅常问的问题',
+    q1: '我需要 WhatsApp Business API 吗？', a1: '不需要。SlotLock 打开您平常的 WhatsApp 或 WhatsApp Business，信息已写好，您按发送就行。',
+    q2: '客户需要下载 app 吗？', a2: '不需要。客户在手机上打开普通链接就行，不用 app，不用登录。',
+    q3: '客户说付了，其实没付怎么办？', a3: '您查看银行 app 并点「已收到」之前，什么都不会锁定。钱没到，就点「没收到」。',
+    q4: '10 份免费工用完之后呢？', a4: '您的工作和客户页面照常运作。要发新报价，选择每月 S$39 或每年 S$390。',
+    endH: '下一份报价，就带上订金吧。',
+    terms: '条款', privacy: '隐私'
+  },
+  ms: {
+    signIn: 'Log masuk', startFree: 'Mula percuma',
+    h1: 'Kunci kerja dengan deposit, sebelum pelanggan senyap.',
+    sub: 'Untuk kontraktor aircon dan servis rumah di Singapura. Hantar sebut harga di WhatsApp dengan kod QR PayNow. Pelanggan bayar deposit kecil, slot itu jadi milik mereka, dan SlotLock beritahu anda siapa perlu disusuli.',
+    cta1: 'Mula percuma: 10 kerja', cta2: 'Cuba dengan kerja contoh',
+    ctaNote: 'Tiada kad diperlukan. Guna telefon anda dan WhatsApp anda sendiri.',
+    job: 'Cuci kimia × 2', slot: 'Jumaat 18 Dis, 12:00 – 15:00',
+    s0: 'Ditahan untuk Mrs Tan selama 24 jam.', b0: 'Pelanggan bayar S$48',
+    s1: 'Mrs Tan kata dia sudah bayar S$48. Semak app bank anda.', b1: 'Sudah terima, kunci slot',
+    s2: 'Dikunci. Hantar pengesahan kepada Mrs Tan di WhatsApp.', b2: 'Mula semula',
+    vWeek: 'Minggu anda', vHint: 'Tekan butang untuk lihat apa berlaku apabila deposit masuk.',
+    cHeld: 'Mrs Tan, ditahan', cClaim: 'Mrs Tan kata sudah bayar', cLocked: 'Mrs Tan, S$48 dibayar',
+    cmpH: 'Kerja admin anda sekarang, siap dengan beberapa tekan',
+    colWithout: 'Tanpa SlotLock', colWith: 'Dengan SlotLock',
+    r1b: 'Pelanggan kata ok, kemudian tak balas.', r1a: 'Mereka bayar deposit untuk tahan slot. Tiada deposit dalam 24 jam, slot dibuka semula.',
+    r2b: 'Anda tatal WhatsApp untuk cari siapa belum balas.', r2a: 'Perlu tindakan tunjuk siapa perlu disusuli, dengan mesej sopan yang sedia dihantar.',
+    r3b: 'Selepas kerja, anda kejar baki bayaran.', r3a: 'Kod QR bertukar kepada baki. Bila dibayar, mereka dapat resit atau kad waranti.',
+    r4b: 'Pelanggan lama lupa servis seterusnya.', r4a: 'SlotLock senaraikan pelanggan yang patut diservis, dengan peringatan sedia dihantar.',
+    howH: 'Cara sebut harga berfungsi',
+    st1: 'Tekan kerja dan pilih masa', sp1: 'Harga anda sudah disimpan. Tekan cuci kimia, berapa unit, dan slot kosong dalam minggu anda.',
+    st2: 'Hantar dari WhatsApp anda sendiri', sp2: 'WhatsApp dibuka dengan mesej dan pautan sudah diisi. Anda tekan hantar. Tiada nombor baharu.',
+    st3: 'Pelanggan bayar deposit', sp3: 'Mereka imbas kod QR PayNow dalam app bank. Anda semak bank dan tekan \u201cSudah terima\u201d. Slot dikunci.',
+    lgLocked: 'Dikunci, deposit dibayar', lgHeld: 'Ditahan, menunggu deposit', lgOpen: 'Kosong',
+    moneyH: 'SlotLock tidak pernah sentuh wang anda.',
+    moneyP: 'Pelanggan bayar melalui PayNow terus ke UEN atau nombor telefon anda. Kami tidak simpan, proses atau ambil potongan. Anda hanya bayar pelan bulanan.',
+    f1: 'Pelanggan tak perlu muat turun apa-apa. Ia pautan web biasa.',
+    f2: 'Tiada apa dikunci sehingga anda semak app bank anda sendiri.',
+    f3: 'Senarai pelanggan anda kekal milik anda. Eksport bila-bila masa.',
+    langH: 'Pelanggan baca dalam bahasa mereka sendiri',
+    langP: 'Pilih bahasa untuk setiap pelanggan. Sebut harga dan halaman bayaran ikut sekali.',
+    priceH: 'Harga',
+    p1n: '10 kerja pertama', p1v: 'Percuma', p1s: 'Tiada kad diperlukan. Semua ciri.',
+    p2n: 'Selepas itu', p2v: 'S$39 sebulan', p2s: 'Sebut harga dan kerja tanpa had. Batal bila-bila masa.',
+    p3n: 'Atau tahunan', p3v: 'S$390 setahun', p3s: 'Dua bulan percuma.',
+    founder: 'Ada kod pengasas daripada kami? Ia kunci harga S$29 sebulan seumur hidup.',
+    faqH: 'Soalan yang kontraktor tanya',
+    q1: 'Perlukah saya WhatsApp Business API?', a1: 'Tidak. SlotLock buka WhatsApp atau WhatsApp Business biasa anda dengan mesej sedia. Anda tekan hantar.',
+    q2: 'Perlukah pelanggan saya muat turun app?', a2: 'Tidak. Mereka buka pautan biasa di telefon. Tiada app, tiada log masuk.',
+    q3: 'Bagaimana jika pelanggan kata sudah bayar, tapi belum?', a3: 'Tiada apa dikunci sehingga anda semak app bank dan tekan \u201cSudah terima\u201d. Jika wang tiada, tekan \u201cBelum terima\u201d.',
+    q4: 'Apa berlaku selepas 10 kerja percuma?', a4: 'Kerja dan halaman pelanggan anda terus berfungsi. Untuk hantar sebut harga baharu, pilih S$39 sebulan atau S$390 setahun.',
+    endH: 'Hantar sebut harga seterusnya dengan deposit.',
+    terms: 'Terma', privacy: 'Privasi'
+  },
+  ta: {
+    signIn: 'உள்நுழைக', startFree: 'இலவசமாகத் தொடங்கு',
+    h1: 'வாடிக்கையாளர் அமைதியாகும் முன், முன்பணத்துடன் வேலையை உறுதிசெய்யுங்கள்.',
+    sub: 'சிங்கப்பூரில் உள்ள ஏர்கான் மற்றும் வீட்டுச் சேவை ஒப்பந்ததாரர்களுக்கு. PayNow QR உடன் WhatsApp-இல் விலைப்புள்ளி அனுப்புங்கள். வாடிக்கையாளர் சிறிய முன்பணம் செலுத்தினால் அந்த நேரம் அவருடையது. யாரைத் தொடர்புகொள்ள வேண்டும் என்று SlotLock சொல்லும்.',
+    cta1: 'இலவசமாகத் தொடங்குங்கள்: 10 வேலைகள்', cta2: 'மாதிரி வேலைகளுடன் முயற்சிக்கவும்',
+    ctaNote: 'அட்டை தேவையில்லை. உங்கள் தொலைபேசியிலும் உங்கள் சொந்த WhatsApp-இலும் வேலை செய்யும்.',
+    job: 'ரசாயனக் கழுவல் × 2', slot: 'வெள்ளி 18 டிச, 12:00 – 15:00',
+    s0: 'Mrs Tan-க்காக 24 மணி நேரம் ஒதுக்கப்பட்டுள்ளது.', b0: 'வாடிக்கையாளர் S$48 செலுத்துகிறார்',
+    s1: 'S$48 செலுத்தியதாக Mrs Tan சொல்கிறார். உங்கள் வங்கி app-ஐச் சரிபாருங்கள்.', b1: 'கிடைத்தது, நேரத்தை உறுதிசெய்',
+    s2: 'உறுதிசெய்யப்பட்டது. உறுதிப்படுத்தலை WhatsApp-இல் Mrs Tan-க்கு அனுப்புங்கள்.', b2: 'மீண்டும் தொடங்கு',
+    vWeek: 'உங்கள் வாரம்', vHint: 'முன்பணம் வந்ததும் என்ன நடக்கிறது என்று பார்க்க பொத்தானை அழுத்துங்கள்.',
+    cHeld: 'Mrs Tan, ஒதுக்கப்பட்டது', cClaim: 'Mrs Tan செலுத்தியதாக', cLocked: 'Mrs Tan, S$48',
+    cmpH: 'நீங்கள் இப்போது செய்யும் நிர்வாக வேலை, சில தட்டல்களில்',
+    colWithout: 'SlotLock இல்லாமல்', colWith: 'SlotLock உடன்',
+    r1b: 'வாடிக்கையாளர் சரி என்கிறார், பிறகு பதில் இல்லை.', r1a: 'நேரத்தை ஒதுக்க அவர்கள் முன்பணம் செலுத்துகிறார்கள். 24 மணி நேரத்துக்குள் செலுத்தவில்லை என்றால், நேரம் மீண்டும் காலியாகும்.',
+    r2b: 'யார் இன்னும் பதில் சொல்லவில்லை என்று WhatsApp-ஐ உருட்டிப் பார்க்கிறீர்கள்.', r2a: 'யாரைத் தொடர்புகொள்ள வேண்டும் என்று \u201cஉங்கள் கவனம் தேவை\u201d காட்டும், அனுப்பத் தயாரான கனிவான செய்தியுடன்.',
+    r3b: 'வேலை முடிந்ததும், மீதித் தொகைக்காக அலைகிறீர்கள்.', r3a: 'QR மீதித் தொகைக்கு மாறும். செலுத்தியதும், அவர்களுக்கு ரசீது அல்லது உத்தரவாத அட்டை கிடைக்கும்.',
+    r4b: 'பழைய வாடிக்கையாளர்கள் அடுத்த சர்வீஸை மறந்துவிடுகிறார்கள்.', r4a: 'சர்வீஸ் செய்ய வேண்டிய வாடிக்கையாளர்களை SlotLock பட்டியலிடும், அனுப்பத் தயாரான நினைவூட்டலுடன்.',
+    howH: 'விலைப்புள்ளி எப்படி வேலை செய்கிறது',
+    st1: 'வேலையைத் தட்டி நேரத்தைத் தேர்ந்தெடுங்கள்', sp1: 'உங்கள் விலைகள் சேமிக்கப்பட்டுள்ளன. ரசாயனக் கழுவல், எத்தனை யூனிட், உங்கள் வாரத்தில் ஒரு காலி நேரம் என்று தட்டுங்கள்.',
+    st2: 'உங்கள் சொந்த WhatsApp-இலிருந்து அனுப்புங்கள்', sp2: 'செய்தியும் இணைப்பும் நிரப்பப்பட்டு WhatsApp திறக்கும். நீங்கள் அனுப்பு அழுத்துங்கள். புதிய எண் தேவையில்லை.',
+    st3: 'வாடிக்கையாளர் முன்பணம் செலுத்துகிறார்', sp3: 'அவர்கள் வங்கி app-இல் PayNow QR-ஐ ஸ்கேன் செய்கிறார்கள். நீங்கள் வங்கியைச் சரிபார்த்து \u201cகிடைத்தது\u201d என்று தட்டுங்கள். நேரம் உறுதியாகும்.',
+    lgLocked: 'உறுதி, முன்பணம் செலுத்தப்பட்டது', lgHeld: 'ஒதுக்கப்பட்டது, முன்பணத்துக்குக் காத்திருக்கிறது', lgOpen: 'காலி',
+    moneyH: 'SlotLock உங்கள் பணத்தைத் தொடுவதே இல்லை.',
+    moneyP: 'வாடிக்கையாளர்கள் PayNow மூலம் நேரடியாக உங்கள் UEN அல்லது கைபேசி எண்ணுக்குச் செலுத்துகிறார்கள். நாங்கள் அதை வைத்திருப்பதில்லை, கையாள்வதில்லை, கமிஷன் எடுப்பதில்லை. நீங்கள் மாதத் திட்டத்துக்கு மட்டுமே செலுத்துகிறீர்கள்.',
+    f1: 'வாடிக்கையாளர் எதையும் பதிவிறக்க வேண்டாம். இது ஒரு சாதாரண இணைய இணைப்பு.',
+    f2: 'உங்கள் சொந்த வங்கி app-ஐச் சரிபார்க்கும் வரை எதுவும் உறுதியாகாது.',
+    f3: 'உங்கள் வாடிக்கையாளர் பட்டியல் உங்களுடையதே. எப்போது வேண்டுமானாலும் ஏற்றுமதி செய்யலாம்.',
+    langH: 'வாடிக்கையாளர் தங்கள் சொந்த மொழியில் படிக்கிறார்',
+    langP: 'ஒவ்வொரு வாடிக்கையாளருக்கும் மொழியைத் தேர்ந்தெடுங்கள். விலைப்புள்ளியும் கட்டணப் பக்கமும் அந்த மொழியில் வரும்.',
+    priceH: 'விலை',
+    p1n: 'முதல் 10 வேலைகள்', p1v: 'இலவசம்', p1s: 'அட்டை தேவையில்லை. எல்லா வசதிகளும்.',
+    p2n: 'அதன் பிறகு', p2v: 'மாதம் S$39', p2s: 'வரம்பற்ற விலைப்புள்ளிகள், வேலைகள். எப்போது வேண்டுமானாலும் ரத்து செய்யலாம்.',
+    p3n: 'அல்லது ஆண்டுக்கு', p3v: 'ஆண்டுக்கு S$390', p3s: 'இரண்டு மாதங்கள் இலவசம்.',
+    founder: 'எங்களிடமிருந்து நிறுவனர் குறியீடு கிடைத்ததா? அது வாழ்நாள் முழுவதும் மாதம் S$29 என்று உறுதிசெய்யும்.',
+    faqH: 'ஒப்பந்ததாரர்கள் கேட்கும் கேள்விகள்',
+    q1: 'எனக்கு WhatsApp Business API தேவையா?', a1: 'இல்லை. செய்தி தயாரான நிலையில் SlotLock உங்கள் வழக்கமான WhatsApp அல்லது WhatsApp Business-ஐத் திறக்கும். நீங்கள் அனுப்பு அழுத்துங்கள்.',
+    q2: 'என் வாடிக்கையாளர் app பதிவிறக்க வேண்டுமா?', a2: 'இல்லை. அவர்கள் தொலைபேசியில் ஒரு சாதாரண இணைப்பைத் திறக்கிறார்கள். app இல்லை, உள்நுழைவு இல்லை.',
+    q3: 'வாடிக்கையாளர் செலுத்தியதாகச் சொல்லி, செலுத்தவில்லை என்றால்?', a3: 'நீங்கள் வங்கி app-ஐச் சரிபார்த்து \u201cகிடைத்தது\u201d என்று தட்டும் வரை எதுவும் உறுதியாகாது. பணம் வரவில்லை என்றால், \u201cகிடைக்கவில்லை\u201d என்று தட்டுங்கள்.',
+    q4: '10 இலவச வேலைகளுக்குப் பிறகு என்ன?', a4: 'உங்கள் வேலைகளும் வாடிக்கையாளர் பக்கங்களும் தொடர்ந்து வேலை செய்யும். புதிய விலைப்புள்ளிகள் அனுப்ப, மாதம் S$39 அல்லது ஆண்டுக்கு S$390 தேர்ந்தெடுங்கள்.',
+    endH: 'அடுத்த விலைப்புள்ளியை முன்பணத்துடன் அனுப்புங்கள்.',
+    terms: 'விதிமுறைகள்', privacy: 'தனியுரிமை'
+  }
+};
+function messageText(lang, o) {
+  if (lang === 'zh') return 'Mrs Tan 您好，这是 Apex Aircon 的报价。\n' + o.job + '：' + o.total + '\n时段：' + o.slot + '\n付 ' + o.dep + ' 订金即可锁定时段：';
+  if (lang === 'ms') return 'Hai Mrs Tan, ini sebut harga dari Apex Aircon.\n' + o.job + ': ' + o.total + '\nSlot: ' + o.slot + '\nBayar deposit ' + o.dep + ' untuk kunci slot anda:';
+  if (lang === 'ta') return 'வணக்கம் Mrs Tan, Apex Aircon விலைப்புள்ளி.\n' + o.job + ': ' + o.total + '\nநேரம்: ' + o.slot + '\nஉங்கள் நேரத்தை உறுதிசெய்ய ' + o.dep + ' முன்பணம் செலுத்தவும்:';
+  return 'Hi Mrs Tan, here is your quote from Apex Aircon.\n' + o.job + ': ' + o.total + '\nSlot: ' + o.slot + '\nPay the ' + o.dep + ' deposit to lock your slot:';
+}
+const PAY_LINES = [
+  { name: 'English', line: 'Pay the S$48 deposit to lock your slot.' },
+  { name: '中文', line: '付 S$48 订金即可锁定时段。' },
+  { name: 'Bahasa Melayu', line: 'Bayar deposit S$48 untuk kunci slot anda.' },
+  { name: 'தமிழ்', line: 'உங்கள் நேரத்தை உறுதிசெய்ய S$48 முன்பணம் செலுத்தவும்.' }
+];
+const TIMES = [
+  { id: 'am', en: ['Morning', '9am – 12pm'], zh: ['上午', '9:00 – 12:00'], ms: ['Pagi', '9:00 – 12:00'], ta: ['காலை', '9:00 – 12:00'] },
+  { id: 'pm', en: ['Afternoon', '12pm – 3pm'], zh: ['下午', '12:00 – 15:00'], ms: ['Tengah hari', '12:00 – 15:00'], ta: ['மதியம்', '12:00 – 15:00'] },
+  { id: 'eve', en: ['Late afternoon', '3pm – 6pm'], zh: ['傍晚', '15:00 – 18:00'], ms: ['Petang', '15:00 – 18:00'], ta: ['மாலை', '15:00 – 18:00'] }
+];
+const DAYS = [
+  { id: 'wed', num: '16', en: 'Wed', zh: '周三', ms: 'Rab', ta: 'புதன்' },
+  { id: 'thu', num: '17', en: 'Thu', zh: '周四', ms: 'Kha', ta: 'வியா' },
+  { id: 'fri', num: '18', en: 'Fri', zh: '周五', ms: 'Jum', ta: 'வெள்' },
+  { id: 'sat', num: '19', en: 'Sat', zh: '周六', ms: 'Sab', ta: 'சனி' },
+  { id: 'mon', num: '21', en: 'Mon', zh: '周一', ms: 'Isn', ta: 'திங்' }
+];
+const BOOK = [
+  { day: 'wed', time: 'am', name: 'Mr Lim', st: 'locked' }, { day: 'wed', time: 'eve', name: 'Mr Koh', st: 'locked' },
+  { day: 'thu', time: 'pm', name: 'Ravi', st: 'locked' }, { day: 'fri', time: 'pm', name: 'Mrs Tan', st: 'held' },
+  { day: 'sat', time: 'am', name: 'Mdm Lee', st: 'locked' }, { day: 'mon', time: 'am', name: 'Mr Rajan', st: 'held' }
+];
+const CELL = {
+  locked: { bg: '#2BBFAB', fg: '#04302A', ring: 'none' },
+  held: { bg: 'repeating-linear-gradient(135deg, #F5CF82 0 5px, #FFF3D9 5px 10px)', fg: '#5C3800', ring: 'none' },
+  claim: { bg: '#FFF3D9', fg: '#5C3800', ring: 'inset 0 0 0 2px #7A4A00' },
+  open: { bg: '#FFFFFF', fg: '#8A9894', ring: 'inset 0 0 0 1px #DDE3E1' },
+  openBig: { bg: '#F1F4F3', fg: '#8A9894', ring: 'none' }
+};
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const set = (o) => this.setState(o);
+    const lang = st.lang || this.props.lang || 'en';
+    const t = L[lang];
+    const step = st.step || 0;
+    const tanCell = step === 0 ? Object.assign({ name: t.cHeld }, CELL.held) : step === 1 ? Object.assign({ name: t.cClaim }, CELL.claim) : Object.assign({ name: t.cLocked }, CELL.locked);
+    const mini = [
+      { id: 'am', cells: [Object.assign({ name: 'Mr Lim' }, CELL.locked), Object.assign({ name: '' }, CELL.open), Object.assign({ name: 'Mdm Lee' }, CELL.locked)] },
+      { id: 'pm', cells: [Object.assign({ name: 'Ravi' }, CELL.locked), tanCell, Object.assign({ name: '' }, CELL.open)] }
+    ];
+    const seg = (sel) => ({ bg: sel ? '#FFFFFF' : 'transparent', shadow: sel ? '0 1px 2px rgba(23,35,33,0.14), 0 0 0 1px rgba(23,35,33,0.04)' : 'none', pressed: sel ? 'true' : 'false' });
+    return {
+      t,
+      htmlLang: lang === 'zh' ? 'zh-Hans' : lang,
+      h1Class: lang === 'ta' ? 'h1 long' : 'h1',
+      msg: messageText(lang, { job: t.job, total: 'S$160', slot: t.slot, dep: 'S$48' }),
+      miniDays: ['thu', 'fri', 'sat'].map((id) => DAYS.find((d) => d.id === id)[lang] + ' ' + DAYS.find((d) => d.id === id).num),
+      miniRows: mini.map((r) => ({ name: TIMES.find((x) => x.id === r.id)[lang][1], cells: r.cells })),
+      status: [t.s0, t.s1, t.s2][step],
+      statusColor: step === 2 ? '#0D5B54' : '#7A4A00',
+      nextLabel: [t.b0, t.b1, t.b2][step],
+      next: () => set({ step: (step + 1) % 3 }),
+      rows: [1, 2, 3, 4].map((i) => ({ b: t['r' + i + 'b'], a: t['r' + i + 'a'] })),
+      steps: [1, 2, 3].map((i) => ({ n: String(i), t: t['st' + i], p: t['sp' + i] })),
+      bigDays: DAYS.map((d) => ({ day: d[lang], num: d.num })),
+      bigRows: TIMES.map((m) => ({
+        name: m[lang][0], range: m[lang][1],
+        cells: DAYS.map((d) => {
+          const b = BOOK.find((x) => x.day === d.id && x.time === m.id);
+          return Object.assign({ name: b ? b.name : '' }, b ? CELL[b.st] : CELL.openBig);
+        })
+      })),
+      facts: [t.f1, t.f2, t.f3],
+      payLines: PAY_LINES,
+      prices: [1, 2, 3].map((i) => ({ n: t['p' + i + 'n'], v: t['p' + i + 'v'], s: t['p' + i + 's'] })),
+      faqs: [1, 2, 3, 4].map((i) => ({ q: t['q' + i], a: t['a' + i] })),
+      langs: [{ id: 'en', short: 'EN' }, { id: 'zh', short: '中文' }, { id: 'ms', short: 'BM' }, { id: 'ta', short: 'தமிழ்' }].map((l) => Object.assign({ short: l.short, pick: () => set({ lang: l.id }) }, seg(l.id === lang)))
+    };
+  }
+}
+
+</script>
+</body>
+</html>

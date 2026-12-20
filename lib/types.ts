@@ -113,11 +113,15 @@ export interface PublicMerchant {
   warranty_days: number;
 }
 
+/** A public quote as read on the server, before the phone number is masked. Never sent to a browser. */
+export type PublicQuoteSource = Omit<PublicQuote, "customer_phone_masked"> & { customer_phone: string };
+
 /** Quote fields safe to show a homeowner. No owner_id, no chase metadata. */
 export interface PublicQuote {
   id: string;
   customer_name: string;
-  customer_phone: string;
+  /** "9123 ••67": the customer page and invoice never get the full number (Phase 7). */
+  customer_phone_masked: string;
   service_scope: string;
   proposed_slot: string;
   slot_date: string | null;

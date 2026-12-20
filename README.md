@@ -184,7 +184,7 @@ npm run smoke                   # terminal 2  (add -- --keep to keep the test ac
 
 `scripts/smoke-test.mjs` creates two throwaway accounts, signs in through the real `/auth/confirm`
 route, onboards, creates a quote with the real `createQuoteAction` server action, opens `/q/<id>` and
-the invoice **with no cookies** (a homeowner's phone), taps "I Have PayNow'd" through the real
+the invoice **with no cookies** (a homeowner's phone), taps "I've paid" through the real
 `customerQuoteAction`, has the owner confirm it, checks that customer-side and cross-account actions
 are refused, checks RLS on the live database, then deletes the accounts.
 It does not send email (accounts are created with the admin API); sign in once by hand to check the

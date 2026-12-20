@@ -59,7 +59,7 @@ export function InvoiceDocument({ view, nowMs }: { view: PublicQuoteView; nowMs:
       <section className="mt-8">
         <p className="text-small text-sub">Bill to</p>
         <p className="font-bold">{q.customer_name}</p>
-        <p className="text-sub">{formatSgPhoneDisplay(q.customer_phone)}</p>
+        <p className="text-sub">{q.customer_phone_masked}</p>
       </section>
 
       <table className="mt-6 w-full border-collapse">

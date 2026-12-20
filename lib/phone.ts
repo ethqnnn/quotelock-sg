@@ -32,6 +32,16 @@ export function formatSgPhoneDisplay(stored: string): string {
   return `+65 ${local.slice(0, 4)} ${local.slice(4)}`;
 }
 
+/**
+ * "6591234567" -> "9123 ••67". For pages anyone with the link can open (the customer page and its
+ * invoice): enough for the customer to recognise their number, not enough to call it.
+ */
+export function maskSgPhone(stored: string): string {
+  const local = toLocalDigits(stored);
+  if (local.length !== 8) return `••${local.slice(-2)}`;
+  return `${local.slice(0, 4)} ••${local.slice(6)}`;
+}
+
 /** As-you-type formatting of a local number: "91234567" -> "9123 4567". */
 export function formatSgPhoneInput(input: string): string {
   const local = toLocalDigits(input).slice(0, 8);

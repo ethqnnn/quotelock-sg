@@ -11,7 +11,7 @@ import { parseSlotKey } from "@/lib/slots";
 import { CUSTOMER_ACTIONS, type CustomerAction } from "@/lib/status";
 
 /**
- * Homeowner actions on a public quote ("I have PayNow'd", "Accept", "I have paid the balance").
+ * Homeowner actions on a public quote ("I've paid" for the deposit or the balance, "Accept").
  * No login. Validates the id and action, rate limits per IP, and lets the status machine decide.
  */
 export async function customerQuoteAction(id: string, action: CustomerAction): Promise<CustomerActionResult> {

@@ -6,9 +6,10 @@ what was tested, the numbers and the remaining risks.
 ## Before cold outreach
 
 - [ ] Review Terms and Privacy against PDPA and the real data flows, then remove the template notice.
-  (The notice is in `components/ui/legal-page.tsx`. The legal text itself has not been changed since 15 December 2026.
-  It still uses old app wording, for example "I have PayNow'd" and the statuses "Slot Locked" and "Completed"; update
-  those in the same review. Phase 9 will also add the hashed-identifier paragraph to the Privacy page.)
+  (The notice is in `components/ui/legal-page.tsx`. The legal text is unchanged since 15 December 2026, except
+  that on 20 December 2026 the customer's button name in the Terms became "I've paid". It still uses the old
+  status names "Slot Locked" and "Completed"; update those in the same review. Phase 9 will also add the
+  hashed-identifier paragraph to the Privacy page.)
 
 - [ ] Set Supabase *Auth > SMTP Settings* to Resend (README, Setup > Supabase, step 5). Supabase's built-in
   sender only delivers to the project team, so without this, contractors never get their sign-in link.

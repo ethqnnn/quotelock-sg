@@ -18,7 +18,7 @@ export function sampleView(o: { state: SampleState; pay: "mobile" | "uen"; lang:
     quote: {
       id: "devsample0000000000001",
       customer_name: o.lang === "zh" ? "何女士" : o.lang === "ta" ? "திருமதி ராஜன்" : "Ms Wong",
-      customer_phone: "6591234567",
+      customer_phone_masked: "9123 ••67",
       service_scope: JOB[o.lang],
       proposed_slot: "Sat 19 Dec, 12pm – 3pm",
       slot_date: done ? "2026-12-16" : "2026-12-19",

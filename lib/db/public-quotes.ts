@@ -6,7 +6,7 @@ import { isValidPublicId } from "@/lib/ids";
 import { slotLabel, type HoldFields, type Slot, type SlotFields } from "@/lib/slots";
 import { applyQuoteAction, type CustomerAction } from "@/lib/status";
 import { sgDateString } from "@/lib/time";
-import type { PublicMerchant, PublicQuote, PublicQuoteView, Quote, SlotAvailability } from "@/lib/types";
+import type { PublicMerchant, PublicQuote, PublicQuoteSource, PublicQuoteView, Quote, SlotAvailability } from "@/lib/types";
 import { createAdminClient } from "./client";
 
 /**
@@ -39,11 +39,11 @@ async function withSlotFallback<T>(run: (columns: string) => PromiseLike<{ data:
 const PUBLIC_MERCHANT_COLUMNS =
   "company_name, uen, uen_verified, uen_verified_name, paynow_proxy_type, paynow_proxy_value, business_whatsapp, google_review_url, gst_registered, gst_reg_no, default_warranty_days";
 
-interface InternalRow extends PublicQuote {
+type InternalRow = PublicQuoteSource & {
   owner_id: string;
   /** Missing before migration 0008: the contractor's current setting is used instead. */
   warranty_days?: number | null;
-}
+};
 
 async function loadInternal(id: string): Promise<{ row: InternalRow; merchant: PublicMerchant } | null> {
   if (!isValidPublicId(id)) return null;

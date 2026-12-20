@@ -6,9 +6,10 @@
 import type { Metadata } from "next";
 import { BRAND_NAME } from "./brand";
 
-export const SITE_TAGLINE = "Quote on WhatsApp. Get the deposit. Lock the slot.";
+/** The landing page's headline and subheading (Phase 5 Part 2), so search and share previews match the page. */
+export const SITE_TAGLINE = "Lock the job with a deposit, before the customer goes quiet.";
 export const SITE_DESCRIPTION =
-  "Send a quote on WhatsApp in 60 seconds. Your customer pays a PayNow deposit straight to you to lock the slot. Chase ghosted quotes and unpaid balances in one tap. 10 jobs free.";
+  "For aircon and home-service contractors in Singapore. Send your quote on WhatsApp with a PayNow QR. The customer pays a small deposit, the time slot is theirs, and SlotLock tells you who to follow up. 10 jobs free.";
 
 export function pageMeta({
   title,
